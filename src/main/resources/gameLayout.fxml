@@ -6,21 +6,31 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.Text?>
 <?import java.net.URL?>
+
 <Pane fx:controller="com.comp2042.GuiController"
       xmlns:fx="http://javafx.com/fxml">
+
+    <!-- Grid for static bricks (background) -->
     <GridPane fx:id="brickPanel" vgap="1" hgap="1"/>
+
+    <!-- Game board container -->
     <BorderPane styleClass="gameBoard" fx:id="gameBoard">
         <center>
+            <!-- GridPane for active falling bricks -->
             <GridPane fx:id="gamePanel" hgap="1" vgap="1" layoutY="30" layoutX="40"/>
         </center>
     </BorderPane>
 
+    <!-- Notifications container (e.g., power-up, score messages) -->
     <Group fx:id="groupNotification" layoutX="14" layoutY="203">
         <VBox alignment="CENTER">
             <GameOverPanel fx:id="gameOverPanel"/>
         </VBox>
     </Group>
+
+    <!-- Optional CSS -->
     <stylesheets>
         <URL value="@window_style.css"/>
     </stylesheets>
+
 </Pane>
