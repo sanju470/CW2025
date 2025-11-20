@@ -18,19 +18,31 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
+import javafx.scene.text.Text;
+import javafx.scene.control.Button;
 import javafx.util.Duration;
 
 import java.net.URL;
 import java.util.Objects;
 import java.util.ResourceBundle;
 
+/**
+ * GuiController manages all GUI elements of the Tetris game.
+ * Handles key input, updates moving bricks, static grid, notifications, pause logic, and menu.
+ */
 public class GuiController implements Initializable {
 
-    @FXML private GridPane gamePanel;      // STATIC grid layer (background)
-    @FXML private GridPane brickPanel;     // MOVING bricks layer
-    @FXML private Group groupNotification; // Overlay
+    @FXML private GridPane gamePanel;
+    @FXML private GridPane brickPanel;
+    @FXML private Group groupNotification;
     @FXML private GameOverPanel gameOverPanel;
     @FXML private BorderPane gameBoard;
+
+    // Menu overlay
+    @FXML private Group menuGroup;
+    @FXML private Button startButton;
+    @FXML private Button resumeButton;
+    @FXML private Button quitButton;
 
     private Rectangle[][] displayMatrix;
     private Rectangle[][] rectangles;
@@ -42,10 +54,11 @@ public class GuiController implements Initializable {
     private final BooleanProperty isGameOver = new SimpleBooleanProperty(false);
 
     private double cellSize;
+    private Group pauseOverlay;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        // Load digital font
+        // Load custom font
         try {
             URL fontUrl = getClass().getClassLoader().getResource("digital.ttf");
             if (fontUrl != null) Font.loadFont(fontUrl.toExternalForm(), 38);
@@ -55,72 +68,146 @@ public class GuiController implements Initializable {
         Objects.requireNonNull(brickPanel);
         Objects.requireNonNull(groupNotification);
         Objects.requireNonNull(gameOverPanel);
+        Objects.requireNonNull(menuGroup);
 
+        // Key input
         gamePanel.setFocusTraversable(true);
         gamePanel.setOnKeyPressed(this::handleKeyPressed);
         gamePanel.requestFocus();
 
-        gameOverPanel.setVisible(false);
-
-        // Reflection effect
+        // Reflection effect (aesthetic)
         Reflection reflection = new Reflection();
         reflection.setFraction(0.8);
         reflection.setTopOpacity(0.9);
         reflection.setTopOffset(-12);
+
+        // Initialize pause overlay
+        pauseOverlay = createPauseOverlay();
+
+        // Menu button handlers
+        startButton.setOnAction(e -> startGame());
+        resumeButton.setOnAction(e -> resumeGame());
+        quitButton.setOnAction(e -> quitGame());
+
+        // Initially show menu
+        menuGroup.setVisible(true);
+        gameBoard.setVisible(false);
     }
 
     /* ============================================================
-       KEY HANDLING WITH DEBUG LOGGING
-       ============================================================ */
+       PAUSE OVERLAY
+    ============================================================ */
+    private Group createPauseOverlay() {
+        Group overlay = new Group();
+
+        Rectangle background = new Rectangle();
+        background.setFill(Color.rgb(0,0,0,0.5));
+        background.widthProperty().bind(gamePanel.widthProperty());
+        background.heightProperty().bind(gamePanel.heightProperty());
+
+        Text pauseText = new Text("PAUSED");
+        pauseText.setFill(Color.WHITE);
+        pauseText.setFont(Font.font("Verdana",48));
+        pauseText.xProperty().bind(gamePanel.widthProperty().subtract(pauseText.getLayoutBounds().getWidth()).divide(2));
+        pauseText.yProperty().bind(gamePanel.heightProperty().divide(2));
+
+        overlay.getChildren().addAll(background, pauseText);
+        overlay.setVisible(false);
+        gamePanel.getChildren().add(overlay);
+        return overlay;
+    }
+
+    /* ============================================================
+       KEY HANDLING
+    ============================================================ */
     private void handleKeyPressed(KeyEvent e) {
         if (e == null) return;
-
         KeyCode code = e.getCode();
-        System.out.println("[DEBUG] Key Pressed: " + code); // <-- Debug log
+        System.out.println("[DEBUG] Key Pressed: " + code);
+
+        if (code == KeyCode.P) { togglePause(); e.consume(); return; }
+        if (code == KeyCode.N) { newGame(null); e.consume(); return; }
 
         if (!isPause.get() && !isGameOver.get() && eventListener != null) {
             switch (code) {
-                case LEFT, A -> {
-                    System.out.println("[DEBUG] LEFT key pressed");
-                    refreshBrick(eventListener.onLeftEvent(new MoveEvent(EventType.LEFT, EventSource.USER)));
-                }
-                case RIGHT, D -> {
-                    System.out.println("[DEBUG] RIGHT key pressed");
-                    refreshBrick(eventListener.onRightEvent(new MoveEvent(EventType.RIGHT, EventSource.USER)));
-                }
-                case UP, W -> {
-                    System.out.println("[DEBUG] ROTATE key pressed");
-                    refreshBrick(eventListener.onRotateEvent(new MoveEvent(EventType.ROTATE, EventSource.USER)));
-                }
-                case DOWN, S -> {
-                    System.out.println("[DEBUG] DOWN key pressed");
-                    moveDown(new MoveEvent(EventType.DOWN, EventSource.USER));
-                }
-                default -> { }
+                case LEFT, A -> refreshBrick(eventListener.onLeftEvent(new MoveEvent(EventType.LEFT, EventSource.USER)));
+                case RIGHT, D -> refreshBrick(eventListener.onRightEvent(new MoveEvent(EventType.RIGHT, EventSource.USER)));
+                case UP, W, SHIFT -> refreshBrick(eventListener.onRotateEvent(new MoveEvent(EventType.ROTATE, EventSource.USER)));
+                case DOWN, S -> moveDown(new MoveEvent(EventType.DOWN, EventSource.USER));
+                default -> {}
             }
             e.consume();
         }
+    }
 
-        if (code == KeyCode.N) {
-            System.out.println("[DEBUG] N key pressed: starting new game");
-            newGame(null);
+    /* ============================================================
+       PAUSE TOGGLE
+    ============================================================ */
+    public void togglePause() {
+        if (isGameOver.get()) return;
+
+        if (isPause.get()) {
+            isPause.set(false);
+            if (timeline != null) timeline.play();
+            pauseOverlay.setVisible(false);
+            System.out.println("[DEBUG] Game Resumed");
+        } else {
+            isPause.set(true);
+            if (timeline != null) timeline.pause();
+            pauseOverlay.setVisible(true);
+            System.out.println("[DEBUG] Game Paused");
         }
+    }
+
+    /* ============================================================
+       MENU BUTTON ACTIONS
+    ============================================================ */
+    private void startGame() {
+        menuGroup.setVisible(false);
+        gameBoard.setVisible(true);
+        if (eventListener != null) eventListener.createNewGame();
+        isPause.set(false);
+        isGameOver.set(false);
+        pauseOverlay.setVisible(false);
+        gamePanel.requestFocus();
+        if (timeline != null) timeline.play();
+    }
+
+    private void resumeGame() {
+        if (!isGameOver.get()) togglePause();
+    }
+
+    private void quitGame() {
+        System.exit(0);
     }
 
     /* ============================================================
        INITIALIZE GAME VIEW
-       ============================================================ */
+    ============================================================ */
     public void initGameView(int[][] boardMatrix, ViewData brick) {
         if (timeline != null) timeline.stop();
 
         int rows = boardMatrix.length;
         int cols = boardMatrix[0].length;
-
         cellSize = Math.min(gamePanel.getPrefWidth() / cols, gamePanel.getPrefHeight() / rows);
 
-        // STATIC GRID LAYER
+        initializeStaticBoard(boardMatrix);
+        initializeBrickPanel(brick);
+        updateBrickPanelPosition(brick);
+
+        timeline = new Timeline(new KeyFrame(Duration.millis(400),
+                ae -> moveDown(new MoveEvent(EventType.DOWN, EventSource.THREAD))));
+        timeline.setCycleCount(Timeline.INDEFINITE);
+        timeline.play();
+    }
+
+    private void initializeStaticBoard(int[][] boardMatrix) {
+        int rows = boardMatrix.length;
+        int cols = boardMatrix[0].length;
+
         displayMatrix = new Rectangle[rows][cols];
         gamePanel.getChildren().clear();
+
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 Rectangle rect = new Rectangle(cellSize, cellSize);
@@ -132,11 +219,16 @@ public class GuiController implements Initializable {
             }
         }
 
-        // MOVING BRICK LAYER
+        gamePanel.getChildren().add(pauseOverlay);
+    }
+
+    private void initializeBrickPanel(ViewData brick) {
         int bRows = brick.getBrickData().length;
         int bCols = brick.getBrickData()[0].length;
+
         rectangles = new Rectangle[bRows][bCols];
         brickPanel.getChildren().clear();
+
         for (int r = 0; r < bRows; r++) {
             for (int c = 0; c < bCols; c++) {
                 Rectangle rect = new Rectangle(cellSize, cellSize);
@@ -147,18 +239,8 @@ public class GuiController implements Initializable {
                 brickPanel.add(rect, c, r);
             }
         }
-
-        updateBrickPanelPosition(brick);
-
-        // AUTODROP LOOP
-        timeline = new Timeline(new KeyFrame(Duration.millis(400), ae -> moveDown(new MoveEvent(EventType.DOWN, EventSource.THREAD))));
-        timeline.setCycleCount(Timeline.INDEFINITE);
-        timeline.play();
     }
 
-    /* ============================================================
-       COLOR MAP
-       ============================================================ */
     private Paint getFillColor(int v) {
         return switch (v) {
             case 0 -> Color.TRANSPARENT;
@@ -173,15 +255,16 @@ public class GuiController implements Initializable {
         };
     }
 
-    /* ============================================================
-       UPDATE MOVING BRICK
-       ============================================================ */
     private void refreshBrick(ViewData brick) {
         if (brick == null || isPause.get()) return;
 
+        int[][] data = brick.getBrickData();
+        if (rectangles == null || rectangles.length != data.length || rectangles[0].length != data[0].length) {
+            initializeBrickPanel(brick);
+        }
+
         updateBrickPanelPosition(brick);
 
-        int[][] data = brick.getBrickData();
         for (int r = 0; r < data.length; r++) {
             for (int c = 0; c < data[r].length; c++) {
                 setRectangleData(data[r][c], rectangles[r][c]);
@@ -202,25 +285,22 @@ public class GuiController implements Initializable {
         rect.setArcHeight(cellSize * 0.2);
     }
 
-    /* ============================================================
-       BRICK DROP
-       ============================================================ */
     private void moveDown(MoveEvent e) {
         if (isPause.get() || eventListener == null) return;
 
-        System.out.println("[DEBUG] moveDown triggered: " + e.getEventSource());
         DownData data = eventListener.onDownEvent(e);
-        refreshBrick(data.getViewData());
+        ViewData viewData = data.getViewData();
 
-        // refresh background after brick moves
+        if (rectangles == null || rectangles.length != viewData.getBrickData().length ||
+                rectangles[0].length != viewData.getBrickData()[0].length) {
+            initializeBrickPanel(viewData);
+        }
+
+        refreshBrick(viewData);
         refreshGameBackground(data.getBoardMatrix());
-
         gamePanel.requestFocus();
     }
 
-    /* ============================================================
-       REFRESH GAME BACKGROUND
-       ============================================================ */
     public void refreshGameBackground(int[][] board) {
         if (board == null || displayMatrix == null) return;
 
@@ -231,9 +311,6 @@ public class GuiController implements Initializable {
         }
     }
 
-    /* ============================================================
-       EVENTS
-       ============================================================ */
     public void setEventListener(InputEventListener listener) {
         this.eventListener = listener;
     }
@@ -241,22 +318,26 @@ public class GuiController implements Initializable {
     public void gameOver() {
         if (timeline != null) timeline.stop();
         gameOverPanel.setVisible(true);
+        menuGroup.setVisible(true);   // show menu on game over
+        gameBoard.setVisible(false);
         isGameOver.set(true);
+        pauseOverlay.setVisible(false);
     }
 
     public void newGame(ActionEvent e) {
         if (timeline != null) timeline.stop();
         gameOverPanel.setVisible(false);
+        menuGroup.setVisible(false);
+        gameBoard.setVisible(true);
 
         if (eventListener != null) eventListener.createNewGame();
 
         isPause.set(false);
         isGameOver.set(false);
+        pauseOverlay.setVisible(false);
         gamePanel.requestFocus();
-    }
 
-    public void pauseGame(ActionEvent actionEvent) {
-        gamePanel.requestFocus();
+        if (timeline != null) timeline.play();
     }
 
     public void showPowerUpActivated() {
@@ -266,6 +347,6 @@ public class GuiController implements Initializable {
     }
 
     public void bindScore(IntegerProperty scoreProperty) {
-        // Optional
+        // Optional: bind to score UI element
     }
 }
