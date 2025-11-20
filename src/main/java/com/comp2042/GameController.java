@@ -7,42 +7,33 @@ import com.comp2042.logic.bricks.BrickRotator;
  */
 public class GameController implements InputEventListener {
 
-    // Changed type to SimpleBoard to access getCurrentBrick()
-    private SimpleBoard board = new SimpleBoard(25, 10);
+    // Typical Tetris board size: 20 rows × 10 columns
+    private final SimpleBoard board = new SimpleBoard(20, 10);
     private final GuiController viewGuiController;
 
     public GameController(GuiController c) {
-        viewGuiController = c;
+        this.viewGuiController = c;
 
-        // Create the first brick
+        // 1️⃣ Spawn the first brick
         board.createNewBrick();
 
-        // Set input listener for user controls
+        // 2️⃣ Set input listener for user controls
         viewGuiController.setEventListener(this);
 
-        // Initialize the GUI with board matrix and view data
+        // 3️⃣ Initialize the GUI with board matrix and current brick
         viewGuiController.initGameView(board.getBoardMatrix(), board.getViewData());
 
-        // Bind score property to GUI
+        // 4️⃣ Bind score property to GUI (if label exists)
         viewGuiController.bindScore(board.getScore().scoreProperty());
     }
 
     /**
      * Called when a power-up brick lands.
-     * Add power-up effects or score bonuses here.
+     * Adds visual effect and score bonus.
      */
     private void activatePowerUp() {
-        // Show visual feedback for power-up
         viewGuiController.showPowerUpActivated();
-
-        // Award bonus score
         board.getScore().add(50);
-
-        // Optional additional effects:
-        // viewGuiController.flashScreen();
-        // viewGuiController.slowGameSpeed();
-        // viewGuiController.shakeBoard();
-        // board.triggerExplosionEffect();
     }
 
     @Override
@@ -51,29 +42,28 @@ public class GameController implements InputEventListener {
         ClearRow clearRow = null;
 
         if (!canMove) {
-            // Get the current brick before merging
             BrickRotator landedBrick = board.getCurrentBrick();
 
             // Merge brick into background
             board.mergeBrickToBackground();
 
-            // Activate power-up if this brick has one
+            // Activate power-up if applicable
             if (landedBrick.isPowerUp()) {
                 activatePowerUp();
             }
 
-            // Clear completed rows and add bonus score if any
+            // Clear completed rows
             clearRow = board.clearRows();
             if (clearRow.getLinesRemoved() > 0) {
                 board.getScore().add(clearRow.getScoreBonus());
             }
 
-            // Spawn the next brick; if fails → game over
+            // Spawn next brick; if fails → game over
             if (board.createNewBrick()) {
                 viewGuiController.gameOver();
             }
 
-            // Refresh the game board in GUI
+            // Refresh GUI
             viewGuiController.refreshGameBackground(board.getBoardMatrix());
 
         } else {
@@ -107,6 +97,11 @@ public class GameController implements InputEventListener {
     @Override
     public void createNewGame() {
         board.newGame();
-        viewGuiController.refreshGameBackground(board.getBoardMatrix());
+
+        // Spawn first brick for the new game
+        board.createNewBrick();
+
+        // Refresh GUI with correct board and brick positions
+        viewGuiController.initGameView(board.getBoardMatrix(), board.getViewData());
     }
 }

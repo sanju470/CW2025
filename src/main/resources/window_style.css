@@ -1,9 +1,13 @@
-/* Root Pane Background */
+/* =======================
+   Root Pane Background
+======================= */
 .root {
     -fx-background-image: url("background_image.png");
 }
 
-/* Next Brick Panel */
+/* =======================
+   Next Brick Panel
+======================= */
 .nextBrick {
     -fx-border-width: 2px;
     -fx-border-color: whitesmoke;
@@ -17,14 +21,20 @@
     -fx-text-fill: yellow;
 }
 
-/* Game Board */
+/* =======================
+   Game Board
+======================= */
 .gameBoard {
     -fx-border-color: linear-gradient(#2A5058, #61a2b1);
     -fx-border-width: 12px;
     -fx-border-radius: 12px;
+    -fx-pref-width: 300px;
+    -fx-pref-height: 600px;
 }
 
-/* iPad Dark Grey Theme */
+/* =======================
+   iPad Dark Grey Theme
+======================= */
 .ipad-dark-grey {
     -fx-background-color:
         linear-gradient(#686868 0%, #232723 25%, #373837 75%, #757575 100%),
@@ -42,17 +52,23 @@
     -fx-effect: dropshadow(three-pass-box, rgba(255, 255, 255, 0.2), 1, 0.0, 0, 1);
 }
 
-/* Rectangle Style for Bricks */
+/* =======================
+   Rectangle Style for Bricks
+======================= */
 .rectangleStyle {
     -fx-fill: linear-gradient(from 41px 34px to 50px 50px, reflect, #ff7f50 30%, #faebd7 47%);
 }
 
-/* VBox spacing */
+/* =======================
+   VBox Spacing
+======================= */
 .vbox {
     -fx-spacing: 12;
 }
 
-/* Help info text */
+/* =======================
+   Help Info Text
+======================= */
 .helpInfo {
     -fx-fill: white;
     -fx-alignment: center-left;
@@ -60,20 +76,26 @@
     -fx-font-size: 10px;
 }
 
-/* Bonus Score Label */
+/* =======================
+   Bonus Score Label
+======================= */
 .bonusStyle {
     -fx-font-size: 40px;
     -fx-font-weight: bold;
 }
 
-/* Game Over Panel */
+/* =======================
+   Game Over Panel
+======================= */
 .gameOverStyle {
     -fx-font-family: "Let's go Digital";
     -fx-font-size: 48;
     -fx-background-color: red;
 }
 
-/* Score Display */
+/* =======================
+   Score Display
+======================= */
 .scoreClass {
     -fx-font-family: "Let's go Digital";
     -fx-font-size: 38;
@@ -81,21 +103,25 @@
     -fx-text-fill: yellow;
 }
 
-/* Normal Brick */
+/* =======================
+   Normal Brick
+======================= */
 .brick {
     -fx-background-color: #3498db;
     -fx-border-color: black;
-    -fx-border-width: 1;
+    -fx-border-width: 1px;
     -fx-border-radius: 5px;
 }
 
-/* Power-Up Brick */
+/* =======================
+   Power-Up Brick
+======================= */
 .power-up-brick {
-    -fx-background-color: gold;                   /* Bright gold */
-    -fx-border-color: red;                        /* Red border */
+    -fx-background-color: gold;
+    -fx-border-color: red;
     -fx-border-width: 2px;
     -fx-border-radius: 5px;
-    -fx-effect: dropshadow(gaussian, yellow, 10, 0.7, 0, 0); /* Glowing effect */
+    -fx-effect: dropshadow(gaussian, yellow, 10, 0.7, 0, 0);
 }
 
 /* Optional hover pulse effect for power-ups */
