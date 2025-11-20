@@ -1,21 +1,28 @@
 package com.comp2042.logic.bricks;
 
-import com.comp2042.MatrixOperations;
-
+import javafx.scene.paint.Color;
 import java.util.ArrayList;
 import java.util.List;
 
-final class IBrick implements Brick {
+/**
+ * Represents the "I" Tetris brick (cyan).
+ */
+public class IBrick extends Brick {
 
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
-    public IBrick() {
+    public IBrick(int startX, int startY) {
+        super(startX, startY);
+
+        // Horizontal orientation
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {1, 1, 1, 1},
                 {0, 0, 0, 0},
                 {0, 0, 0, 0}
         });
+
+        // Vertical orientation
         brickMatrix.add(new int[][]{
                 {0, 1, 0, 0},
                 {0, 1, 0, 0},
@@ -26,7 +33,20 @@ final class IBrick implements Brick {
 
     @Override
     public List<int[][]> getShapeMatrix() {
-        return MatrixOperations.deepCopyList(brickMatrix);
+        // Return a deep copy to avoid external modifications
+        List<int[][]> copy = new ArrayList<>();
+        for (int[][] matrix : brickMatrix) {
+            int[][] newMatrix = new int[matrix.length][matrix[0].length];
+            for (int i = 0; i < matrix.length; i++) {
+                System.arraycopy(matrix[i], 0, newMatrix[i], 0, matrix[i].length);
+            }
+            copy.add(newMatrix);
+        }
+        return copy;
     }
 
+    @Override
+    public Color getColor() {
+        return Color.CYAN;
+    }
 }

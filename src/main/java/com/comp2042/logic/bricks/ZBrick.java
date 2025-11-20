@@ -1,21 +1,28 @@
 package com.comp2042.logic.bricks;
 
-import com.comp2042.MatrixOperations;
-
+import javafx.scene.paint.Color;
 import java.util.ArrayList;
 import java.util.List;
 
-final class ZBrick implements Brick {
+/**
+ * Represents the "Z" Tetris brick (red).
+ */
+public class ZBrick extends Brick {
 
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
-    public ZBrick() {
+    public ZBrick(int startX, int startY) {
+        super(startX, startY);
+
+        // Rotation 0
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {7, 7, 0, 0},
                 {0, 7, 7, 0},
                 {0, 0, 0, 0}
         });
+
+        // Rotation 1
         brickMatrix.add(new int[][]{
                 {0, 7, 0, 0},
                 {7, 7, 0, 0},
@@ -26,6 +33,20 @@ final class ZBrick implements Brick {
 
     @Override
     public List<int[][]> getShapeMatrix() {
-        return MatrixOperations.deepCopyList(brickMatrix);
+        // Return a deep copy to avoid external modification
+        List<int[][]> copy = new ArrayList<>();
+        for (int[][] matrix : brickMatrix) {
+            int[][] newMatrix = new int[matrix.length][matrix[0].length];
+            for (int i = 0; i < matrix.length; i++) {
+                System.arraycopy(matrix[i], 0, newMatrix[i], 0, matrix[i].length);
+            }
+            copy.add(newMatrix);
+        }
+        return copy;
+    }
+
+    @Override
+    public Color getColor() {
+        return Color.RED;
     }
 }

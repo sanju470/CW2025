@@ -1,33 +1,44 @@
 package com.comp2042.logic.bricks;
 
-import com.comp2042.MatrixOperations;
-
+import javafx.scene.paint.Color;
 import java.util.ArrayList;
 import java.util.List;
 
-final class JBrick implements Brick {
+/**
+ * Represents the "J" Tetris brick (blue).
+ */
+public class JBrick extends Brick {
 
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
-    public JBrick() {
+    public JBrick(int startX, int startY) {
+        super(startX, startY);
+
+        // Rotation 0
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {2, 2, 2, 0},
                 {0, 0, 2, 0},
                 {0, 0, 0, 0}
         });
+
+        // Rotation 1
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {0, 2, 2, 0},
                 {0, 2, 0, 0},
                 {0, 2, 0, 0}
         });
+
+        // Rotation 2
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {0, 2, 0, 0},
                 {0, 2, 2, 2},
                 {0, 0, 0, 0}
         });
+
+        // Rotation 3
         brickMatrix.add(new int[][]{
                 {0, 0, 2, 0},
                 {0, 0, 2, 0},
@@ -38,6 +49,20 @@ final class JBrick implements Brick {
 
     @Override
     public List<int[][]> getShapeMatrix() {
-        return MatrixOperations.deepCopyList(brickMatrix);
+        // Return a deep copy to prevent external modification
+        List<int[][]> copy = new ArrayList<>();
+        for (int[][] matrix : brickMatrix) {
+            int[][] newMatrix = new int[matrix.length][matrix[0].length];
+            for (int i = 0; i < matrix.length; i++) {
+                System.arraycopy(matrix[i], 0, newMatrix[i], 0, matrix[i].length);
+            }
+            copy.add(newMatrix);
+        }
+        return copy;
+    }
+
+    @Override
+    public Color getColor() {
+        return Color.BLUE;
     }
 }

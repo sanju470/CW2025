@@ -1,15 +1,20 @@
 package com.comp2042.logic.bricks;
 
-import com.comp2042.MatrixOperations;
-
+import javafx.scene.paint.Color;
 import java.util.ArrayList;
 import java.util.List;
 
-final class OBrick implements Brick {
+/**
+ * Represents the "O" Tetris brick (yellow).
+ */
+public class OBrick extends Brick {
 
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
-    public OBrick() {
+    public OBrick(int startX, int startY) {
+        super(startX, startY);
+
+        // O brick has only one rotation (square)
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {0, 4, 4, 0},
@@ -20,7 +25,20 @@ final class OBrick implements Brick {
 
     @Override
     public List<int[][]> getShapeMatrix() {
-        return MatrixOperations.deepCopyList(brickMatrix);
+        // Return a deep copy to prevent external modification
+        List<int[][]> copy = new ArrayList<>();
+        for (int[][] matrix : brickMatrix) {
+            int[][] newMatrix = new int[matrix.length][matrix[0].length];
+            for (int i = 0; i < matrix.length; i++) {
+                System.arraycopy(matrix[i], 0, newMatrix[i], 0, matrix[i].length);
+            }
+            copy.add(newMatrix);
+        }
+        return copy;
     }
 
+    @Override
+    public Color getColor() {
+        return Color.YELLOW;
+    }
 }
