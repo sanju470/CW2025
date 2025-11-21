@@ -1,32 +1,74 @@
 package com.comp2042;
 
+/**
+ * ViewData stores the shape and position of the current Tetris brick,
+ * including its ghost landing Y position.
+ *
+ * This version includes both:
+ *  - getShape()       ← new naming
+ *  - getBrickData()   ← legacy method required by GuiController
+ *
+ * so old GUI code continues to work without modification.
+ */
 public final class ViewData {
 
-    private final int[][] brickData;
-    private final int xPosition;
-    private final int yPosition;
-    private final int[][] nextBrickData;
+    // Brick matrix
+    private final int[][] shape;
 
-    public ViewData(int[][] brickData, int xPosition, int yPosition, int[][] nextBrickData) {
-        this.brickData = brickData;
-        this.xPosition = xPosition;
-        this.yPosition = yPosition;
-        this.nextBrickData = nextBrickData;
+    // Brick position
+    private final int x;
+    private final int y;
+
+    // Ghost landing Y
+    private final int ghostY;
+
+    /**
+     * Full constructor with ghostY
+     *
+     * @param shape  the brick shape data
+     * @param x      brick x-position on board
+     * @param y      brick y-position on board
+     * @param ghostY ghost brick y-position
+     */
+    public ViewData(int[][] shape, int x, int y, int ghostY) {
+        this.shape = shape;
+        this.x = x;
+        this.y = y;
+        this.ghostY = ghostY;
     }
 
+    /**
+     * Legacy constructor without ghostY
+     * (for backward compatibility)
+     *
+     * @param shape the brick shape data
+     * @param x     brick x-position on board
+     * @param y     brick y-position on board
+     */
+    public ViewData(int[][] shape, int x, int y) {
+        this(shape, x, y, y); // default ghostY to current Y
+    }
+
+    /** New getter (preferred) */
+    public int[][] getShape() {
+        return shape;
+    }
+
+    /** Legacy getter required by existing GuiController */
     public int[][] getBrickData() {
-        return MatrixOperations.copy(brickData);
+        return shape;
     }
 
-    public int getxPosition() {
-        return xPosition;
+    public int getX() {
+        return x;
     }
 
-    public int getyPosition() {
-        return yPosition;
+    public int getY() {
+        return y;
     }
 
-    public int[][] getNextBrickData() {
-        return MatrixOperations.copy(nextBrickData);
+    /** Ghost landing Y getter */
+    public int getGhostY() {
+        return ghostY;
     }
 }

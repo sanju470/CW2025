@@ -7,27 +7,16 @@
 <?import javafx.geometry.*?>
 <?import javafx.scene.text.*?>
 
-<AnchorPane fx:controller="com.comp2042.GuiController"
-            xmlns:fx="http://javafx.com/fxml"
-            prefWidth="400" prefHeight="650">
+<Pane fx:controller="com.comp2042.GuiController"
+      xmlns:fx="http://javafx.com/fxml"
+      prefWidth="500" prefHeight="650">
 
     <!-- ======================================================
-         1. MOVING BRICK PANEL
-    ====================================================== -->
-    <GridPane fx:id="brickPanel"
-              AnchorPane.leftAnchor="50"
-              AnchorPane.topAnchor="25"
-              hgap="1" vgap="1"
-              prefWidth="300" prefHeight="600"
-              minWidth="300" minHeight="600"
-              maxWidth="300" maxHeight="600" />
-
-    <!-- ======================================================
-         2. STATIC GAME BOARD
+         1. STATIC GAME BOARD
     ====================================================== -->
     <BorderPane fx:id="gameBoard"
-                AnchorPane.leftAnchor="50"
-                AnchorPane.topAnchor="25"
+                layoutX="50"
+                layoutY="25"
                 prefWidth="300" prefHeight="600"
                 minWidth="300" minHeight="600"
                 maxWidth="300" maxHeight="600"
@@ -44,11 +33,49 @@
     </BorderPane>
 
     <!-- ======================================================
-         3. NOTIFICATIONS & GAME OVER PANEL
+         2. GHOST PIECE PANEL
+    ====================================================== -->
+    <GridPane fx:id="ghostPanel"
+              layoutX="50"
+              layoutY="25"
+              hgap="1" vgap="1"
+              prefWidth="300" prefHeight="600"
+              minWidth="300" minHeight="600"
+              maxWidth="300" maxHeight="600" />
+
+    <!-- ======================================================
+         3. MOVING BRICK PANEL
+    ====================================================== -->
+    <GridPane fx:id="brickPanel"
+              layoutX="50"
+              layoutY="25"
+              hgap="1" vgap="1"
+              prefWidth="300" prefHeight="600"
+              minWidth="300" minHeight="600"
+              maxWidth="300" maxHeight="600" />
+
+    <!-- ======================================================
+         4. NEXT PIECE PREVIEW PANEL
+    ====================================================== -->
+    <VBox fx:id="nextPieceContainer"
+          layoutX="370"
+          layoutY="50"
+          spacing="20"
+          alignment="TOP_CENTER">
+
+        <Label text="Next Piece" style="-fx-font-size: 20px; -fx-text-fill: white;"/>
+        <GridPane fx:id="nextPiecePanel"
+                  hgap="1" vgap="1"
+                  prefWidth="80" prefHeight="80"
+                  style="-fx-background-color: rgba(50,50,50,0.3);"/>
+    </VBox>
+
+    <!-- ======================================================
+         5. NOTIFICATIONS & GAME OVER PANEL
     ====================================================== -->
     <Group fx:id="groupNotification"
-           AnchorPane.leftAnchor="50"
-           AnchorPane.topAnchor="25"
+           layoutX="50"
+           layoutY="25"
            pickOnBounds="false">
 
         <VBox alignment="CENTER"
@@ -61,11 +88,11 @@
     </Group>
 
     <!-- ======================================================
-         4. MENU OVERLAY (Start / Resume / Quit Buttons)
+         6. MENU OVERLAY
     ====================================================== -->
     <Group fx:id="menuGroup"
-           AnchorPane.leftAnchor="50"
-           AnchorPane.topAnchor="25"
+           layoutX="50"
+           layoutY="25"
            visible="true">
 
         <VBox alignment="CENTER" spacing="20"
@@ -88,10 +115,10 @@
     </Group>
 
     <!-- ======================================================
-         5. STYLESHEET
+         7. STYLESHEET
     ====================================================== -->
     <stylesheets>
-        <java.lang.String fx:value="@window_style.css"/>
+        @window_style.css
     </stylesheets>
 
-</AnchorPane>
+</Pane>

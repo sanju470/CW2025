@@ -3,79 +3,100 @@ package com.comp2042;
 import com.comp2042.logic.bricks.BrickRotator;
 
 /**
- * GameController handles user input events and game logic.
+ * GameController handles input and game logic.
+ * It processes movement, rotation, scoring, power-ups,
+ * ghost-piece movement, next-brick preview, and game-over state.
  */
 public class GameController implements InputEventListener {
 
-    // Typical Tetris board size: 20 rows × 10 columns
     private final SimpleBoard board = new SimpleBoard(20, 10);
     private final GuiController viewGuiController;
 
-    public GameController(GuiController c) {
-        this.viewGuiController = c;
+    public GameController(GuiController controller) {
+        this.viewGuiController = controller;
 
-        // 1️⃣ Spawn the first brick
-        board.createNewBrick();
-
-        // 2️⃣ Set input listener for user controls
+        // Link GUI → GameController for events
         viewGuiController.setEventListener(this);
 
-        // 3️⃣ Initialize the GUI with board matrix and current brick
-        viewGuiController.initGameView(board.getBoardMatrix(), board.getViewData());
+        // Initialize fresh board
+        board.newGame();
+        board.createNewBrick();
 
-        // 4️⃣ Bind score property to GUI (if label exists)
+        // Initial GUI state
+        viewGuiController.initGameView(
+                board.getBoardMatrix(),
+                board.getViewData(),
+                board.getNextBrickViewData()
+        );
+
+        // Bind score property
         viewGuiController.bindScore(board.getScore().scoreProperty());
     }
 
-    /**
-     * Called when a power-up brick lands.
-     * Adds visual effect and score bonus.
-     */
+    /* =========================================================
+       POWER-UP ACTIVATION
+       ========================================================= */
     private void activatePowerUp() {
         viewGuiController.showPowerUpActivated();
         board.getScore().add(50);
     }
 
+    /* =========================================================
+       MAIN DOWN EVENT
+       ========================================================= */
     @Override
     public DownData onDownEvent(MoveEvent event) {
-        boolean canMove = board.moveBrickDown();
+        boolean moved = board.moveBrickDown();
         ClearRow clearRow = null;
 
-        if (!canMove) {
-            BrickRotator landedBrick = board.getCurrentBrick();
+        if (!moved) {
 
-            // Merge brick into background
+            // Land → merge into board
             board.mergeBrickToBackground();
 
-            // Activate power-up if applicable
-            if (landedBrick.isPowerUp()) {
+            // Power-up check
+            BrickRotator current = board.getCurrentBrick();
+            if (current != null && current.isPowerUp()) {
                 activatePowerUp();
             }
 
-            // Clear completed rows
+            // Clear lines
             clearRow = board.clearRows();
-            if (clearRow.getLinesRemoved() > 0) {
+
+            // Apply score from ClearRow if exists
+            if (clearRow != null && clearRow.getLinesRemoved() > 0) {
                 board.getScore().add(clearRow.getScoreBonus());
             }
 
-            // Spawn next brick; if fails → game over
-            if (board.createNewBrick()) {
+            // Spawn next → failure = game over
+            if (!board.createNewBrick()) {
                 viewGuiController.gameOver();
             }
 
-            // Refresh GUI
+            // GUI updates: background, moving brick, next brick
             viewGuiController.refreshGameBackground(board.getBoardMatrix());
+            viewGuiController.refreshBrick(board.getViewData());
+            viewGuiController.refreshNextPiece(board.getNextBrickViewData());
 
         } else {
-            // Soft drop by user → reward 1 point
+            // Soft drop reward
             if (event.getEventSource() == EventSource.USER) {
                 board.getScore().add(1);
             }
         }
 
-        return new DownData(clearRow, board.getViewData());
+        // DownData returned to GUI
+        return new DownData(
+                clearRow,
+                board.getViewData(),
+                board.getNextBrickViewData(),
+                board.getBoardMatrix()
+        );
     }
 
+    /* =========================================================
+       LEFT / RIGHT / ROTATE EVENTS
+       ========================================================= */
     @Override
     public ViewData onLeftEvent(MoveEvent event) {
         board.moveBrickLeft();
@@ -94,14 +115,22 @@ public class GameController implements InputEventListener {
         return board.getViewData();
     }
 
+    /* =========================================================
+       NEW GAME
+       ========================================================= */
     @Override
     public void createNewGame() {
         board.newGame();
 
-        // Spawn first brick for the new game
-        board.createNewBrick();
+        if (!board.createNewBrick()) {
+            viewGuiController.gameOver();
+            return;
+        }
 
-        // Refresh GUI with correct board and brick positions
-        viewGuiController.initGameView(board.getBoardMatrix(), board.getViewData());
+        viewGuiController.initGameView(
+                board.getBoardMatrix(),
+                board.getViewData(),
+                board.getNextBrickViewData()
+        );
     }
 }

@@ -5,30 +5,22 @@ import java.util.List;
 
 /**
  * Abstract base class for all Tetris bricks.
- * Provides position, shape matrix, rotation, color, and power-up functionality.
+ * Provides position, shape matrix, and color functionality.
  */
 public abstract class Brick {
 
-    // ============================
-    // Position on the board
+    // Current position of the brick on the board
     private int x; // column
     private int y; // row
 
     // Current rotation index
     private int rotationIndex = 0;
 
-    // Power-up type of this brick
-    private PowerUpType powerUp = PowerUpType.NONE;
-
-    // ============================
     // Constructor
     public Brick(int startX, int startY) {
         this.x = startX;
         this.y = startY;
     }
-
-    // ============================
-    // Abstract methods — must be implemented by subclasses
 
     /**
      * Returns the list of shape matrices for all rotation states of the brick.
@@ -44,9 +36,6 @@ public abstract class Brick {
      * @return Color of the brick
      */
     public abstract Color getColor();
-
-    // ============================
-    // Rotation methods
 
     /**
      * Get the current rotation matrix
@@ -72,9 +61,7 @@ public abstract class Brick {
         rotationIndex = (rotationIndex - 1 + getShapeMatrix().size()) % getShapeMatrix().size();
     }
 
-    // ============================
-    // Getters and setters
-
+    // Getters and setters for position
     public int getX() {
         return x;
     }
@@ -93,22 +80,5 @@ public abstract class Brick {
 
     public int getRotationIndex() {
         return rotationIndex;
-    }
-
-    public PowerUpType getPowerUp() {
-        return powerUp;
-    }
-
-    public void setPowerUp(PowerUpType powerUp) {
-        this.powerUp = powerUp;
-    }
-
-    // ============================
-    // Power-up enum
-    public enum PowerUpType {
-        NONE,        // No power-up
-        BOMB,        // Clears area around cell
-        LINE_CLEARER,// Clears extra line(s)
-        TIME_SLOW    // Slows drop speed temporarily
     }
 }

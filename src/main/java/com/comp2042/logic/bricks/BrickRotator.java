@@ -2,19 +2,12 @@ package com.comp2042.logic.bricks;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Represents a Tetris brick with multiple rotation states.
  * Supports power-up bricks.
  */
 public class BrickRotator {
-
-    // ============================
-    // Constants
-    // ============================
-
-    private static final double POWERUP_CHANCE = 0.05; // 5% chance
 
     // ============================
     // Fields
@@ -41,7 +34,6 @@ public class BrickRotator {
                 addShape(shape);
             }
         }
-        maybeMarkPowerUp(); // assign random power-up on creation
     }
 
     // ============================
@@ -58,17 +50,6 @@ public class BrickRotator {
 
     public void setPowerUp(PowerUpType powerUp) {
         this.powerUp = powerUp != null ? powerUp : PowerUpType.NONE;
-    }
-
-    /**
-     * Randomly assigns a power-up to this brick based on POWERUP_CHANCE.
-     */
-    public void maybeMarkPowerUp() {
-        if (ThreadLocalRandom.current().nextDouble() < POWERUP_CHANCE) {
-            PowerUpType[] pool = { PowerUpType.BOMB, PowerUpType.LINE_CLEARER, PowerUpType.TIME_SLOW };
-            int idx = ThreadLocalRandom.current().nextInt(pool.length);
-            this.powerUp = pool[idx];
-        }
     }
 
     // ============================
