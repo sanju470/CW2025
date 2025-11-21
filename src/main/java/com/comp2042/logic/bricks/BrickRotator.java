@@ -2,6 +2,7 @@ package com.comp2042.logic.bricks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Represents a Tetris brick with multiple rotation states.
@@ -9,9 +10,19 @@ import java.util.List;
  */
 public class BrickRotator {
 
+    // ============================
+    // Constants
+    // ============================
+
+    private static final double POWERUP_CHANCE = 0.05; // 5% chance
+
+    // ============================
+    // Fields
+    // ============================
+
     private int currentShape = 0;               // Current rotation index
     private final List<int[][]> shapeMatrix;    // List of rotation matrices
-    private boolean powerUp = false;            // Whether this brick is a power-up
+    private PowerUpType powerUp = PowerUpType.NONE; // Power-up type
 
     // ============================
     // Constructors
@@ -22,83 +33,102 @@ public class BrickRotator {
         this.shapeMatrix = new ArrayList<>();
     }
 
+    /** Constructor with initial shapes */
+    public BrickRotator(List<int[][]> shapes) {
+        this.shapeMatrix = new ArrayList<>();
+        if (shapes != null) {
+            for (int[][] shape : shapes) {
+                addShape(shape);
+            }
+        }
+        maybeMarkPowerUp(); // assign random power-up on creation
+    }
+
     // ============================
     // Power-up Methods
     // ============================
 
-    /** Returns true if this brick is a power-up */
     public boolean isPowerUp() {
+        return powerUp != PowerUpType.NONE;
+    }
+
+    public PowerUpType getPowerUp() {
         return powerUp;
     }
 
-    /** Sets this brick as a power-up or normal brick */
-    public void setPowerUp(boolean powerUp) {
-        this.powerUp = powerUp;
+    public void setPowerUp(PowerUpType powerUp) {
+        this.powerUp = powerUp != null ? powerUp : PowerUpType.NONE;
+    }
+
+    /**
+     * Randomly assigns a power-up to this brick based on POWERUP_CHANCE.
+     */
+    public void maybeMarkPowerUp() {
+        if (ThreadLocalRandom.current().nextDouble() < POWERUP_CHANCE) {
+            PowerUpType[] pool = { PowerUpType.BOMB, PowerUpType.LINE_CLEARER, PowerUpType.TIME_SLOW };
+            int idx = ThreadLocalRandom.current().nextInt(pool.length);
+            this.powerUp = pool[idx];
+        }
     }
 
     // ============================
     // Shape Management
     // ============================
 
-    /** Returns all rotation shapes */
     public List<int[][]> getShapeMatrix() {
         return shapeMatrix;
     }
 
-    /** Adds a new rotation shape (deep copy for safety) */
     public void addShape(int[][] shape) {
         if (shape != null) {
             shapeMatrix.add(copyMatrix(shape));
         }
     }
 
-    /** Returns the current rotation shape */
     public int[][] getCurrentShape() {
         if (shapeMatrix.isEmpty()) return new int[0][0];
         return shapeMatrix.get(currentShape);
     }
 
-    /** Returns a rotated shape N steps ahead (does not change current index) */
     public int[][] getRotatedShape(int steps) {
         if (shapeMatrix.isEmpty()) return new int[0][0];
-        int index = (currentShape + steps) % shapeMatrix.size();
+        int index = Math.floorMod(currentShape + steps, shapeMatrix.size());
         return shapeMatrix.get(index);
     }
 
-    /** Returns the next rotation shape without changing the current index */
     public NextShapeInfo getNextShape() {
         if (shapeMatrix.isEmpty()) return null;
         int nextIndex = (currentShape + 1) % shapeMatrix.size();
         return new NextShapeInfo(shapeMatrix.get(nextIndex), nextIndex);
     }
 
-    /** Rotates this brick to the next shape */
     public void rotate() {
         if (!shapeMatrix.isEmpty()) {
             currentShape = (currentShape + 1) % shapeMatrix.size();
         }
     }
 
-    /** Sets the current shape index manually (safe) */
-    public void setCurrentShape(int index) {
-        if (shapeMatrix.isEmpty()) return;
-        currentShape = Math.floorMod(index, shapeMatrix.size());
+    public void rotateCounter() {
+        if (!shapeMatrix.isEmpty()) {
+            currentShape = (currentShape - 1 + shapeMatrix.size()) % shapeMatrix.size();
+        }
     }
 
-    /** Returns the current shape index */
+    public void setCurrentShape(int index) {
+        if (!shapeMatrix.isEmpty()) {
+            currentShape = Math.floorMod(index, shapeMatrix.size());
+        }
+    }
+
     public int getCurrentShapeIndex() {
         return currentShape;
     }
 
-    /** Returns the number of rotation shapes */
     public int getShapesCount() {
         return shapeMatrix.size();
     }
 
-    /**
-     * Replace this brick’s shapes and power-up status.
-     * Deep copies all shapes to avoid shared references.
-     */
+    /** Replace this brick’s shapes and power-up status */
     public void setBrick(BrickRotator newBrick) {
         if (newBrick == null || newBrick.getShapeMatrix().isEmpty()) return;
 
@@ -107,10 +137,9 @@ public class BrickRotator {
             shapeMatrix.add(copyMatrix(shape));
         }
         currentShape = newBrick.getCurrentShapeIndex();
-        powerUp = newBrick.isPowerUp();
+        powerUp = newBrick.getPowerUp();
     }
 
-    /** Returns true if this brick has at least one shape */
     public boolean hasBrick() {
         return !shapeMatrix.isEmpty();
     }
@@ -119,7 +148,6 @@ public class BrickRotator {
     // Utility
     // ============================
 
-    /** Creates a deep copy of a 2D matrix */
     private int[][] copyMatrix(int[][] original) {
         int[][] copy = new int[original.length][];
         for (int i = 0; i < original.length; i++) {
@@ -129,10 +157,9 @@ public class BrickRotator {
     }
 
     // ============================
-    // Nested Class
+    // Nested Classes
     // ============================
 
-    /** Holds information about the next shape */
     public static class NextShapeInfo {
         private final int[][] shape;
         private final int shapeIndex;
@@ -149,5 +176,16 @@ public class BrickRotator {
         public int getShapeIndex() {
             return shapeIndex;
         }
+    }
+
+    // ============================
+    // Power-up Enum
+    // ============================
+
+    public enum PowerUpType {
+        NONE,        // No power-up
+        BOMB,        // Clears area around cell
+        LINE_CLEARER,// Clears extra line(s)
+        TIME_SLOW    // Slows drop speed temporarily
     }
 }
