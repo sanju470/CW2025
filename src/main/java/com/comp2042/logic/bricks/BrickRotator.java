@@ -7,7 +7,6 @@ import java.util.stream.Collectors;
 /**
  * Represents a Tetris brick with multiple fixed rotation states.
  * Each brick has immutable orientations and optional power-ups.
- *
  * This class is responsible for all rotation logic and state.
  */
 public class BrickRotator {
@@ -33,7 +32,6 @@ public class BrickRotator {
         if (shapes == null || shapes.isEmpty()) {
             throw new IllegalArgumentException("A brick must have at least one orientation.");
         }
-
         // Deep copy to prevent external mutation
         this.orientations = shapes.stream()
                 .map(this::copyMatrix)
@@ -71,24 +69,16 @@ public class BrickRotator {
     }
 
     /**
-     * Returns the next rotation state's index.
-     */
-    public int getNextIndex() {
-        return (currentIndex + 1) % getShapesCount();
-    }
-
-    /**
      * Returns the next rotation state info (shape + index) for preview.
      */
     public NextShapeInfo getNextShapeInfo() {
         if (orientations.isEmpty()) return null;
         int nextIndex = getNextIndex();
-        int[][] nextShape = copyMatrix(orientations.get(nextIndex));
-        return new NextShapeInfo(nextShape, nextIndex);
+        return new NextShapeInfo(orientations.get(nextIndex), nextIndex);
     }
 
     /**
-     * Rotate clockwise.
+     * Rotate clockwise to the next orientation.
      */
     public void rotate() {
         currentIndex = getNextIndex();
@@ -109,7 +99,7 @@ public class BrickRotator {
     }
 
     /**
-     * Alias to resolve legacy method calls.
+     * Alias for legacy method support.
      */
     public void setCurrentShape(int index) {
         setOrientation(index);
@@ -123,7 +113,7 @@ public class BrickRotator {
     }
 
     /**
-     * Alias to resolve legacy calls.
+     * Alias for legacy calls.
      */
     public int getOrientationIndex() {
         return currentIndex;
@@ -141,6 +131,15 @@ public class BrickRotator {
      */
     public boolean hasBrick() {
         return !orientations.isEmpty();
+    }
+
+    /**
+     * Returns the height (number of rows) of the current shape matrix.
+     * Useful for spawn calculations in SimpleBoard.
+     */
+    public int getShapeHeight() {
+        if (orientations.isEmpty()) return 0;
+        return orientations.get(currentIndex).length;
     }
 
     // ============================
@@ -162,6 +161,13 @@ public class BrickRotator {
     // ============================
     // Utility
     // ============================
+
+    /**
+     * Returns the next rotation index (clockwise).
+     */
+    private int getNextIndex() {
+        return (currentIndex + 1) % getShapesCount();
+    }
 
     /**
      * Deep copy a 2D matrix to prevent external mutation.
