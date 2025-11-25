@@ -2,7 +2,7 @@
    ROOT BACKGROUND
 ============================================================ */
 .root {
-    -fx-background-image: url("background_image.png"); /* Ensure image is in resources folder */
+    -fx-background-image: url("space_background.png"); /* Ensure image is in resources folder */
     -fx-background-repeat: no-repeat;
     -fx-background-size: cover;
     -fx-background-position: center;

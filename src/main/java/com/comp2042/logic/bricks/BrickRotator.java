@@ -2,10 +2,13 @@ package com.comp2042.logic.bricks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
- * Represents a Tetris brick with multiple rotation states.
- * Supports power-up bricks.
+ * Represents a Tetris brick with multiple fixed rotation states.
+ * Each brick has immutable orientations and optional power-ups.
+ *
+ * This class is responsible for all rotation logic and state.
  */
 public class BrickRotator {
 
@@ -13,27 +16,131 @@ public class BrickRotator {
     // Fields
     // ============================
 
-    private int currentShape = 0;               // Current rotation index
-    private final List<int[][]> shapeMatrix;    // List of rotation matrices
-    private PowerUpType powerUp = PowerUpType.NONE; // Power-up type
+    private final List<int[][]> orientations;  // List of rotation matrices
+    private int currentIndex = 0;              // Current rotation index
+    private PowerUpType powerUp = PowerUpType.NONE;
 
     // ============================
     // Constructors
     // ============================
 
-    /** Default constructor initializes empty shape list */
-    public BrickRotator() {
-        this.shapeMatrix = new ArrayList<>();
+    /**
+     * Creates a BrickRotator with a predefined list of rotation matrices.
+     *
+     * @param shapes List of int[][] representing rotation states
+     */
+    public BrickRotator(List<int[][]> shapes) {
+        if (shapes == null || shapes.isEmpty()) {
+            throw new IllegalArgumentException("A brick must have at least one orientation.");
+        }
+
+        // Deep copy to prevent external mutation
+        this.orientations = shapes.stream()
+                .map(this::copyMatrix)
+                .collect(Collectors.toList());
     }
 
-    /** Constructor with initial shapes */
-    public BrickRotator(List<int[][]> shapes) {
-        this.shapeMatrix = new ArrayList<>();
-        if (shapes != null) {
-            for (int[][] shape : shapes) {
-                addShape(shape);
-            }
+    /**
+     * Creates an empty BrickRotator. Shapes can be added later via addShape().
+     */
+    public BrickRotator() {
+        this.orientations = new ArrayList<>();
+    }
+
+    // ============================
+    // Shape Management
+    // ============================
+
+    /**
+     * Adds a new rotation state to the brick.
+     *
+     * @param shape 2D array representing the shape
+     */
+    public void addShape(int[][] shape) {
+        if (shape != null) {
+            this.orientations.add(copyMatrix(shape));
         }
+    }
+
+    /**
+     * Returns a deep copy of the current shape.
+     */
+    public int[][] getCurrentShape() {
+        if (orientations.isEmpty()) return null;
+        return copyMatrix(orientations.get(currentIndex));
+    }
+
+    /**
+     * Returns the next rotation state's index.
+     */
+    public int getNextIndex() {
+        return (currentIndex + 1) % getShapesCount();
+    }
+
+    /**
+     * Returns the next rotation state info (shape + index) for preview.
+     */
+    public NextShapeInfo getNextShapeInfo() {
+        if (orientations.isEmpty()) return null;
+        int nextIndex = getNextIndex();
+        int[][] nextShape = copyMatrix(orientations.get(nextIndex));
+        return new NextShapeInfo(nextShape, nextIndex);
+    }
+
+    /**
+     * Rotate clockwise.
+     */
+    public void rotate() {
+        currentIndex = getNextIndex();
+    }
+
+    /**
+     * Rotate counter-clockwise.
+     */
+    public void rotateCounter() {
+        currentIndex = Math.floorMod(currentIndex - 1, getShapesCount());
+    }
+
+    /**
+     * Set the rotation to a specific index.
+     */
+    public void setOrientation(int index) {
+        currentIndex = Math.floorMod(index, getShapesCount());
+    }
+
+    /**
+     * Alias to resolve legacy method calls.
+     */
+    public void setCurrentShape(int index) {
+        setOrientation(index);
+    }
+
+    /**
+     * Returns the current rotation index.
+     */
+    public int getCurrentShapeIndex() {
+        return currentIndex;
+    }
+
+    /**
+     * Alias to resolve legacy calls.
+     */
+    public int getOrientationIndex() {
+        return currentIndex;
+    }
+
+    /**
+     * Returns the total number of rotation states.
+     */
+    public int getShapesCount() {
+        return orientations.size();
+    }
+
+    /**
+     * Checks if this brick has any shape defined.
+     */
+    public boolean hasBrick() {
+        return !orientations.isEmpty();
     }
 
     // ============================
@@ -48,87 +155,17 @@ public class BrickRotator {
         return powerUp;
     }
 
-    public void setPowerUp(PowerUpType powerUp) {
-        this.powerUp = powerUp != null ? powerUp : PowerUpType.NONE;
-    }
-
-    // ============================
-    // Shape Management
-    // ============================
-
-    public List<int[][]> getShapeMatrix() {
-        return shapeMatrix;
-    }
-
-    public void addShape(int[][] shape) {
-        if (shape != null) {
-            shapeMatrix.add(copyMatrix(shape));
-        }
-    }
-
-    public int[][] getCurrentShape() {
-        if (shapeMatrix.isEmpty()) return new int[0][0];
-        return shapeMatrix.get(currentShape);
-    }
-
-    public int[][] getRotatedShape(int steps) {
-        if (shapeMatrix.isEmpty()) return new int[0][0];
-        int index = Math.floorMod(currentShape + steps, shapeMatrix.size());
-        return shapeMatrix.get(index);
-    }
-
-    public NextShapeInfo getNextShape() {
-        if (shapeMatrix.isEmpty()) return null;
-        int nextIndex = (currentShape + 1) % shapeMatrix.size();
-        return new NextShapeInfo(shapeMatrix.get(nextIndex), nextIndex);
-    }
-
-    public void rotate() {
-        if (!shapeMatrix.isEmpty()) {
-            currentShape = (currentShape + 1) % shapeMatrix.size();
-        }
-    }
-
-    public void rotateCounter() {
-        if (!shapeMatrix.isEmpty()) {
-            currentShape = (currentShape - 1 + shapeMatrix.size()) % shapeMatrix.size();
-        }
-    }
-
-    public void setCurrentShape(int index) {
-        if (!shapeMatrix.isEmpty()) {
-            currentShape = Math.floorMod(index, shapeMatrix.size());
-        }
-    }
-
-    public int getCurrentShapeIndex() {
-        return currentShape;
-    }
-
-    public int getShapesCount() {
-        return shapeMatrix.size();
-    }
-
-    /** Replace this brick’s shapes and power-up status */
-    public void setBrick(BrickRotator newBrick) {
-        if (newBrick == null || newBrick.getShapeMatrix().isEmpty()) return;
-
-        shapeMatrix.clear();
-        for (int[][] shape : newBrick.getShapeMatrix()) {
-            shapeMatrix.add(copyMatrix(shape));
-        }
-        currentShape = newBrick.getCurrentShapeIndex();
-        powerUp = newBrick.getPowerUp();
-    }
-
-    public boolean hasBrick() {
-        return !shapeMatrix.isEmpty();
+    public void setPowerUp(PowerUpType type) {
+        this.powerUp = type != null ? type : PowerUpType.NONE;
     }
 
     // ============================
     // Utility
     // ============================
 
+    /**
+     * Deep copy a 2D matrix to prevent external mutation.
+     */
     private int[][] copyMatrix(int[][] original) {
         int[][] copy = new int[original.length][];
         for (int i = 0; i < original.length; i++) {
@@ -141,17 +178,27 @@ public class BrickRotator {
     // Nested Classes
     // ============================
 
+    /**
+     * Represents the next rotation state for preview or validation.
+     */
     public static class NextShapeInfo {
         private final int[][] shape;
         private final int shapeIndex;
 
         public NextShapeInfo(int[][] shape, int shapeIndex) {
-            this.shape = shape;
+            this.shape = new int[shape.length][];
+            for (int i = 0; i < shape.length; i++) {
+                this.shape[i] = shape[i].clone();
+            }
             this.shapeIndex = shapeIndex;
         }
 
         public int[][] getShape() {
-            return shape;
+            int[][] copy = new int[shape.length][];
+            for (int i = 0; i < shape.length; i++) {
+                copy[i] = shape[i].clone();
+            }
+            return copy;
         }
 
         public int getShapeIndex() {

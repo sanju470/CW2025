@@ -57,6 +57,11 @@ public class GuiController implements Initializable {
     private double cellSize;
     private Group pauseOverlay;
 
+    // Fixed size for the Next Piece Panel (max size of a Tetris piece is 4x4)
+    private static final int PREVIEW_SIZE = 4;
+    private static final double PREVIEW_CELL_SIZE = 20;
+
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
 
@@ -184,7 +189,9 @@ public class GuiController implements Initializable {
         updateBrickPanelPosition(brick);
         updateGhostPanelPosition(brick);
 
-        initNextPieceView(nextBrick);
+        // Call initNextPieceView with the fixed size
+        initNextPieceView();
+        refreshNextPiece(nextBrick);
 
         timeline = new Timeline(new KeyFrame(Duration.millis(400),
                 ae -> moveDown(new MoveEvent(EventType.DOWN, EventSource.THREAD))));
@@ -250,36 +257,47 @@ public class GuiController implements Initializable {
         }
     }
 
-    public void initNextPieceView(ViewData nextBrick) {
-        int[][] data = nextBrick.getShape();
-        int rows = data.length;
-        int cols = data[0].length;
-
-        double previewSize = 20;
-
+    // FIX: Initialize the preview panel to a fixed size (4x4)
+    public void initNextPieceView() {
         nextPiecePanel.getChildren().clear();
-        previewMatrix = new Rectangle[rows][cols];
+        previewMatrix = new Rectangle[PREVIEW_SIZE][PREVIEW_SIZE];
 
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                Rectangle rect = new Rectangle(previewSize, previewSize);
-                rect.setArcWidth(previewSize * 0.2);
-                rect.setArcHeight(previewSize * 0.2);
+        for (int r = 0; r < PREVIEW_SIZE; r++) {
+            for (int c = 0; c < PREVIEW_SIZE; c++) {
+                Rectangle rect = new Rectangle(PREVIEW_CELL_SIZE, PREVIEW_CELL_SIZE);
+                rect.setArcWidth(PREVIEW_CELL_SIZE * 0.2);
+                rect.setArcHeight(PREVIEW_CELL_SIZE * 0.2);
+                rect.setFill(Color.TRANSPARENT); // Initialize to transparent
                 previewMatrix[r][c] = rect;
                 nextPiecePanel.add(rect, c, r);
             }
         }
-
-        refreshNextPiece(nextBrick);
     }
 
     public void refreshNextPiece(ViewData nextBrick) {
         if (nextBrick == null || previewMatrix == null) return;
 
         int[][] data = nextBrick.getShape();
+
+        // 1. Clear the entire preview matrix
+        for (int r = 0; r < PREVIEW_SIZE; r++) {
+            for (int c = 0; c < PREVIEW_SIZE; c++) {
+                previewMatrix[r][c].setFill(Color.TRANSPARENT);
+            }
+        }
+
+        // 2. Draw the piece onto the preview matrix
+        // The loops must only go up to the dimensions of the piece data.
         for (int r = 0; r < data.length; r++) {
-            for (int c = 0; c < data[r].length; c++) {
-                previewMatrix[r][c].setFill(getFillColor(data[r][c]));
+            // FIX: check the bounds of the inner array for jagged arrays,
+            // though Tetris pieces are usually rectangular matrices.
+            int pieceCols = data[r].length;
+            for (int c = 0; c < pieceCols; c++) {
+                // We rely on the fact that piece dimensions are <= PREVIEW_SIZE
+                // No bounds check needed here since we only loop up to data.length/data[r].length
+                if (r < PREVIEW_SIZE && c < PREVIEW_SIZE) {
+                    previewMatrix[r][c].setFill(getFillColor(data[r][c]));
+                }
             }
         }
     }

@@ -6,15 +6,14 @@ import java.util.List;
 /**
  * Abstract base class for all Tetris bricks.
  * Provides position, shape matrix, and color functionality.
+ *
+ * Rotation logic has been removed since BrickRotator handles rotation.
  */
 public abstract class Brick {
 
     // Current position of the brick on the board
     private int x; // column
     private int y; // row
-
-    // Current rotation index
-    private int rotationIndex = 0;
 
     // Constructor
     public Brick(int startX, int startY) {
@@ -37,30 +36,6 @@ public abstract class Brick {
      */
     public abstract Color getColor();
 
-    /**
-     * Get the current rotation matrix
-     *
-     * @return int[][] representing current rotation
-     */
-    public int[][] getCurrentMatrix() {
-        List<int[][]> shapes = getShapeMatrix();
-        return shapes.get(rotationIndex % shapes.size());
-    }
-
-    /**
-     * Rotate the brick clockwise
-     */
-    public void rotate() {
-        rotationIndex = (rotationIndex + 1) % getShapeMatrix().size();
-    }
-
-    /**
-     * Rotate the brick counter-clockwise
-     */
-    public void rotateCounter() {
-        rotationIndex = (rotationIndex - 1 + getShapeMatrix().size()) % getShapeMatrix().size();
-    }
-
     // Getters and setters for position
     public int getX() {
         return x;
@@ -76,9 +51,5 @@ public abstract class Brick {
 
     public void setY(int y) {
         this.y = y;
-    }
-
-    public int getRotationIndex() {
-        return rotationIndex;
     }
 }
