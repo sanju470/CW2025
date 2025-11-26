@@ -1,5 +1,7 @@
 package com.comp2042;
 
+import com.comp2042.logic.bricks.BrickRotator;
+
 public interface Board {
 
     boolean moveBrickDown();
@@ -26,5 +28,6 @@ public interface Board {
 
     ViewData getNextBrickViewData();
 
+    boolean canMove(BrickRotator brick, int dx, int dy);
 
 }

@@ -28,4 +28,13 @@ public final class DownData {
     public int[][] getBoardMatrix() {
         return boardMatrix;
     }
+
+    /**
+     * Returns true if the brick in this DownData has locked into place.
+     * Delegates to the ViewData's locked state.
+     */
+    public boolean isLocked() {
+        // This will now correctly call the new isLocked() method in ViewData
+        return viewData != null && viewData.isLocked();
+    }
 }

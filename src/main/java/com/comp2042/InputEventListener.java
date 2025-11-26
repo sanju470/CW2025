@@ -29,4 +29,12 @@ public interface InputEventListener {
      * Called to start a new game.
      */
     void createNewGame();
+
+    /**
+     * Called to spawn the next piece after the current one locks.
+     * Returns the ViewData of the new piece.
+     */
+    ViewData spawnNextPiece();
+
+
 }

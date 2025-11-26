@@ -5,12 +5,10 @@ import javafx.animation.Timeline;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleBooleanProperty;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.effect.Reflection;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
@@ -28,10 +26,6 @@ import java.net.URL;
 import java.util.Objects;
 import java.util.ResourceBundle;
 
-/**
- * GuiController manages all GUI elements of the Tetris game.
- * Ensures per-brick color rendering and ghost transparency.
- */
 public class GuiController implements Initializable {
 
     @FXML private GridPane gamePanel;
@@ -50,8 +44,8 @@ public class GuiController implements Initializable {
     @FXML private Label nextPieceLabel;
 
     private Rectangle[][] displayMatrix;
-    private Rectangle[][] rectangles;       // moving brick
-    private Rectangle[][] ghostRectangles;  // ghost brick
+    private Rectangle[][] rectangles;
+    private Rectangle[][] ghostRectangles;
     private Rectangle[][] previewMatrix;
 
     private InputEventListener eventListener;
@@ -66,10 +60,13 @@ public class GuiController implements Initializable {
     private static final int PREVIEW_SIZE = 4;
     private static final double PREVIEW_CELL_SIZE = 20;
 
+    // Sliding key flags
+    private boolean moveLeftPressed = false;
+    private boolean moveRightPressed = false;
+    private Timeline slideTimeline;
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-
-        // Load custom font
         try {
             URL orbitronUrl = getClass().getResource("/fonts/Orbitron-Bold.ttf");
             if (orbitronUrl != null) Font.loadFont(orbitronUrl.toExternalForm(), 26);
@@ -89,7 +86,13 @@ public class GuiController implements Initializable {
 
         gamePanel.setFocusTraversable(true);
         gamePanel.setOnKeyPressed(this::handleKeyPressed);
+        gamePanel.setOnKeyReleased(this::handleKeyReleased);
         gamePanel.requestFocus();
+
+        // Initialize sliding timeline
+        slideTimeline = new Timeline(new KeyFrame(Duration.millis(100), e -> handleSliding()));
+        slideTimeline.setCycleCount(Timeline.INDEFINITE);
+        slideTimeline.play();
 
         pauseOverlay = createPauseOverlay();
 
@@ -99,6 +102,45 @@ public class GuiController implements Initializable {
 
         menuGroup.setVisible(true);
         gameBoard.setVisible(false);
+    }
+
+    private void handleKeyPressed(KeyEvent e) {
+        if (e == null || eventListener == null) return;
+
+        KeyCode code = e.getCode();
+        if (code == KeyCode.P) { togglePause(); return; }
+        if (code == KeyCode.N) { newGame(); return; }
+
+        if (isPause.get() || isGameOver.get()) return;
+
+        switch (code) {
+            case LEFT, A -> moveLeftPressed = true;
+            case RIGHT, D -> moveRightPressed = true;
+            case UP, W, SHIFT -> refreshBrick(eventListener.onRotateEvent(new MoveEvent(EventType.ROTATE, EventSource.USER)));
+            case DOWN, S -> moveDown(new MoveEvent(EventType.DOWN, EventSource.USER));
+        }
+
+        e.consume();
+    }
+
+    private void handleKeyReleased(KeyEvent e) {
+        if (e == null) return;
+        KeyCode code = e.getCode();
+        switch (code) {
+            case LEFT, A -> moveLeftPressed = false;
+            case RIGHT, D -> moveRightPressed = false;
+        }
+    }
+
+    private void handleSliding() {
+        if (isPause.get() || isGameOver.get() || eventListener == null) return;
+
+        if (moveLeftPressed) {
+            refreshBrick(eventListener.onLeftEvent(new MoveEvent(EventType.LEFT, EventSource.USER)));
+        }
+        if (moveRightPressed) {
+            refreshBrick(eventListener.onRightEvent(new MoveEvent(EventType.RIGHT, EventSource.USER)));
+        }
     }
 
     private void initNextPieceLabelFont() {
@@ -140,35 +182,18 @@ public class GuiController implements Initializable {
         gameBoard.setEffect(glow1);
     }
 
-    private void handleKeyPressed(KeyEvent e) {
-        if (e == null || eventListener == null) return;
-
-        KeyCode code = e.getCode();
-        if (code == KeyCode.P) { togglePause(); return; }
-        if (code == KeyCode.N) { newGame(null); return; }
-
-        if (isPause.get() || isGameOver.get()) return;
-
-        switch (code) {
-            case LEFT, A -> refreshBrick(eventListener.onLeftEvent(new MoveEvent(EventType.LEFT, EventSource.USER)));
-            case RIGHT, D -> refreshBrick(eventListener.onRightEvent(new MoveEvent(EventType.RIGHT, EventSource.USER)));
-            case UP, W, SHIFT -> refreshBrick(eventListener.onRotateEvent(new MoveEvent(EventType.ROTATE, EventSource.USER)));
-            case DOWN, S -> moveDown(new MoveEvent(EventType.DOWN, EventSource.USER));
-        }
-
-        e.consume();
-    }
-
     public void togglePause() {
         if (isGameOver.get()) return;
 
         if (isPause.get()) {
             isPause.set(false);
             if (timeline != null) timeline.play();
+            if (slideTimeline != null) slideTimeline.play();
             pauseOverlay.setVisible(false);
         } else {
             isPause.set(true);
             if (timeline != null) timeline.pause();
+            if (slideTimeline != null) slideTimeline.pause();
             pauseOverlay.setVisible(true);
         }
     }
@@ -182,12 +207,15 @@ public class GuiController implements Initializable {
         gamePanel.requestFocus();
     }
 
-    private void resumeGame() { if (!isGameOver.get()) togglePause(); }
+    private void resumeGame() {
+        if (!isGameOver.get()) togglePause();
+    }
 
     private void quitGame() { System.exit(0); }
 
     public void initGameView(int[][] boardMatrix, ViewData brick, ViewData nextBrick) {
         if (timeline != null) timeline.stop();
+
         int rows = boardMatrix.length;
         int cols = boardMatrix[0].length;
         cellSize = Math.min(gamePanel.getPrefWidth() / cols, gamePanel.getPrefHeight() / rows);
@@ -339,15 +367,46 @@ public class GuiController implements Initializable {
 
         DownData data = eventListener.onDownEvent(e);
 
-        refreshBrick(data.getViewData());
-        refreshNextPiece(data.getNextBrickViewData());
-        refreshGameBackground(data.getBoardMatrix());
+        if (data.isLocked()) {
+            addLockedBrickToBoard(data.getViewData(), data.getBoardMatrix());
+            drawBoard(data.getBoardMatrix());
+            ViewData nextBrick = eventListener.spawnNextPiece();
+            refreshBrick(nextBrick);
+            refreshNextPiece(nextBrick);
+        } else {
+            refreshBrick(data.getViewData());
+        }
     }
 
-    public void refreshGameBackground(int[][] board) {
-        for (int r = 0; r < board.length; r++) {
-            for (int c = 0; c < board[r].length; c++) {
-                displayMatrix[r][c].setFill(getFillColor(board[r][c]));
+    private void addLockedBrickToBoard(ViewData brick, int[][] boardMatrix) {
+        int[][] shape = brick.getShape();
+        int x = brick.getX();
+        int y = brick.getY();
+
+        for (int r = 0; r < shape.length; r++) {
+            for (int c = 0; c < shape[r].length; c++) {
+                if (shape[r][c] != 0) {
+                    int br = y + r;
+                    int bc = x + c;
+                    if (br >= 0 && br < boardMatrix.length && bc >= 0 && bc < boardMatrix[0].length) {
+                        boardMatrix[br][bc] = shape[r][c];
+                    }
+                }
+            }
+        }
+    }
+
+    private void drawBoard(int[][] boardMatrix) {
+        if (displayMatrix == null) return;
+
+        int rows = boardMatrix.length;
+        int cols = boardMatrix[0].length;
+
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                Color color = getFillColor(boardMatrix[r][c]);
+                displayMatrix[r][c].setFill(color);
+                displayMatrix[r][c].setOpacity(1.0);
             }
         }
     }
@@ -356,6 +415,7 @@ public class GuiController implements Initializable {
 
     public void gameOver() {
         if (timeline != null) timeline.stop();
+        if (slideTimeline != null) slideTimeline.stop();
         isGameOver.set(true);
         menuGroup.setVisible(true);
         gameBoard.setVisible(false);
@@ -363,8 +423,9 @@ public class GuiController implements Initializable {
         pauseOverlay.setVisible(false);
     }
 
-    public void newGame(ActionEvent e) {
+    public void newGame() {
         if (timeline != null) timeline.stop();
+        if (slideTimeline != null) slideTimeline.stop();
 
         gameOverPanel.setVisible(false);
         menuGroup.setVisible(false);
@@ -377,6 +438,8 @@ public class GuiController implements Initializable {
         pauseOverlay.setVisible(false);
 
         gamePanel.requestFocus();
+
+        slideTimeline.play();
     }
 
     public void showPowerUpActivated() {
@@ -385,11 +448,8 @@ public class GuiController implements Initializable {
         n.showScore(groupNotification.getChildren());
     }
 
-    public void bindScore(IntegerProperty scoreProperty) {
-        // can bind later
-    }
+    public void bindScore(IntegerProperty integerProperty) {}
 
-    /** Per-brick color mapping */
     private Color getFillColor(int v) {
         return switch (v) {
             case 0 -> Color.TRANSPARENT;
