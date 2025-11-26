@@ -54,56 +54,59 @@ public class SimpleBoard implements Board {
     private BrickRotator createRandomBrickRotator() {
         List<List<int[][]>> allShapes = new ArrayList<>();
 
-        // O-Piece
+        // O-Piece (AQUA)
         List<int[][]> oPiece = new ArrayList<>();
         oPiece.add(new int[][]{{1, 1}, {1, 1}});
         allShapes.add(oPiece);
 
-        // I-Piece
+        // I-Piece (BLUEVIOLET)
         List<int[][]> iPiece = new ArrayList<>();
-        iPiece.add(new int[][]{{0, 0, 0, 0}, {1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}});
-        iPiece.add(new int[][]{{0, 0, 1, 0}, {0, 0, 1, 0}, {0, 0, 1, 0}, {0, 0, 1, 0}});
+        iPiece.add(new int[][]{{0, 0, 0, 0}, {2, 2, 2, 2}, {0, 0, 0, 0}, {0, 0, 0, 0}});
+        iPiece.add(new int[][]{{0, 2}, {0, 2}, {0, 2}, {0, 2}});
         allShapes.add(iPiece);
 
-        // T-Piece
+        // T-Piece (DARKGREEN)
         List<int[][]> tPiece = new ArrayList<>();
-        tPiece.add(new int[][]{{0, 1, 0}, {1, 1, 1}});
-        tPiece.add(new int[][]{{1, 0}, {1, 1}, {1, 0}});
-        tPiece.add(new int[][]{{1, 1, 1}, {0, 1, 0}});
-        tPiece.add(new int[][]{{0, 1}, {1, 1}, {0, 1}});
+        tPiece.add(new int[][]{{0, 3, 0}, {3, 3, 3}});
+        tPiece.add(new int[][]{{3, 0}, {3, 3}, {3, 0}});
+        tPiece.add(new int[][]{{3, 3, 3}, {0, 3, 0}});
+        tPiece.add(new int[][]{{0, 3}, {3, 3}, {0, 3}});
         allShapes.add(tPiece);
 
-        // S-Piece
+        // S-Piece (YELLOW)
         List<int[][]> sPiece = new ArrayList<>();
-        sPiece.add(new int[][]{{0, 1, 1}, {1, 1, 0}});
-        sPiece.add(new int[][]{{1, 0}, {1, 1}, {0, 1}});
+        sPiece.add(new int[][]{{0, 4, 4}, {4, 4, 0}});
+        sPiece.add(new int[][]{{4, 0}, {4, 4}, {0, 4}});
         allShapes.add(sPiece);
 
-        // Z-Piece
+        // Z-Piece (RED)
         List<int[][]> zPiece = new ArrayList<>();
-        zPiece.add(new int[][]{{1, 1, 0}, {0, 1, 1}});
-        zPiece.add(new int[][]{{0, 1}, {1, 1}, {1, 0}});
+        zPiece.add(new int[][]{{5, 5, 0}, {0, 5, 5}});
+        zPiece.add(new int[][]{{0, 5}, {5, 5}, {5, 0}});
         allShapes.add(zPiece);
 
-        // J-Piece
+        // J-Piece (BEIGE)
         List<int[][]> jPiece = new ArrayList<>();
-        jPiece.add(new int[][]{{1, 0, 0}, {1, 1, 1}});
-        jPiece.add(new int[][]{{1, 1}, {1, 0}, {1, 0}});
-        jPiece.add(new int[][]{{1, 1, 1}, {0, 0, 1}});
-        jPiece.add(new int[][]{{0, 1}, {0, 1}, {1, 1}});
+        jPiece.add(new int[][]{{6, 0, 0}, {6, 6, 6}});
+        jPiece.add(new int[][]{{6, 6}, {6, 0}, {6, 0}});
+        jPiece.add(new int[][]{{6, 6, 6}, {0, 0, 6}});
+        jPiece.add(new int[][]{{0, 6}, {0, 6}, {6, 6}});
         allShapes.add(jPiece);
 
-        // L-Piece
+        // L-Piece (BURLYWOOD)
         List<int[][]> lPiece = new ArrayList<>();
-        lPiece.add(new int[][]{{0, 0, 1}, {1, 1, 1}});
-        lPiece.add(new int[][]{{1, 0}, {1, 0}, {1, 1}});
-        lPiece.add(new int[][]{{1, 1, 1}, {1, 0, 0}});
-        lPiece.add(new int[][]{{1, 1}, {0, 1}, {0, 1}});
+        lPiece.add(new int[][]{{0, 0, 7}, {7, 7, 7}});
+        lPiece.add(new int[][]{{7, 0}, {7, 0}, {7, 7}});
+        lPiece.add(new int[][]{{7, 7, 7}, {7, 0, 0}});
+        lPiece.add(new int[][]{{7, 7}, {0, 7}, {0, 7}});
         allShapes.add(lPiece);
 
+        // Random selection
         int randomIndex = random.nextInt(allShapes.size());
-        return new BrickRotator(allShapes.get(randomIndex));
+        int typeId = randomIndex + 1; // 1-7 matching color
+        return new BrickRotator(allShapes.get(randomIndex), typeId);
     }
+
 
     /* =========================
        Collision Detection
@@ -194,13 +197,10 @@ public class SimpleBoard implements Board {
         currentBrick = nextBrick;
         int[][] shape = currentBrick.getCurrentShape();
 
-        // Clamp spawnX to ensure it fits in board
         int spawnX = Math.max(0, Math.min(cols - shape[0].length, cols / 2 - (shape[0].length / 2)));
-        // Correct spawnY using getShapeHeight()
         int spawnY = HIDDEN_ROWS - currentBrick.getShapeHeight();
         currentOffset = new Point(spawnX, spawnY);
 
-        // Horizontal nudge to avoid collisions
         int[][] nudges = {{0,0}, {-1,0}, {1,0}, {-2,0}, {2,0}};
         boolean canSpawn = false;
         for (int[] n : nudges) {
@@ -244,14 +244,15 @@ public class SimpleBoard implements Board {
     public ViewData getViewData() {
         if (currentBrick == null || currentOffset == null) return null;
         int ghostY = calculateGhostY();
-        return new ViewData(currentBrick.getCurrentShape(), currentOffset.x, currentOffset.y, ghostY);
+        return new ViewData(currentBrick.getCurrentShape(), currentOffset.x, currentOffset.y, ghostY, currentBrick.getBrickType());
     }
 
     @Override
     public ViewData getNextBrickViewData() {
         if (nextBrick == null) return null;
-        return new ViewData(nextBrick.getCurrentShape(), 0, 0, 0);
+        return new ViewData(nextBrick.getCurrentShape(), 0, 0, 0, nextBrick.getBrickType());
     }
+
 
     @Override
     public int[][] getBoardMatrix() {
@@ -276,7 +277,7 @@ public class SimpleBoard implements Board {
                 int boardCol = currentOffset.x + c;
                 if (boardRow >= 0 && boardRow < currentGameMatrix.length &&
                         boardCol >= 0 && boardCol < cols) {
-                    currentGameMatrix[boardRow][boardCol] = 1;
+                    currentGameMatrix[boardRow][boardCol] = shape[r][c]; // map directly to color ID
                 }
             }
         }

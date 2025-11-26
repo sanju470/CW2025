@@ -6,8 +6,7 @@ import java.util.stream.Collectors;
 
 /**
  * Represents a Tetris brick with multiple fixed rotation states.
- * Each brick has immutable orientations and optional power-ups.
- * This class is responsible for all rotation logic and state.
+ * Each brick has immutable orientations, a type ID for color mapping, and optional power-ups.
  */
 public class BrickRotator {
 
@@ -18,6 +17,7 @@ public class BrickRotator {
     private final List<int[][]> orientations;  // List of rotation matrices
     private int currentIndex = 0;              // Current rotation index
     private PowerUpType powerUp = PowerUpType.NONE;
+    private final int brickType;               // Color/type ID (1-7)
 
     // ============================
     // Constructors
@@ -27,22 +27,26 @@ public class BrickRotator {
      * Creates a BrickRotator with a predefined list of rotation matrices.
      *
      * @param shapes List of int[][] representing rotation states
+     * @param typeId Integer representing brick type/color (1-7)
      */
-    public BrickRotator(List<int[][]> shapes) {
+    public BrickRotator(List<int[][]> shapes, int typeId) {
         if (shapes == null || shapes.isEmpty()) {
             throw new IllegalArgumentException("A brick must have at least one orientation.");
         }
-        // Deep copy to prevent external mutation
         this.orientations = shapes.stream()
                 .map(this::copyMatrix)
                 .collect(Collectors.toList());
+        this.brickType = typeId;
+        assignTypeIdToShapes(); // ensure matrix values match brick type
     }
 
     /**
      * Creates an empty BrickRotator. Shapes can be added later via addShape().
+     * Type ID must be set manually in this case.
      */
-    public BrickRotator() {
+    public BrickRotator(int typeId) {
         this.orientations = new ArrayList<>();
+        this.brickType = typeId;
     }
 
     // ============================
@@ -57,6 +61,7 @@ public class BrickRotator {
     public void addShape(int[][] shape) {
         if (shape != null) {
             this.orientations.add(copyMatrix(shape));
+            assignTypeIdToShape(this.orientations.size() - 1); // ensure correct type
         }
     }
 
@@ -113,13 +118,6 @@ public class BrickRotator {
     }
 
     /**
-     * Alias for legacy calls.
-     */
-    public int getOrientationIndex() {
-        return currentIndex;
-    }
-
-    /**
      * Returns the total number of rotation states.
      */
     public int getShapesCount() {
@@ -142,6 +140,13 @@ public class BrickRotator {
         return orientations.get(currentIndex).length;
     }
 
+    /**
+     * Returns the brick type ID for color mapping.
+     */
+    public int getBrickType() {
+        return brickType;
+    }
+
     // ============================
     // Power-up Methods
     // ============================
@@ -162,16 +167,10 @@ public class BrickRotator {
     // Utility
     // ============================
 
-    /**
-     * Returns the next rotation index (clockwise).
-     */
     private int getNextIndex() {
         return (currentIndex + 1) % getShapesCount();
     }
 
-    /**
-     * Deep copy a 2D matrix to prevent external mutation.
-     */
     private int[][] copyMatrix(int[][] original) {
         int[][] copy = new int[original.length][];
         for (int i = 0; i < original.length; i++) {
@@ -180,13 +179,31 @@ public class BrickRotator {
         return copy;
     }
 
+    /**
+     * Assigns the brick type ID to all non-zero cells of all rotation matrices.
+     */
+    private void assignTypeIdToShapes() {
+        for (int i = 0; i < orientations.size(); i++) {
+            assignTypeIdToShape(i);
+        }
+    }
+
+    /**
+     * Assigns the brick type ID to a single shape (rotation matrix).
+     */
+    private void assignTypeIdToShape(int index) {
+        int[][] shape = orientations.get(index);
+        for (int r = 0; r < shape.length; r++) {
+            for (int c = 0; c < shape[r].length; c++) {
+                if (shape[r][c] != 0) shape[r][c] = brickType;
+            }
+        }
+    }
+
     // ============================
     // Nested Classes
     // ============================
 
-    /**
-     * Represents the next rotation state for preview or validation.
-     */
     public static class NextShapeInfo {
         private final int[][] shape;
         private final int shapeIndex;

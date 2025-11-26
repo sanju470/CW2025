@@ -12,7 +12,7 @@ public class ZBrick extends Brick {
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
     public ZBrick(int startX, int startY) {
-        super(startX, startY);
+        super(startX, startY, BrickType.Z); // Pass the BrickType.Z to the superclass
 
         // Rotation 0
         brickMatrix.add(new int[][]{

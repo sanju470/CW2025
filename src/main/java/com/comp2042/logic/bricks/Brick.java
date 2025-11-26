@@ -15,10 +15,14 @@ public abstract class Brick {
     private int x; // column
     private int y; // row
 
+    // The type of this brick, used for color
+    private final BrickType type;
+
     // Constructor
-    public Brick(int startX, int startY) {
+    public Brick(int startX, int startY, BrickType type) {
         this.x = startX;
         this.y = startY;
+        this.type = type;
     }
 
     /**
@@ -34,7 +38,9 @@ public abstract class Brick {
      *
      * @return Color of the brick
      */
-    public abstract Color getColor();
+    public Color getColor() {
+        return type.getColor();
+    }
 
     // Getters and setters for position
     public int getX() {
@@ -51,5 +57,32 @@ public abstract class Brick {
 
     public void setY(int y) {
         this.y = y;
+    }
+
+    public BrickType getType() {
+        return type;
+    }
+
+    /**
+     * Enum for Tetris brick types with their unique colors.
+     */
+    public enum BrickType {
+        I(Color.CYAN),
+        O(Color.YELLOW),
+        T(Color.PURPLE),
+        S(Color.GREEN),
+        Z(Color.RED),
+        J(Color.BLUE),
+        L(Color.ORANGE);
+
+        private final Color color;
+
+        BrickType(Color color) {
+            this.color = color;
+        }
+
+        public Color getColor() {
+            return color;
+        }
     }
 }

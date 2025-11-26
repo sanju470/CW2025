@@ -9,6 +9,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.Group;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.effect.Reflection;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -17,8 +18,10 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.util.Duration;
 
 import java.net.URL;
@@ -27,12 +30,13 @@ import java.util.ResourceBundle;
 
 /**
  * GuiController manages all GUI elements of the Tetris game.
+ * Ensures per-brick color rendering and ghost transparency.
  */
 public class GuiController implements Initializable {
 
     @FXML private GridPane gamePanel;
     @FXML private GridPane brickPanel;
-    @FXML private GridPane ghostPanel; // NEW
+    @FXML private GridPane ghostPanel;
     @FXML private GridPane nextPiecePanel;
     @FXML private Group groupNotification;
     @FXML private GameOverPanel gameOverPanel;
@@ -42,6 +46,8 @@ public class GuiController implements Initializable {
     @FXML private Button startButton;
     @FXML private Button resumeButton;
     @FXML private Button quitButton;
+
+    @FXML private Label nextPieceLabel;
 
     private Rectangle[][] displayMatrix;
     private Rectangle[][] rectangles;       // moving brick
@@ -57,17 +63,16 @@ public class GuiController implements Initializable {
     private double cellSize;
     private Group pauseOverlay;
 
-    // Fixed size for the Next Piece Panel (max size of a Tetris piece is 4x4)
     private static final int PREVIEW_SIZE = 4;
     private static final double PREVIEW_CELL_SIZE = 20;
-
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
 
+        // Load custom font
         try {
-            URL fontUrl = getClass().getClassLoader().getResource("digital.ttf");
-            if (fontUrl != null) Font.loadFont(fontUrl.toExternalForm(), 38);
+            URL orbitronUrl = getClass().getResource("/fonts/Orbitron-Bold.ttf");
+            if (orbitronUrl != null) Font.loadFont(orbitronUrl.toExternalForm(), 26);
         } catch (Exception ignored) {}
 
         Objects.requireNonNull(gamePanel);
@@ -77,14 +82,14 @@ public class GuiController implements Initializable {
         Objects.requireNonNull(groupNotification);
         Objects.requireNonNull(gameOverPanel);
         Objects.requireNonNull(menuGroup);
+        Objects.requireNonNull(gameBoard);
+
+        applyWallGlow();
+        initNextPieceLabelFont();
 
         gamePanel.setFocusTraversable(true);
         gamePanel.setOnKeyPressed(this::handleKeyPressed);
         gamePanel.requestFocus();
-
-        Reflection reflection = new Reflection();
-        reflection.setFraction(0.8);
-        reflection.setTopOpacity(0.9);
 
         pauseOverlay = createPauseOverlay();
 
@@ -96,9 +101,21 @@ public class GuiController implements Initializable {
         gameBoard.setVisible(false);
     }
 
+    private void initNextPieceLabelFont() {
+        if (nextPieceLabel != null) {
+            try {
+                nextPieceLabel.setFont(Font.font("Orbitron", FontWeight.BOLD, 26));
+                nextPieceLabel.setTextFill(Color.web("#00ffff"));
+                nextPieceLabel.setEffect(new DropShadow(5, Color.web("#00ffff")));
+            } catch (Exception ex) {
+                nextPieceLabel.setFont(Font.font("Verdana", FontWeight.BOLD, 22));
+                nextPieceLabel.setTextFill(Color.web("#00ffff"));
+            }
+        }
+    }
+
     private Group createPauseOverlay() {
         Group overlay = new Group();
-
         Rectangle bg = new Rectangle();
         bg.setFill(Color.rgb(0,0,0,0.5));
         bg.widthProperty().bind(gamePanel.widthProperty());
@@ -116,25 +133,27 @@ public class GuiController implements Initializable {
         return overlay;
     }
 
+    private void applyWallGlow() {
+        DropShadow glow1 = new DropShadow(25, Color.MAGENTA);
+        DropShadow glow2 = new DropShadow(40, Color.HOTPINK);
+        glow1.setInput(glow2);
+        gameBoard.setEffect(glow1);
+    }
+
     private void handleKeyPressed(KeyEvent e) {
         if (e == null || eventListener == null) return;
 
         KeyCode code = e.getCode();
-
         if (code == KeyCode.P) { togglePause(); return; }
         if (code == KeyCode.N) { newGame(null); return; }
 
         if (isPause.get() || isGameOver.get()) return;
 
         switch (code) {
-            case LEFT, A ->
-                    refreshBrick(eventListener.onLeftEvent(new MoveEvent(EventType.LEFT, EventSource.USER)));
-            case RIGHT, D ->
-                    refreshBrick(eventListener.onRightEvent(new MoveEvent(EventType.RIGHT, EventSource.USER)));
-            case UP, W, SHIFT ->
-                    refreshBrick(eventListener.onRotateEvent(new MoveEvent(EventType.ROTATE, EventSource.USER)));
-            case DOWN, S ->
-                    moveDown(new MoveEvent(EventType.DOWN, EventSource.USER));
+            case LEFT, A -> refreshBrick(eventListener.onLeftEvent(new MoveEvent(EventType.LEFT, EventSource.USER)));
+            case RIGHT, D -> refreshBrick(eventListener.onRightEvent(new MoveEvent(EventType.RIGHT, EventSource.USER)));
+            case UP, W, SHIFT -> refreshBrick(eventListener.onRotateEvent(new MoveEvent(EventType.ROTATE, EventSource.USER)));
+            case DOWN, S -> moveDown(new MoveEvent(EventType.DOWN, EventSource.USER));
         }
 
         e.consume();
@@ -159,37 +178,25 @@ public class GuiController implements Initializable {
         gameBoard.setVisible(true);
         isPause.set(false);
         isGameOver.set(false);
-
         if (eventListener != null) eventListener.createNewGame();
         gamePanel.requestFocus();
     }
 
-    private void resumeGame() {
-        if (!isGameOver.get()) togglePause();
-    }
+    private void resumeGame() { if (!isGameOver.get()) togglePause(); }
 
-    private void quitGame() {
-        System.exit(0);
-    }
+    private void quitGame() { System.exit(0); }
 
     public void initGameView(int[][] boardMatrix, ViewData brick, ViewData nextBrick) {
-
         if (timeline != null) timeline.stop();
-
         int rows = boardMatrix.length;
         int cols = boardMatrix[0].length;
-
-        cellSize = Math.min(
-                gamePanel.getPrefWidth() / cols,
-                gamePanel.getPrefHeight() / rows);
+        cellSize = Math.min(gamePanel.getPrefWidth() / cols, gamePanel.getPrefHeight() / rows);
 
         initializeStaticBoard(boardMatrix);
-
-        initializeBrickPanel(brick); // sets up both moving and ghost
+        initializeBrickPanel(brick);
         updateBrickPanelPosition(brick);
         updateGhostPanelPosition(brick);
 
-        // Call initNextPieceView with the fixed size
         initNextPieceView();
         refreshNextPiece(nextBrick);
 
@@ -208,12 +215,10 @@ public class GuiController implements Initializable {
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
-
                 Rectangle rect = new Rectangle(cellSize, cellSize);
                 rect.setFill(Color.TRANSPARENT);
                 rect.setArcWidth(cellSize * 0.2);
                 rect.setArcHeight(cellSize * 0.2);
-
                 displayMatrix[r][c] = rect;
                 gamePanel.add(rect, c, r);
             }
@@ -227,18 +232,14 @@ public class GuiController implements Initializable {
         int rows = shape.length;
         int cols = shape[0].length;
 
-        // MOVING BRICK
         rectangles = new Rectangle[rows][cols];
         brickPanel.getChildren().clear();
 
-        // GHOST BRICK
         ghostRectangles = new Rectangle[rows][cols];
         ghostPanel.getChildren().clear();
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
-
-                // moving brick
                 Rectangle rect = new Rectangle(cellSize, cellSize);
                 rect.setFill(getFillColor(shape[r][c]));
                 rect.setArcWidth(cellSize * 0.2);
@@ -246,9 +247,8 @@ public class GuiController implements Initializable {
                 rectangles[r][c] = rect;
                 brickPanel.add(rect, c, r);
 
-                // ghost brick
                 Rectangle ghostRect = new Rectangle(cellSize, cellSize);
-                ghostRect.setFill(getFillColor(shape[r][c]).deriveColor(0,1,1,0.2)); // 20% opacity
+                ghostRect.setFill(getFillColor(shape[r][c]).deriveColor(0,1,1,0.2));
                 ghostRect.setArcWidth(cellSize * 0.2);
                 ghostRect.setArcHeight(cellSize * 0.2);
                 ghostRectangles[r][c] = ghostRect;
@@ -257,7 +257,6 @@ public class GuiController implements Initializable {
         }
     }
 
-    // FIX: Initialize the preview panel to a fixed size (4x4)
     public void initNextPieceView() {
         nextPiecePanel.getChildren().clear();
         previewMatrix = new Rectangle[PREVIEW_SIZE][PREVIEW_SIZE];
@@ -267,7 +266,7 @@ public class GuiController implements Initializable {
                 Rectangle rect = new Rectangle(PREVIEW_CELL_SIZE, PREVIEW_CELL_SIZE);
                 rect.setArcWidth(PREVIEW_CELL_SIZE * 0.2);
                 rect.setArcHeight(PREVIEW_CELL_SIZE * 0.2);
-                rect.setFill(Color.TRANSPARENT); // Initialize to transparent
+                rect.setFill(Color.TRANSPARENT);
                 previewMatrix[r][c] = rect;
                 nextPiecePanel.add(rect, c, r);
             }
@@ -279,22 +278,15 @@ public class GuiController implements Initializable {
 
         int[][] data = nextBrick.getShape();
 
-        // 1. Clear the entire preview matrix
         for (int r = 0; r < PREVIEW_SIZE; r++) {
             for (int c = 0; c < PREVIEW_SIZE; c++) {
                 previewMatrix[r][c].setFill(Color.TRANSPARENT);
             }
         }
 
-        // 2. Draw the piece onto the preview matrix
-        // The loops must only go up to the dimensions of the piece data.
         for (int r = 0; r < data.length; r++) {
-            // FIX: check the bounds of the inner array for jagged arrays,
-            // though Tetris pieces are usually rectangular matrices.
             int pieceCols = data[r].length;
             for (int c = 0; c < pieceCols; c++) {
-                // We rely on the fact that piece dimensions are <= PREVIEW_SIZE
-                // No bounds check needed here since we only loop up to data.length/data[r].length
                 if (r < PREVIEW_SIZE && c < PREVIEW_SIZE) {
                     previewMatrix[r][c].setFill(getFillColor(data[r][c]));
                 }
@@ -307,7 +299,6 @@ public class GuiController implements Initializable {
 
         int[][] shape = brick.getShape();
 
-        // reinitialize if shape size changed
         if (rectangles == null || rectangles.length != shape.length || rectangles[0].length != shape[0].length) {
             initializeBrickPanel(brick);
         }
@@ -315,7 +306,6 @@ public class GuiController implements Initializable {
         updateBrickPanelPosition(brick);
         updateGhostPanelPosition(brick);
 
-        // update moving brick
         for (int r = 0; r < shape.length; r++) {
             for (int c = 0; c < shape[r].length; c++) {
                 rectangles[r][c].setFill(getFillColor(shape[r][c]));
@@ -345,7 +335,6 @@ public class GuiController implements Initializable {
     }
 
     private void moveDown(MoveEvent e) {
-
         if (isPause.get() || eventListener == null) return;
 
         DownData data = eventListener.onDownEvent(e);
@@ -363,9 +352,7 @@ public class GuiController implements Initializable {
         }
     }
 
-    public void setEventListener(InputEventListener listener) {
-        this.eventListener = listener;
-    }
+    public void setEventListener(InputEventListener listener) { this.eventListener = listener; }
 
     public void gameOver() {
         if (timeline != null) timeline.stop();
@@ -399,10 +386,10 @@ public class GuiController implements Initializable {
     }
 
     public void bindScore(IntegerProperty scoreProperty) {
-        // if needed later
+        // can bind later
     }
 
-    // Changed return type to Color to allow deriveColor calls
+    /** Per-brick color mapping */
     private Color getFillColor(int v) {
         return switch (v) {
             case 0 -> Color.TRANSPARENT;

@@ -12,7 +12,7 @@ public class IBrick extends Brick {
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
     public IBrick(int startX, int startY) {
-        super(startX, startY);
+        super(startX, startY, BrickType.I);
 
         // Horizontal orientation
         brickMatrix.add(new int[][]{

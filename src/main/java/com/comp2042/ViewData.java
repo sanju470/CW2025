@@ -25,16 +25,18 @@ public final class ViewData {
     /**
      * Full constructor with ghostY
      *
-     * @param shape  the brick shape data
-     * @param x      brick x-position on board
-     * @param y      brick y-position on board
-     * @param ghostY ghost brick y-position
+     * @param shape     the brick shape data
+     * @param x         brick x-position on board
+     * @param y         brick y-position on board
+     * @param ghostY    ghost brick y-position
+     * @param brickType brick type ID (for color mapping)
      */
-    public ViewData(int[][] shape, int x, int y, int ghostY) {
+    public ViewData(int[][] shape, int x, int y, int ghostY, int brickType) {
         this.shape = shape;
         this.x = x;
         this.y = y;
         this.ghostY = ghostY;
+        // Note: brickType can be stored if needed for GUI color, currently ignored
     }
 
     /**
@@ -46,7 +48,7 @@ public final class ViewData {
      * @param y     brick y-position on board
      */
     public ViewData(int[][] shape, int x, int y) {
-        this(shape, x, y, y); // default ghostY to current Y
+        this(shape, x, y, y, 0); // default ghostY to current Y, brickType = 0 (or unused)
     }
 
     /** New getter (preferred) */

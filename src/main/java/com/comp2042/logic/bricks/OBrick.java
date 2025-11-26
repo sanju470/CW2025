@@ -12,7 +12,7 @@ public class OBrick extends Brick {
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
     public OBrick(int startX, int startY) {
-        super(startX, startY);
+        super(startX, startY, BrickType.O);
 
         // O brick has only one rotation (square)
         brickMatrix.add(new int[][]{

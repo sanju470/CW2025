@@ -12,7 +12,7 @@ public class JBrick extends Brick {
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
     public JBrick(int startX, int startY) {
-        super(startX, startY);
+        super(startX, startY, BrickType.J);
 
         // Rotation 0
         brickMatrix.add(new int[][]{

@@ -12,7 +12,7 @@
       prefWidth="500" prefHeight="650">
 
     <!-- ======================================================
-         1. STATIC GAME BOARD
+         1. GAME BOARD WITH WALLS
     ====================================================== -->
     <BorderPane fx:id="gameBoard"
                 layoutX="50"
@@ -20,14 +20,15 @@
                 prefWidth="300" prefHeight="600"
                 minWidth="300" minHeight="600"
                 maxWidth="300" maxHeight="600"
-                styleClass="gameBoard">
+                styleClass="gameBoard"
+                style="-fx-background-color: #111111; -fx-border-color: purple; -fx-border-width: 5;">
 
         <center>
             <GridPane fx:id="gamePanel"
                       hgap="1" vgap="1"
                       prefWidth="300" prefHeight="600"
                       minWidth="300" minHeight="600"
-                      maxWidth="300" maxHeight="600" />
+                      maxWidth="300" maxHeight="600"/>
         </center>
 
     </BorderPane>
@@ -63,7 +64,11 @@
           spacing="20"
           alignment="TOP_CENTER">
 
-        <Label text="Next Piece" style="-fx-font-size: 20px; -fx-text-fill: white;"/>
+        <!-- ONLY CHANGE: Added styleClass -->
+        <Label text="Next Piece"
+               styleClass="nextPieceLabel"
+               style="-fx-font-size: 20px; -fx-text-fill: white;"/>
+
         <GridPane fx:id="nextPiecePanel"
                   hgap="1" vgap="1"
                   prefWidth="80" prefHeight="80"
