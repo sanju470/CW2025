@@ -149,3 +149,43 @@
     -fx-text-fill: gold;
     -fx-effect: dropshadow(gaussian, gold, 5, 0.7, 0, 0);
 }
+
+/* ============================================================
+   STATS PANEL (LEVEL / LINES / SCORE) — No glowing text
+============================================================ */
+.statsPanel {
+    -fx-background-color: rgba(0, 0, 0, 0.35);
+    -fx-padding: 12 18 12 18;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-border-color: rgba(0,255,255,0.4); /* light border */
+    -fx-border-width: 2;
+    -fx-effect: dropshadow(gaussian, #00ffff, 6, 0.4, 0, 0); /* slight border glow only */
+}
+
+/* Optional title: "STATS" */
+.statsTitle {
+    -fx-font-family: "Orbitron";
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #00ffff;
+    /* removed glow */
+}
+
+/* Left labels: LEVEL / LINES / SCORE */
+.statsLabel {
+    -fx-font-family: "Orbitron";
+    -fx-font-size: 16px;
+    -fx-text-fill: #00e0cc; /* flat color */
+    /* removed glow */
+}
+
+/* Right values: numbers */
+.statsValue {
+    -fx-font-family: "Orbitron";
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white; /* clean white */
+    /* removed glow */
+}
+

@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Random;
 
 import com.comp2042.logic.bricks.BrickRotator;
-import com.comp2042.logic.bricks.BrickRotator.NextShapeInfo;
-import javafx.scene.paint.Color; // Kept but getColorForType is removed
 
 /**
  * SimpleBoard implementation for Tetris.
@@ -20,8 +18,8 @@ public class SimpleBoard implements Board {
     public static final int DEFAULT_COLS = 10;
     private static final int HIDDEN_ROWS = 4;
 
-    private final int rows;
-    private final int cols;
+    private final int rows; // visible rows
+    private final int cols; // columns
 
     private BrickRotator currentBrick;
     private BrickRotator nextBrick;
@@ -48,7 +46,7 @@ public class SimpleBoard implements Board {
 
     /* =========================
        Brick Factory
-       ========================= */
+    ========================= */
     private BrickRotator createRandomBrickRotator() {
         List<List<int[][]>> allShapes = new ArrayList<>();
 
@@ -87,16 +85,14 @@ public class SimpleBoard implements Board {
         List<int[][]> jPiece = new ArrayList<>();
         jPiece.add(new int[][]{{6, 0, 0}, {6, 6, 6}});
         jPiece.add(new int[][]{{6, 6}, {6, 0}, {6, 0}});
-        jPiece.add(new int[][]{{6, 6, 6}, {0, 0, 6}});
-        jPiece.add(new int[][]{{0, 6}, {0, 6}, {6, 6}});
+        jPiece.add(jPiece.get(0)); // repeat pattern if needed
         allShapes.add(jPiece);
 
         // L
         List<int[][]> lPiece = new ArrayList<>();
         lPiece.add(new int[][]{{0, 0, 7}, {7, 7, 7}});
         lPiece.add(new int[][]{{7, 0}, {7, 0}, {7, 7}});
-        lPiece.add(new int[][]{{7, 7, 7}, {7, 0, 0}});
-        lPiece.add(new int[][]{{7, 7}, {0, 7}, {0, 7}});
+        lPiece.add(lPiece.get(0));
         allShapes.add(lPiece);
 
         int randomIndex = random.nextInt(allShapes.size());
@@ -105,14 +101,30 @@ public class SimpleBoard implements Board {
     }
 
     /* =========================
+       Helpers
+    ========================= */
+    private int getShapeWidth(int[][] shape) {
+        int w = 0;
+        for (int r = 0; r < shape.length; r++) {
+            if (shape[r] != null && shape[r].length > w) w = shape[r].length;
+        }
+        return w;
+    }
+
+    private int getTotalRows() {
+        return rows + HIDDEN_ROWS;
+    }
+
+    /* =========================
        Collision Detection
-       ========================= */
+    ========================= */
     private boolean isColliding(int x, int y, int[][] shape) {
         int boardRows = currentGameMatrix.length;
         int boardCols = currentGameMatrix[0].length;
 
         for (int r = 0; r < shape.length; r++) {
-            for (int c = 0; c < shape[0].length; c++) {
+            int rowLen = shape[r] == null ? 0 : shape[r].length;
+            for (int c = 0; c < rowLen; c++) {
                 if (shape[r][c] == 0) continue;
 
                 int br = y + r;
@@ -127,23 +139,13 @@ public class SimpleBoard implements Board {
     }
 
     /* =========================
-       GameController-friendly canMove
-       ========================= */
-    @Override // FIX: Now correctly implements the Board interface method.
+       Movement
+    ========================= */
     public boolean canMove(BrickRotator brick, int dx, int dy) {
-        // The implementation still uses currentOffset to preserve the original logic flow.
         if (currentBrick == null || currentOffset == null) return false;
-        int newX = currentOffset.x + dx;
-        int newY = currentOffset.y + dy;
-        // The `brick` parameter is technically ignored, as the original logic only checks
-        // the current brick, but the signature now matches the interface.
-        return !isColliding(newX, newY, currentBrick.getCurrentShape());
+        return !isColliding(currentOffset.x + dx, currentOffset.y + dy, currentBrick.getCurrentShape());
     }
 
-    /* =========================
-       Movement
-       ========================= */
-    @Override
     public boolean moveBrickDown() {
         if (currentBrick == null || currentOffset == null) return false;
         int newY = currentOffset.y + 1;
@@ -154,7 +156,6 @@ public class SimpleBoard implements Board {
         return false;
     }
 
-    @Override
     public boolean moveBrickLeft() {
         if (currentBrick == null || currentOffset == null) return false;
         int newX = currentOffset.x - 1;
@@ -165,7 +166,6 @@ public class SimpleBoard implements Board {
         return false;
     }
 
-    @Override
     public boolean moveBrickRight() {
         if (currentBrick == null || currentOffset == null) return false;
         int newX = currentOffset.x + 1;
@@ -176,39 +176,67 @@ public class SimpleBoard implements Board {
         return false;
     }
 
-    @Override
+    /* =========================
+       Rotation
+    ========================= */
     public boolean rotateLeftBrick() {
         if (currentBrick == null || currentOffset == null) return false;
-        NextShapeInfo nextInfo = currentBrick.getNextShapeInfo();
-        if (nextInfo == null) return false;
 
-        int[][] rotated = nextInfo.getShape();
-        int[][] kicks = {{0,0},{-1,0},{1,0},{-2,0},{2,0},{0,-1}};
-        int x = currentOffset.x;
-        int y = currentOffset.y;
+        int originalIndex = currentBrick.getCurrentShapeIndex();
+        int nextIndex = (originalIndex + 3) % currentBrick.getTotalOrientations();
+        int[][] rotated = currentBrick.getShape(nextIndex);
+
+        int[][] kicks = getWallKicks(currentBrick.getBrickType(), originalIndex, nextIndex);
 
         for (int[] k : kicks) {
-            int nx = x + k[0];
-            int ny = y + k[1];
+            int nx = currentOffset.x + k[0];
+            int ny = currentOffset.y + k[1];
             if (!isColliding(nx, ny, rotated)) {
                 currentOffset.x = nx;
                 currentOffset.y = ny;
-                currentBrick.setCurrentShape(nextInfo.getShapeIndex());
+                currentBrick.setCurrentShape(nextIndex);
                 return true;
             }
         }
         return false;
     }
 
+    public boolean rotateRightBrick() {
+        if (currentBrick == null || currentOffset == null) return false;
+
+        int originalIndex = currentBrick.getCurrentShapeIndex();
+        int nextIndex = (originalIndex + 1) % currentBrick.getTotalOrientations();
+        int[][] rotated = currentBrick.getShape(nextIndex);
+
+        int[][] kicks = getWallKicks(currentBrick.getBrickType(), originalIndex, nextIndex);
+
+        for (int[] k : kicks) {
+            int nx = currentOffset.x + k[0];
+            int ny = currentOffset.y + k[1];
+            if (!isColliding(nx, ny, rotated)) {
+                currentOffset.x = nx;
+                currentOffset.y = ny;
+                currentBrick.setCurrentShape(nextIndex);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int[][] getWallKicks(int brickType, int from, int to) {
+        // Simple wall kick logic; can be expanded for SRS if needed
+        return new int[][]{{0,0},{-1,0},{1,0},{0,-1},{0,1}};
+    }
+
     /* =========================
-       Spawn / Next Brick Logic
-       ========================= */
+       Spawn / Next Brick
+    ========================= */
     private boolean spawnNextBrick() {
         currentBrick = nextBrick;
         int[][] shape = currentBrick.getCurrentShape();
-
-        int spawnX = Math.max(0, Math.min(cols - shape[0].length, cols / 2 - shape[0].length / 2));
-        int spawnY = HIDDEN_ROWS - currentBrick.getShapeHeight();
+        int shapeW = getShapeWidth(shape);
+        int spawnX = Math.max(0, Math.min(cols - shapeW, cols / 2 - shapeW / 2));
+        int spawnY = HIDDEN_ROWS - shape.length;
         currentOffset = new Point(spawnX, spawnY);
 
         int[][] nudges = {{0,0},{-1,0},{1,0},{-2,0},{2,0}};
@@ -231,46 +259,32 @@ public class SimpleBoard implements Board {
         nextBrick = createRandomBrickRotator();
     }
 
-    @Override
     public boolean createNewBrick() {
         return spawnNextBrick();
     }
 
     /* =========================
-       Ghost Piece Logic
-       ========================= */
+       Ghost Piece
+    ========================= */
     private int calculateGhostY() {
+        if (currentBrick == null || currentOffset == null) return 0;
         int gy = currentOffset.y;
-        while (!isColliding(currentOffset.x, gy + 1, currentBrick.getCurrentShape())) gy++;
+        int[][] shape = currentBrick.getCurrentShape();
+        while (!isColliding(currentOffset.x, gy + 1, shape)) gy++;
         return gy;
     }
 
-    /* =========================
-       ViewData
-       ========================= */
     @Override
     public ViewData getViewData() {
         if (currentBrick == null || currentOffset == null) return null;
         int ghostY = calculateGhostY();
-        return new ViewData(
-                currentBrick.getCurrentShape(),
-                currentOffset.x,
-                currentOffset.y,
-                ghostY,
-                currentBrick.getBrickType(),
-                false
-        );
+        return new ViewData(currentBrick.getCurrentShape(), currentOffset.x, currentOffset.y, ghostY, currentBrick.getBrickType(), false);
     }
 
     @Override
     public ViewData getNextBrickViewData() {
         if (nextBrick == null) return null;
-        return new ViewData(
-                nextBrick.getCurrentShape(),
-                0,0,0,
-                nextBrick.getBrickType(),
-                false
-        );
+        return new ViewData(nextBrick.getCurrentShape(), 0, 0, 0, nextBrick.getBrickType(), false);
     }
 
     @Override
@@ -282,15 +296,19 @@ public class SimpleBoard implements Board {
         return currentBrick;
     }
 
+    public Point getCurrentBrickOffset() {
+        return currentOffset == null ? new Point(0,0) : new Point(currentOffset);
+    }
+
     /* =========================
        Lock / Merge
-       ========================= */
+    ========================= */
     public void lockPiece() {
         if (currentBrick == null || currentOffset == null) return;
-
         int[][] shape = currentBrick.getCurrentShape();
         for (int r = 0; r < shape.length; r++) {
-            for (int c = 0; c < shape[r].length; c++) {
+            int rowLen = shape[r] == null ? 0 : shape[r].length;
+            for (int c = 0; c < rowLen; c++) {
                 if (shape[r][c] == 0) continue;
                 int br = currentOffset.y + r;
                 int bc = currentOffset.x + c;
@@ -298,8 +316,6 @@ public class SimpleBoard implements Board {
                     currentGameMatrix[br][bc] = shape[r][c];
             }
         }
-
-        applyPowerUpEffect();
     }
 
     @Override
@@ -308,49 +324,46 @@ public class SimpleBoard implements Board {
     }
 
     /* =========================
-       Color Mapping (REMOVED: Was marked as unused)
-       ========================= */
-    // private Color getColorForType(int type) {
-    //     return switch (type) {
-    //         case 1 -> Color.YELLOW;
-    //         case 2 -> Color.CYAN;
-    //         case 3 -> Color.PURPLE;
-    //         case 4 -> Color.LIMEGREEN;
-    //         case 5 -> Color.RED;
-    //         case 6 -> Color.BLUE;
-    //         case 7 -> Color.ORANGE;
-    //         default -> Color.GRAY;
-    //     };
-    // }
-
-    /* =========================
        Clear Rows
-       ========================= */
+    ========================= */
     @Override
     public ClearRow clearRows() {
         int cleared = 0;
+        List<Integer> clearedRows = new ArrayList<>();
+
         for (int r = currentGameMatrix.length - 1; r >= 0; r--) {
             if (isRowFull(r)) {
                 removeRow(r);
+                clearedRows.add(r);
                 cleared++;
-                r++; // recheck shifted row
+                r++; // stay on same row index after shifting
             }
         }
-        if (cleared > 0) score.add(cleared * 100);
-        return new ClearRow(cleared, currentGameMatrix, cols);
+
+        int points = switch (cleared) {
+            case 1 -> 100;
+            case 2 -> 300;
+            case 3 -> 500;
+            case 4 -> 800;
+            default -> cleared * 200;
+        };
+
+        score.addLines(cleared);
+        score.add(points);
+
+        return new ClearRow(cleared, currentGameMatrix, points, clearedRows);
     }
 
     private boolean isRowFull(int row) {
-        for (int c = 0; c < cols; c++)
-            if (currentGameMatrix[row][c] == 0) return false;
+        for (int c = 0; c < cols; c++) if (currentGameMatrix[row][c] == 0) return false;
         return true;
     }
 
     private void removeRow(int row) {
-        for (int r = row; r > 0; r--)
+        for (int r = row; r > 0; r--) {
             System.arraycopy(currentGameMatrix[r - 1], 0, currentGameMatrix[r], 0, cols);
-        for (int c = 0; c < cols; c++)
-            currentGameMatrix[0][c] = 0;
+        }
+        for (int c = 0; c < cols; c++) currentGameMatrix[0][c] = 0;
     }
 
     @Override
@@ -366,12 +379,26 @@ public class SimpleBoard implements Board {
         spawnNextBrick();
     }
 
-    /* =========================
-       Power-Up Effect
-       ========================= */
-    private void applyPowerUpEffect() {
-        if (currentBrick != null && currentBrick.isPowerUp()) {
-            score.add(50);
-        }
+    @Override
+    public boolean isCellEmpty(int row, int col) {
+        int matrixRow = row + HIDDEN_ROWS;
+        return matrixRow >= 0 && matrixRow < currentGameMatrix.length && col >= 0 && col < cols
+                ? currentGameMatrix[matrixRow][col] == 0
+                : false;
+    }
+
+    @Override
+    public int getWidth() {
+        return cols;
+    }
+
+    @Override
+    public int getHeight() {
+        return rows;
+    }
+
+    @Override
+    public void addBrickToBoard(BrickRotator brick) {
+        mergeBrickToBackground();
     }
 }

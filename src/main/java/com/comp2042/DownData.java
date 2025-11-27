@@ -34,7 +34,6 @@ public final class DownData {
      * Delegates to the ViewData's locked state.
      */
     public boolean isLocked() {
-        // This will now correctly call the new isLocked() method in ViewData
         return viewData != null && viewData.isLocked();
     }
 }

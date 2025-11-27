@@ -95,7 +95,7 @@ public final class MatrixOperations {
      * Clear completed rows and calculate score bonus
      *
      * @param matrix the board matrix
-     * @return ClearRow object containing number of cleared lines, updated matrix, and score
+     * @return ClearRow object containing number of cleared lines, updated matrix, score, and cleared row indices
      */
     public static ClearRow checkRemoving(final int[][] matrix) {
         int rows = matrix.length;
@@ -130,7 +130,7 @@ public final class MatrixOperations {
         // Score: 50 * number of lines squared
         int scoreBonus = 50 * clearedRows.size() * clearedRows.size();
 
-        return new ClearRow(clearedRows.size(), tmp, scoreBonus);
+        return new ClearRow(clearedRows.size(), tmp, scoreBonus, clearedRows);
     }
 
     /**

@@ -56,7 +56,7 @@
               maxWidth="300" maxHeight="600" />
 
     <!-- ======================================================
-         4. NEXT PIECE PREVIEW PANEL
+         4. NEXT PIECE PREVIEW + NEW LEVEL/LINES/SCORE PANEL
     ====================================================== -->
     <VBox fx:id="nextPieceContainer"
           layoutX="370"
@@ -64,7 +64,6 @@
           spacing="20"
           alignment="TOP_CENTER">
 
-        <!-- ONLY CHANGE: Added styleClass -->
         <Label text="Next Piece"
                styleClass="nextPieceLabel"
                style="-fx-font-size: 20px; -fx-text-fill: white;"/>
@@ -73,6 +72,37 @@
                   hgap="1" vgap="1"
                   prefWidth="80" prefHeight="80"
                   style="-fx-background-color: rgba(50,50,50,0.3);"/>
+
+        <!-- ==================================================
+             NEW STATS PANEL (LEVEL / LINES / SCORE)
+        ================================================== -->
+        <VBox fx:id="statsPanel"
+              spacing="10"
+              alignment="CENTER"
+              styleClass="statsPanel">
+
+            <Label text="STATS" styleClass="statsTitle"/>
+
+            <GridPane hgap="12" vgap="8" alignment="CENTER">
+
+                <Label text="LEVEL" styleClass="statsLabel"
+                       GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <Label fx:id="levelLabel" text="1" styleClass="statsValue"
+                       GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                <Label text="LINES" styleClass="statsLabel"
+                       GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <Label fx:id="linesLabel" text="0" styleClass="statsValue"
+                       GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                <Label text="SCORE" styleClass="statsLabel"
+                       GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <Label fx:id="scoreLabel" text="0" styleClass="statsValue"
+                       GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+            </GridPane>
+
+        </VBox>
+
     </VBox>
 
     <!-- ======================================================
