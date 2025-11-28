@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Represents a Tetris brick with multiple fixed rotation states.
+ * Represents a Tetris brick with multiple rotation states.
  * Each brick has immutable orientations, a type ID for color mapping,
  * and optional power-ups.
  */
@@ -54,9 +54,7 @@ public class BrickRotator {
     // Shape Management
     // ============================
 
-    /**
-     * Adds a new rotation state.
-     */
+    /** Adds a new rotation state. */
     public void addShape(int[][] shape) {
         if (shape != null) {
             orientations.add(copyMatrix(shape));
@@ -64,27 +62,28 @@ public class BrickRotator {
         }
     }
 
-    /**
-     * Returns a deep copy of the current shape.
-     */
+    /** Returns a deep copy of the current shape. */
     public int[][] getCurrentShape() {
         if (orientations.isEmpty()) return null;
         return copyMatrix(orientations.get(currentIndex));
     }
 
-    /**
-     * Get next rotation info without applying it.
-     */
-    public NextShapeInfo getNextShapeInfo() {
-        if (orientations.isEmpty()) return null;
-        int nextIndex = getNextIndex();
-        return new NextShapeInfo(orientations.get(nextIndex), nextIndex);
+    /** Returns a specific rotation shape by index. */
+    public int[][] getShape(int index) {
+        return copyMatrix(orientations.get(Math.floorMod(index, getShapesCount())));
     }
 
+    /** Get number of rotations. */
+    public int getTotalOrientations() {
+        return getShapesCount();
+    }
+
+    /** Rotate clockwise. */
     public void rotate() {
         currentIndex = getNextIndex();
     }
 
+    /** Rotate counter-clockwise. */
     public void rotateCounter() {
         currentIndex = Math.floorMod(currentIndex - 1, getShapesCount());
     }
@@ -150,9 +149,7 @@ public class BrickRotator {
         return copy;
     }
 
-    /**
-     * Applies brick type ID to all nonzero cells.
-     */
+    /** Applies brick type ID to all nonzero cells. */
     private void assignTypeIdToShapes() {
         for (int i = 0; i < orientations.size(); i++) {
             assignTypeIdToShape(i);
@@ -166,28 +163,6 @@ public class BrickRotator {
                 if (shape[r][c] != 0) shape[r][c] = brickType;
             }
         }
-    }
-
-    // ============================
-    // Helpful New Methods (no gameplay changes)
-    // ============================
-
-    /**
-     * Returns relative brick cell coordinates (r, c) where the block exists.
-     * Does NOT modify existing game behavior — just a helper if needed.
-     */
-    public List<int[]> getRelativeCells() {
-        List<int[]> blocks = new ArrayList<>();
-        int[][] shape = orientations.get(currentIndex);
-
-        for (int r = 0; r < shape.length; r++) {
-            for (int c = 0; c < shape[r].length; c++) {
-                if (shape[r][c] != 0) {
-                    blocks.add(new int[] { r, c });
-                }
-            }
-        }
-        return blocks;
     }
 
     // ============================
@@ -230,13 +205,18 @@ public class BrickRotator {
         TIME_SLOW
     }
 
-    // Add this inside BrickRotator class
-    public int[][] getShape(int index) {
-        return copyMatrix(orientations.get(Math.floorMod(index, getShapesCount())));
-    }
+    /** Returns relative coordinates of filled cells. */
+    public List<int[]> getRelativeCells() {
+        List<int[]> blocks = new ArrayList<>();
+        int[][] shape = orientations.get(currentIndex);
 
-    public int getTotalOrientations() {
-        return getShapesCount();
+        for (int r = 0; r < shape.length; r++) {
+            for (int c = 0; c < shape[r].length; c++) {
+                if (shape[r][c] != 0) {
+                    blocks.add(new int[]{r, c});
+                }
+            }
+        }
+        return blocks;
     }
-
 }

@@ -13,6 +13,11 @@ public class GameController implements InputEventListener {
     private final SimpleBoard board = new SimpleBoard();
     private final GuiController viewGuiController;
 
+    /** Score system */
+    private final Score score = new Score();
+
+    public Score getScore() { return score; }
+
     // Sliding control
     private int slideDelay = 0;
     private static final int INITIAL_DELAY = 200; // ms before repeating movement
@@ -28,22 +33,22 @@ public class GameController implements InputEventListener {
         // Link GUI → GameController for events
         viewGuiController.setEventListener(this);
 
-        // Initialize fresh board
+        // Initialize board
         board.newGame();
 
-        // Initial GUI state
+        // Initial GUI
         viewGuiController.initGameView(
                 board.getBoardMatrix(),
                 board.getViewData(),
                 board.getNextBrickViewData()
         );
 
-        // Bind score, level, and lines to GUI labels
-        viewGuiController.bindScore(board.getScore().scoreProperty());
-        viewGuiController.bindLevel(board.getScore().levelProperty());
-        viewGuiController.bindLines(board.getScore().linesProperty());
+        // Bind score properties to GUI
+        viewGuiController.bindScore(score.scoreProperty());
+        viewGuiController.bindLevel(score.levelProperty());
+        viewGuiController.bindLines(score.linesProperty());
 
-        // Start automatic falling
+        // Start falling
         initFallingTimeline();
     }
 
@@ -52,28 +57,31 @@ public class GameController implements InputEventListener {
     ------------------------ */
     private void activatePowerUp() {
         viewGuiController.showPowerUpActivated();
-        board.getScore().add(50); // fixed bonus points for power-up
+        score.addBonus(50);
     }
 
     /* ------------------------
        AUTOMATIC FALLING
     ------------------------ */
     private void initFallingTimeline() {
-        fallTimeline = new Timeline(new KeyFrame(Duration.millis(BASE_FALL_SPEED), e -> {
-            onDownEvent(new MoveEvent(EventType.DOWN, EventSource.AUTO));
-        }));
+        fallTimeline = new Timeline(new KeyFrame(
+                Duration.millis(BASE_FALL_SPEED),
+                e -> onDownEvent(new MoveEvent(EventType.DOWN, EventSource.AUTO))
+        ));
         fallTimeline.setCycleCount(Timeline.INDEFINITE);
         fallTimeline.play();
     }
 
     private void updateFallSpeed() {
-        int level = board.getScore().getLevel();
-        int speed = Math.max(100, BASE_FALL_SPEED - (level - 1) * 50); // speed increases per level
+        int level = score.getLevel();
+        int speed = Math.max(100, BASE_FALL_SPEED - (level - 1) * 50);
+
         fallTimeline.stop();
         fallTimeline.getKeyFrames().clear();
-        fallTimeline.getKeyFrames().add(new KeyFrame(Duration.millis(speed), e -> {
-            onDownEvent(new MoveEvent(EventType.DOWN, EventSource.AUTO));
-        }));
+        fallTimeline.getKeyFrames().add(new KeyFrame(
+                Duration.millis(speed),
+                e -> onDownEvent(new MoveEvent(EventType.DOWN, EventSource.AUTO))
+        ));
         fallTimeline.play();
     }
 
@@ -86,7 +94,7 @@ public class GameController implements InputEventListener {
         ClearRow clearRow = null;
 
         if (!moved) {
-            // Land → merge into board
+            // Lock into board
             board.mergeBrickToBackground();
 
             // Power-up check
@@ -95,23 +103,28 @@ public class GameController implements InputEventListener {
                 activatePowerUp();
             }
 
-            // Clear full rows after locking
+            // Clear rows
             clearRow = board.clearRows();
 
-            // Update falling speed after possible level change
+            // Update score with classic Tetris rules
+            if (clearRow != null && clearRow.getClearedRows() != null) {
+                int clearedCount = clearRow.getClearedRows().size();
+                if (clearedCount > 0) score.addLines(clearedCount);
+            }
+
             updateFallSpeed();
 
-            // Spawn next brick
+            // Spawn next piece
             if (!board.createNewBrick()) {
                 viewGuiController.gameOver();
             }
-        } else {
-            // Soft drop bonus only for user-initiated down moves
-            if (event.getEventSource() == EventSource.USER) {
-                board.getScore().add(1);
-            }
+
+        } else if (event.getEventSource() == EventSource.USER) {
+            // Soft drop bonus
+            score.add(1);
         }
 
+        // GUI refresh
         viewGuiController.refreshBrick(board.getViewData());
         viewGuiController.refreshNextPiece(board.getNextBrickViewData());
 
@@ -124,19 +137,19 @@ public class GameController implements InputEventListener {
     }
 
     /* ------------------------
-       LEFT / RIGHT / ROTATE EVENTS
+       LEFT / RIGHT / ROTATE
     ------------------------ */
     @Override
     public ViewData onLeftEvent(MoveEvent event) {
-        board.moveBrickLeft();
-        viewGuiController.refreshBrick(board.getViewData());
+        if (board.moveBrickLeft())
+            viewGuiController.refreshBrick(board.getViewData());
         return board.getViewData();
     }
 
     @Override
     public ViewData onRightEvent(MoveEvent event) {
-        board.moveBrickRight();
-        viewGuiController.refreshBrick(board.getViewData());
+        if (board.moveBrickRight())
+            viewGuiController.refreshBrick(board.getViewData());
         return board.getViewData();
     }
 
@@ -144,9 +157,13 @@ public class GameController implements InputEventListener {
     public ViewData onRotateEvent(MoveEvent event) {
         BrickRotator brick = board.getCurrentBrick();
         if (brick != null) {
-            board.rotateLeftBrick();
+            if (event.getEventType() == EventType.ROTATE_LEFT) {
+                board.rotateLeftBrick();
+            } else {
+                board.rotateRightBrick();
+            }
+            viewGuiController.refreshBrick(board.getViewData());
         }
-        viewGuiController.refreshBrick(board.getViewData());
         return board.getViewData();
     }
 
@@ -156,11 +173,14 @@ public class GameController implements InputEventListener {
     @Override
     public void createNewGame() {
         board.newGame();
+        score.reset();
+
         viewGuiController.initGameView(
                 board.getBoardMatrix(),
                 board.getViewData(),
                 board.getNextBrickViewData()
         );
+
         updateFallSpeed();
     }
 
@@ -185,19 +205,17 @@ public class GameController implements InputEventListener {
        SLIDING CONTROL
     ------------------------ */
     public void handleSliding(boolean moveLeftPressed, boolean moveRightPressed) {
-        slideDelay += 100; // called every 100ms from GUI timeline
+        slideDelay += 100; // Called every 100ms by GUI timer
 
         if (moveLeftPressed && slideDelay >= INITIAL_DELAY) {
-            if (board.moveBrickLeft()) {
+            if (board.moveBrickLeft())
                 viewGuiController.refreshBrick(board.getViewData());
-            }
             slideDelay = INITIAL_DELAY - REPEAT_INTERVAL;
         }
 
         if (moveRightPressed && slideDelay >= INITIAL_DELAY) {
-            if (board.moveBrickRight()) {
+            if (board.moveBrickRight())
                 viewGuiController.refreshBrick(board.getViewData());
-            }
             slideDelay = INITIAL_DELAY - REPEAT_INTERVAL;
         }
 

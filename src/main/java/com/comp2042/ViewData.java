@@ -55,7 +55,7 @@ public final class ViewData {
         this(shape, x, y, y, 0, false);
     }
 
-    /** Preferred getter */
+    /** Preferred getter for brick shape */
     public int[][] getShape() {
         return shape;
     }
@@ -65,10 +65,12 @@ public final class ViewData {
         return shape;
     }
 
+    /** Brick X position on the board */
     public int getX() {
         return x;
     }
 
+    /** Brick Y position on the board */
     public int getY() {
         return y;
     }

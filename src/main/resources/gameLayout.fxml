@@ -12,6 +12,21 @@
       prefWidth="500" prefHeight="650">
 
     <!-- ======================================================
+         HEADER (NEW) — Score + Level
+    ====================================================== -->
+    <HBox layoutX="50" layoutY="0" spacing="40" alignment="CENTER_LEFT">
+
+        <Label fx:id="scoreLabel"
+               text="Score: 0"
+               style="-fx-text-fill: white; -fx-font-size: 18px;"/>
+
+        <Label fx:id="levelLabel"
+               text="Level: 1"
+               style="-fx-text-fill: white; -fx-font-size: 18px;"/>
+
+    </HBox>
+
+    <!-- ======================================================
          1. GAME BOARD WITH WALLS
     ====================================================== -->
     <BorderPane fx:id="gameBoard"
@@ -74,7 +89,7 @@
                   style="-fx-background-color: rgba(50,50,50,0.3);"/>
 
         <!-- ==================================================
-             NEW STATS PANEL (LEVEL / LINES / SCORE)
+             STATS PANEL (LEVEL / LINES / SCORE)
         ================================================== -->
         <VBox fx:id="statsPanel"
               spacing="10"
@@ -87,7 +102,7 @@
 
                 <Label text="LEVEL" styleClass="statsLabel"
                        GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                <Label fx:id="levelLabel" text="1" styleClass="statsValue"
+                <Label fx:id="levelLabelInternal" text="1" styleClass="statsValue"
                        GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
                 <Label text="LINES" styleClass="statsLabel"
@@ -97,7 +112,7 @@
 
                 <Label text="SCORE" styleClass="statsLabel"
                        GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                <Label fx:id="scoreLabel" text="0" styleClass="statsValue"
+                <Label fx:id="scoreLabelInternal" text="0" styleClass="statsValue"
                        GridPane.rowIndex="2" GridPane.columnIndex="1"/>
             </GridPane>
 
