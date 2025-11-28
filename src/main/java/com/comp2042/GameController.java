@@ -6,7 +6,7 @@ import javafx.animation.Timeline;
 import javafx.util.Duration;
 
 /**
- * Main game controller handling inputs, game state, score, and board updates.
+ * GameController: Handles game logic, falling, user input, and board updates.
  */
 public class GameController implements InputEventListener {
 
@@ -15,15 +15,18 @@ public class GameController implements InputEventListener {
 
     /** Score system */
     private final Score score = new Score();
-
     public Score getScore() { return score; }
 
+    // -------------------------------
     // Sliding control
+    // -------------------------------
     private int slideDelay = 0;
     private static final int INITIAL_DELAY = 200; // ms before repeating movement
     private static final int REPEAT_INTERVAL = 50; // ms repeat interval
 
-    // Timeline for automatic falling
+    // -------------------------------
+    // Falling timeline
+    // -------------------------------
     private Timeline fallTimeline;
     private static final int BASE_FALL_SPEED = 1000; // ms
 
@@ -36,33 +39,33 @@ public class GameController implements InputEventListener {
         // Initialize board
         board.newGame();
 
-        // Initial GUI
+        // Initialize GUI
         viewGuiController.initGameView(
                 board.getBoardMatrix(),
                 board.getViewData(),
                 board.getNextBrickViewData()
         );
 
-        // Bind score properties to GUI
+        // Bind score properties
         viewGuiController.bindScore(score.scoreProperty());
         viewGuiController.bindLevel(score.levelProperty());
         viewGuiController.bindLines(score.linesProperty());
 
-        // Start falling
+        // Start automatic falling
         initFallingTimeline();
     }
 
-    /* ------------------------
-       POWER-UP ACTIVATION
-    ------------------------ */
+    // -------------------------------
+    // Power-up activation
+    // -------------------------------
     private void activatePowerUp() {
         viewGuiController.showPowerUpActivated();
         score.addBonus(50);
     }
 
-    /* ------------------------
-       AUTOMATIC FALLING
-    ------------------------ */
+    // -------------------------------
+    // Automatic falling
+    // -------------------------------
     private void initFallingTimeline() {
         fallTimeline = new Timeline(new KeyFrame(
                 Duration.millis(BASE_FALL_SPEED),
@@ -85,16 +88,16 @@ public class GameController implements InputEventListener {
         fallTimeline.play();
     }
 
-    /* ------------------------
-       DOWN EVENT
-    ------------------------ */
+    // -------------------------------
+    // DOWN EVENT
+    // -------------------------------
     @Override
     public DownData onDownEvent(MoveEvent event) {
         boolean moved = board.moveBrickDown();
         ClearRow clearRow = null;
 
         if (!moved) {
-            // Lock into board
+            // Lock current piece into board
             board.mergeBrickToBackground();
 
             // Power-up check
@@ -103,15 +106,14 @@ public class GameController implements InputEventListener {
                 activatePowerUp();
             }
 
-            // Clear rows
+            // Clear completed rows
             clearRow = board.clearRows();
-
-            // Update score with classic Tetris rules
             if (clearRow != null && clearRow.getClearedRows() != null) {
                 int clearedCount = clearRow.getClearedRows().size();
                 if (clearedCount > 0) score.addLines(clearedCount);
             }
 
+            // Adjust fall speed
             updateFallSpeed();
 
             // Spawn next piece
@@ -124,7 +126,7 @@ public class GameController implements InputEventListener {
             score.add(1);
         }
 
-        // GUI refresh
+        // Refresh GUI
         viewGuiController.refreshBrick(board.getViewData());
         viewGuiController.refreshNextPiece(board.getNextBrickViewData());
 
@@ -136,20 +138,22 @@ public class GameController implements InputEventListener {
         );
     }
 
-    /* ------------------------
-       LEFT / RIGHT / ROTATE
-    ------------------------ */
+    // -------------------------------
+    // LEFT / RIGHT / ROTATE
+    // -------------------------------
     @Override
     public ViewData onLeftEvent(MoveEvent event) {
-        if (board.moveBrickLeft())
+        if (board.moveBrickLeft()) {
             viewGuiController.refreshBrick(board.getViewData());
+        }
         return board.getViewData();
     }
 
     @Override
     public ViewData onRightEvent(MoveEvent event) {
-        if (board.moveBrickRight())
+        if (board.moveBrickRight()) {
             viewGuiController.refreshBrick(board.getViewData());
+        }
         return board.getViewData();
     }
 
@@ -167,9 +171,9 @@ public class GameController implements InputEventListener {
         return board.getViewData();
     }
 
-    /* ------------------------
-       NEW GAME
-    ------------------------ */
+    // -------------------------------
+    // NEW GAME
+    // -------------------------------
     @Override
     public void createNewGame() {
         board.newGame();
@@ -184,9 +188,9 @@ public class GameController implements InputEventListener {
         updateFallSpeed();
     }
 
-    /* ------------------------
-       SPAWN NEXT PIECE
-    ------------------------ */
+    // -------------------------------
+    // SPAWN NEXT PIECE
+    // -------------------------------
     @Override
     public ViewData spawnNextPiece() {
         boolean created = board.createNewBrick();
@@ -201,11 +205,11 @@ public class GameController implements InputEventListener {
         return newBrick;
     }
 
-    /* ------------------------
-       SLIDING CONTROL
-    ------------------------ */
+    // -------------------------------
+    // SLIDING CONTROL
+    // -------------------------------
     public void handleSliding(boolean moveLeftPressed, boolean moveRightPressed) {
-        slideDelay += 100; // Called every 100ms by GUI timer
+        slideDelay += 100; // called every 100ms
 
         if (moveLeftPressed && slideDelay >= INITIAL_DELAY) {
             if (board.moveBrickLeft())
