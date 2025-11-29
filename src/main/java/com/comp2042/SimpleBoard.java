@@ -11,6 +11,7 @@ import com.comp2042.logic.bricks.BrickRotator;
 /**
  * SimpleBoard: Represents the Tetris board and manages pieces, collisions, and row clearing.
  * FIXED: Proper board state management and brick locking
+ * Now includes board matrix operations and management
  */
 public class SimpleBoard implements Board {
 
@@ -63,9 +64,132 @@ public class SimpleBoard implements Board {
         System.out.println("DEBUG: Board initialized with " + grid.length + " rows (" + rows + " visible + " + HIDDEN_ROWS + " hidden)");
     }
 
-    // -------------------------------
+    // ============================
+    // Board Matrix Operations and Management
+    // ============================
+
+    /**
+     * Get the current board matrix for rendering
+     * Returns a 2D array where 0 = empty, 1-7 = brick types
+     */
+    @Override
+    public int[][] getBoardMatrix() {
+        int[][] result = new int[grid.length][cols];
+        int occupiedCells = 0;
+
+        for (int r = 0; r < grid.length; r++) {
+            for (int c = 0; c < cols; c++) {
+                result[r][c] = grid[r][c].occupied ? grid[r][c].typeId : 0;
+                if (grid[r][c].occupied) {
+                    occupiedCells++;
+                }
+            }
+        }
+
+        System.out.println("DEBUG: getBoardMatrix() - " + occupiedCells + " occupied cells");
+        return result;
+    }
+
+    /**
+     * Get the visible board matrix (excluding hidden rows)
+     */
+    public int[][] getVisibleBoardMatrix() {
+        int visibleRows = grid.length - HIDDEN_ROWS;
+        int[][] result = new int[visibleRows][cols];
+
+        for (int r = 0; r < visibleRows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int logicalRow = r + HIDDEN_ROWS;
+                result[r][c] = grid[logicalRow][c].occupied ? grid[logicalRow][c].typeId : 0;
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * Update board matrix from external source (for synchronization)
+     */
+    public void updateBoardMatrix(int[][] newMatrix) {
+        if (newMatrix == null || newMatrix.length != grid.length) {
+            System.out.println("DEBUG: Invalid board matrix update");
+            return;
+        }
+
+        int updatedCells = 0;
+        for (int r = 0; r < grid.length; r++) {
+            for (int c = 0; c < cols; c++) {
+                boolean newOccupied = newMatrix[r][c] != 0;
+                if (grid[r][c].occupied != newOccupied) {
+                    grid[r][c].occupied = newOccupied;
+                    grid[r][c].typeId = newMatrix[r][c];
+                    grid[r][c].color = getColorForType(newMatrix[r][c]);
+                    updatedCells++;
+                }
+            }
+        }
+
+        System.out.println("DEBUG: Updated " + updatedCells + " cells from external matrix");
+    }
+
+    /**
+     * Clear the entire board matrix
+     */
+    public void clearBoardMatrix() {
+        int clearedCells = 0;
+        for (int r = 0; r < grid.length; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (grid[r][c].occupied) {
+                    grid[r][c].occupied = false;
+                    grid[r][c].typeId = 0;
+                    grid[r][c].color = Color.BLACK;
+                    clearedCells++;
+                }
+            }
+        }
+        System.out.println("DEBUG: Cleared " + clearedCells + " cells from board");
+    }
+
+    /**
+     * Get board statistics
+     */
+    public BoardStats getBoardStats() {
+        int occupiedCells = 0;
+        int highestRow = 0;
+
+        for (int r = 0; r < grid.length; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (grid[r][c].occupied) {
+                    occupiedCells++;
+                    highestRow = Math.max(highestRow, r);
+                }
+            }
+        }
+
+        return new BoardStats(occupiedCells, highestRow, grid.length, cols);
+    }
+
+    /**
+     * Check if a specific cell is empty
+     */
+    @Override
+    public boolean isCellEmpty(int row, int col) {
+        int realRow = row + HIDDEN_ROWS;
+        return !grid[realRow][col].occupied;
+    }
+
+    /**
+     * Get board dimensions
+     */
+    @Override
+    public int getWidth() { return cols; }
+
+    @Override
+    public int getHeight() { return rows; }
+
+    // ============================
     // Brick Creation
-    // -------------------------------
+    // ============================
     private BrickRotator createRandomBrickRotator() {
         List<List<int[][]>> allShapes = new ArrayList<>();
 
@@ -122,9 +246,9 @@ public class SimpleBoard implements Board {
         return new BrickRotator(allShapes.get(index), brickType);
     }
 
-    // -------------------------------
+    // ============================
     // Collision & Bounds
-    // -------------------------------
+    // ============================
     private boolean inBounds(int x, int y) {
         return x >= 0 && x < cols && y >= 0 && y < grid.length;
     }
@@ -146,9 +270,9 @@ public class SimpleBoard implements Board {
         return false;
     }
 
-    // -------------------------------
+    // ============================
     // Movement
-    // -------------------------------
+    // ============================
     @Override
     public boolean canMove(BrickRotator brick, int dx, int dy) {
         return !isColliding(currentOffset.x + dx, currentOffset.y + dy, brick.getCurrentShape());
@@ -217,9 +341,9 @@ public class SimpleBoard implements Board {
         return false;
     }
 
-    // -------------------------------
+    // ============================
     // Spawning
-    // -------------------------------
+    // ============================
     private boolean spawnNextBrick() {
         currentBrick = nextBrick;
         nextBrick = createRandomBrickRotator();
@@ -242,9 +366,9 @@ public class SimpleBoard implements Board {
         return spawnNextBrick();
     }
 
-    // -------------------------------
+    // ============================
     // Ghost / View
-    // -------------------------------
+    // ============================
     private int calculateGhostY() {
         int gy = currentOffset.y;
         while (!isColliding(currentOffset.x, gy + 1, currentBrick.getCurrentShape())) {
@@ -275,9 +399,9 @@ public class SimpleBoard implements Board {
         );
     }
 
-    // -------------------------------
+    // ============================
     // Locking and Colors - CRITICAL FIX
-    // -------------------------------
+    // ============================
     private Color getColorForType(int type) {
         return switch (type) {
             case 1 -> Color.YELLOW;
@@ -324,9 +448,9 @@ public class SimpleBoard implements Board {
         debugPrintBoardState();
     }
 
-    // -------------------------------
+    // ============================
     // Row Clearing
-    // -------------------------------
+    // ============================
     @Override
     public ClearRow clearRows() {
         int cleared = 0;
@@ -367,9 +491,9 @@ public class SimpleBoard implements Board {
         }
     }
 
-    // -------------------------------
+    // ============================
     // Game Management
-    // -------------------------------
+    // ============================
     @Override
     public Score getScore() { return score; }
 
@@ -390,42 +514,41 @@ public class SimpleBoard implements Board {
     }
 
     @Override
-    public int[][] getBoardMatrix() {
-        int[][] result = new int[grid.length][cols];
-        int occupiedCells = 0;
-
-        for (int r = 0; r < grid.length; r++) {
-            for (int c = 0; c < cols; c++) {
-                result[r][c] = grid[r][c].occupied ? grid[r][c].typeId : 0;
-                if (grid[r][c].occupied) {
-                    occupiedCells++;
-                }
-            }
-        }
-
-        System.out.println("DEBUG: getBoardMatrix() - " + occupiedCells + " occupied cells");
-        return result;
-    }
-
-    @Override
-    public boolean isCellEmpty(int row, int col) {
-        int realRow = row + HIDDEN_ROWS;
-        return !grid[realRow][col].occupied;
-    }
-
-    @Override
-    public int getWidth() { return cols; }
-
-    @Override
-    public int getHeight() { return rows; }
-
-    @Override
     public void addBrickToBoard(BrickRotator brick) {
         mergeBrickToBackground();
     }
 
     public BrickRotator getCurrentBrick() { return currentBrick; }
     public Point getCurrentBrickOffset() { return new Point(currentOffset); }
+
+    // ============================
+    // Board Statistics Inner Class
+    // ============================
+
+    /**
+     * Inner class to represent board statistics
+     */
+    public static class BoardStats {
+        private final int occupiedCells;
+        private final int highestRow;
+        private final int totalRows;
+        private final int totalCols;
+
+        public BoardStats(int occupiedCells, int highestRow, int totalRows, int totalCols) {
+            this.occupiedCells = occupiedCells;
+            this.highestRow = highestRow;
+            this.totalRows = totalRows;
+            this.totalCols = totalCols;
+        }
+
+        public int getOccupiedCells() { return occupiedCells; }
+        public int getHighestRow() { return highestRow; }
+        public int getTotalRows() { return totalRows; }
+        public int getTotalCols() { return totalCols; }
+        public double getOccupancyPercentage() {
+            return (double) occupiedCells / (totalRows * totalCols) * 100.0;
+        }
+    }
 
     // Debug method
     private void debugPrintBoardState() {

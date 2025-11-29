@@ -3,7 +3,14 @@ package com.comp2042;
 import com.comp2042.logic.bricks.BrickRotator;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.util.Duration;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * GameController: Handles game logic, falling, user input, and board updates.
@@ -16,6 +23,15 @@ public class GameController implements InputEventListener {
     /** Score system */
     private final Score score = new Score();
     public Score getScore() { return score; }
+
+    // Game state properties
+    private final BooleanProperty isPause = new SimpleBooleanProperty(false);
+    private final BooleanProperty isGameOver = new SimpleBooleanProperty(false);
+
+    // Game stats properties
+    private final IntegerProperty level = new SimpleIntegerProperty(1);
+    private final IntegerProperty lines = new SimpleIntegerProperty(0);
+    private final IntegerProperty scoreValue = new SimpleIntegerProperty(0);
 
     // -------------------------------
     // Sliding control
@@ -47,12 +63,73 @@ public class GameController implements InputEventListener {
         );
 
         // Bind score properties
-        viewGuiController.bindScore(score.scoreProperty());
-        viewGuiController.bindLevel(score.levelProperty());
-        viewGuiController.bindLines(score.linesProperty());
+        viewGuiController.bindScore(scoreValue);
+        viewGuiController.bindLevel(level);
+        viewGuiController.bindLines(lines);
 
         // Start automatic falling
         initFallingTimeline();
+    }
+
+    // -------------------------------
+    // Game State Management
+    // -------------------------------
+
+    public void startGame() {
+        level.set(1);
+        lines.set(0);
+        scoreValue.set(0);
+        score.reset();
+
+        isPause.set(false);
+        isGameOver.set(false);
+
+        board.newGame();
+        updateFallSpeed();
+
+        // Initialize GUI with new game state
+        viewGuiController.initGameView(
+                board.getBoardMatrix(),
+                board.getViewData(),
+                board.getNextBrickViewData()
+        );
+    }
+
+    public void togglePause() {
+        if (isGameOver.get()) return;
+
+        isPause.set(!isPause.get());
+
+        if (isPause.get()) {
+            if (fallTimeline != null) fallTimeline.pause();
+        } else {
+            if (fallTimeline != null) fallTimeline.play();
+        }
+    }
+
+    public void resumeGame() {
+        if (!isGameOver.get()) {
+            togglePause();
+        }
+    }
+
+    public void gameOver() {
+        isGameOver.set(true);
+        if (fallTimeline != null) {
+            fallTimeline.stop();
+        }
+    }
+
+    public void newGame() {
+        startGame();
+    }
+
+    public boolean isPaused() {
+        return isPause.get();
+    }
+
+    public boolean isGameOver() {
+        return isGameOver.get();
     }
 
     // -------------------------------
@@ -61,6 +138,7 @@ public class GameController implements InputEventListener {
     private void activatePowerUp() {
         viewGuiController.showPowerUpActivated();
         score.addBonus(50);
+        scoreValue.set(score.getScore());
     }
 
     // -------------------------------
@@ -69,23 +147,66 @@ public class GameController implements InputEventListener {
     private void initFallingTimeline() {
         fallTimeline = new Timeline(new KeyFrame(
                 Duration.millis(BASE_FALL_SPEED),
-                e -> onDownEvent(new MoveEvent(EventType.DOWN, EventSource.AUTO))
+                e -> {
+                    if (!isPause.get() && !isGameOver.get()) {
+                        onDownEvent(new MoveEvent(EventType.DOWN, EventSource.AUTO));
+                    }
+                }
         ));
         fallTimeline.setCycleCount(Timeline.INDEFINITE);
         fallTimeline.play();
     }
 
     private void updateFallSpeed() {
-        int level = score.getLevel();
-        int speed = Math.max(100, BASE_FALL_SPEED - (level - 1) * 50);
+        int currentLevel = level.get();
+        int speed = Math.max(100, BASE_FALL_SPEED - (currentLevel - 1) * 50);
 
-        fallTimeline.stop();
-        fallTimeline.getKeyFrames().clear();
-        fallTimeline.getKeyFrames().add(new KeyFrame(
-                Duration.millis(speed),
-                e -> onDownEvent(new MoveEvent(EventType.DOWN, EventSource.AUTO))
-        ));
-        fallTimeline.play();
+        if (fallTimeline != null) {
+            fallTimeline.stop();
+            fallTimeline.getKeyFrames().clear();
+            fallTimeline.getKeyFrames().add(new KeyFrame(
+                    Duration.millis(speed),
+                    e -> {
+                        if (!isPause.get() && !isGameOver.get()) {
+                            onDownEvent(new MoveEvent(EventType.DOWN, EventSource.AUTO));
+                        }
+                    }
+            ));
+            if (!isPause.get() && !isGameOver.get()) {
+                fallTimeline.play();
+            }
+        }
+    }
+
+    // -------------------------------
+    // Score and Level Management
+    // -------------------------------
+
+    public void updateScore(int newScore) {
+        scoreValue.set(newScore);
+    }
+
+    public void updateLevel(int newLevel) {
+        level.set(newLevel);
+        updateFallSpeed();
+    }
+
+    public void onLinesCleared(int cleared) {
+        if (cleared <= 0) return;
+
+        lines.set(lines.get() + cleared);
+
+        int[] pts = {0, 40, 100, 300, 1200};
+        int points = pts[Math.min(cleared, 4)] * level.get();
+        scoreValue.set(scoreValue.get() + points);
+
+        int newLevel = lines.get() / 10 + 1;
+        if (newLevel != level.get()) {
+            level.set(newLevel);
+            updateFallSpeed();
+        }
+
+        score.addLines(cleared);
     }
 
     // -------------------------------
@@ -93,6 +214,10 @@ public class GameController implements InputEventListener {
     // -------------------------------
     @Override
     public DownData onDownEvent(MoveEvent event) {
+        if (isPause.get() || isGameOver.get()) {
+            return null;
+        }
+
         boolean moved = board.moveBrickDown();
         ClearRow clearRow = null;
 
@@ -110,23 +235,26 @@ public class GameController implements InputEventListener {
             clearRow = board.clearRows();
             if (clearRow != null && clearRow.getClearedRows() != null) {
                 int clearedCount = clearRow.getClearedRows().size();
-                if (clearedCount > 0) score.addLines(clearedCount);
+                if (clearedCount > 0) {
+                    onLinesCleared(clearedCount);
+                }
             }
-
-            // Adjust fall speed
-            updateFallSpeed();
 
             // Spawn next piece
             if (!board.createNewBrick()) {
+                gameOver();
                 viewGuiController.gameOver();
+                return null;
             }
 
         } else if (event.getEventSource() == EventSource.USER) {
             // Soft drop bonus
+            scoreValue.set(scoreValue.get() + 1);
             score.add(1);
         }
 
-        // Refresh GUI
+        // Update GUI with current board state
+        viewGuiController.updateBoardMatrix(board.getBoardMatrix());
         viewGuiController.refreshBrick(board.getViewData());
         viewGuiController.refreshNextPiece(board.getNextBrickViewData());
 
@@ -143,6 +271,10 @@ public class GameController implements InputEventListener {
     // -------------------------------
     @Override
     public ViewData onLeftEvent(MoveEvent event) {
+        if (isPause.get() || isGameOver.get()) {
+            return board.getViewData();
+        }
+
         if (board.moveBrickLeft()) {
             viewGuiController.refreshBrick(board.getViewData());
         }
@@ -151,6 +283,10 @@ public class GameController implements InputEventListener {
 
     @Override
     public ViewData onRightEvent(MoveEvent event) {
+        if (isPause.get() || isGameOver.get()) {
+            return board.getViewData();
+        }
+
         if (board.moveBrickRight()) {
             viewGuiController.refreshBrick(board.getViewData());
         }
@@ -159,6 +295,10 @@ public class GameController implements InputEventListener {
 
     @Override
     public ViewData onRotateEvent(MoveEvent event) {
+        if (isPause.get() || isGameOver.get()) {
+            return board.getViewData();
+        }
+
         BrickRotator brick = board.getCurrentBrick();
         if (brick != null) {
             if (event.getEventType() == EventType.ROTATE_LEFT) {
@@ -176,16 +316,7 @@ public class GameController implements InputEventListener {
     // -------------------------------
     @Override
     public void createNewGame() {
-        board.newGame();
-        score.reset();
-
-        viewGuiController.initGameView(
-                board.getBoardMatrix(),
-                board.getViewData(),
-                board.getNextBrickViewData()
-        );
-
-        updateFallSpeed();
+        startGame();
     }
 
     // -------------------------------
@@ -193,8 +324,13 @@ public class GameController implements InputEventListener {
     // -------------------------------
     @Override
     public ViewData spawnNextPiece() {
+        if (isGameOver.get()) {
+            return null;
+        }
+
         boolean created = board.createNewBrick();
         if (!created) {
+            gameOver();
             viewGuiController.gameOver();
             return null;
         }
@@ -209,6 +345,10 @@ public class GameController implements InputEventListener {
     // SLIDING CONTROL
     // -------------------------------
     public void handleSliding(boolean moveLeftPressed, boolean moveRightPressed) {
+        if (isPause.get() || isGameOver.get()) {
+            return;
+        }
+
         slideDelay += 100; // called every 100ms
 
         if (moveLeftPressed && slideDelay >= INITIAL_DELAY) {
@@ -226,5 +366,28 @@ public class GameController implements InputEventListener {
         if (!moveLeftPressed && !moveRightPressed) {
             slideDelay = 0;
         }
+    }
+
+    // -------------------------------
+    // Getters for properties
+    // -------------------------------
+    public BooleanProperty isPauseProperty() {
+        return isPause;
+    }
+
+    public BooleanProperty isGameOverProperty() {
+        return isGameOver;
+    }
+
+    public IntegerProperty levelProperty() {
+        return level;
+    }
+
+    public IntegerProperty linesProperty() {
+        return lines;
+    }
+
+    public IntegerProperty scoreProperty() {
+        return scoreValue;
     }
 }

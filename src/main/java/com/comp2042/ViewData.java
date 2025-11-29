@@ -1,10 +1,11 @@
 package com.comp2042;
 
+import javafx.scene.paint.Color;
+
 /**
  * ViewData stores the shape and position of the current Tetris brick,
  * including its ghost landing Y position and locked status.
- *
- * Maintains both new and legacy getters for backward compatibility.
+ * Now includes color mapping logic for better separation of concerns.
  */
 public final class ViewData {
 
@@ -88,5 +89,58 @@ public final class ViewData {
     /** Brick type getter */
     public int getBrickType() {
         return brickType;
+    }
+
+    // ============================
+    // Color Mapping Logic
+    // ============================
+
+    /**
+     * Maps brick type ID to JavaFX Color.
+     * This centralizes color logic for consistency across the application.
+     *
+     * @param typeId the brick type identifier (0-7)
+     * @return corresponding JavaFX Color
+     */
+    public static Color getFillColor(int typeId) {
+        return switch (typeId) {
+            case 0 -> Color.TRANSPARENT;
+            case 1 -> Color.AQUA;
+            case 2 -> Color.BLUEVIOLET;
+            case 3 -> Color.DARKGREEN;
+            case 4 -> Color.YELLOW;
+            case 5 -> Color.RED;
+            case 6 -> Color.BEIGE;
+            case 7 -> Color.BURLYWOOD;
+            default -> Color.WHITE;
+        };
+    }
+
+    /**
+     * Gets the color for this specific brick instance.
+     * Uses the brick's type ID for color mapping.
+     *
+     * @return JavaFX Color for this brick
+     */
+    public Color getBrickColor() {
+        return getFillColor(brickType);
+    }
+
+    /**
+     * Gets the ghost color (semi-transparent version) for this brick.
+     *
+     * @return semi-transparent JavaFX Color for ghost representation
+     */
+    public Color getGhostColor() {
+        return getFillColor(brickType).deriveColor(0, 1, 1, 0.25);
+    }
+
+    /**
+     * Gets the stroke color for this brick.
+     *
+     * @return stroke Color for brick outline
+     */
+    public Color getStrokeColor() {
+        return getFillColor(brickType).deriveColor(0, 1, 0.7, 0.4);
     }
 }
