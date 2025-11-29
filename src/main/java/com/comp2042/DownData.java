@@ -3,14 +3,21 @@ package com.comp2042;
 public final class DownData {
     private final ClearRow clearRow;
     private final ViewData viewData;
-    private final ViewData nextBrickViewData; // new field
+    private final ViewData nextBrickViewData;
     private final int[][] boardMatrix;
+    private final boolean locked; // CRITICAL: Add explicit locked field
 
-    public DownData(ClearRow clearRow, ViewData viewData, ViewData nextBrickViewData, int[][] boardMatrix) {
+    public DownData(ClearRow clearRow, ViewData viewData, ViewData nextBrickViewData, int[][] boardMatrix, boolean locked) {
         this.clearRow = clearRow;
         this.viewData = viewData;
-        this.nextBrickViewData = nextBrickViewData; // initialize new field
+        this.nextBrickViewData = nextBrickViewData;
         this.boardMatrix = boardMatrix;
+        this.locked = locked; // CRITICAL: Store locked state
+    }
+
+    // Constructor for backward compatibility
+    public DownData(ClearRow clearRow, ViewData viewData, ViewData nextBrickViewData, int[][] boardMatrix) {
+        this(clearRow, viewData, nextBrickViewData, boardMatrix, false);
     }
 
     public ClearRow getClearRow() {
@@ -21,7 +28,7 @@ public final class DownData {
         return viewData;
     }
 
-    public ViewData getNextBrickViewData() {  // new getter
+    public ViewData getNextBrickViewData() {
         return nextBrickViewData;
     }
 
@@ -30,10 +37,9 @@ public final class DownData {
     }
 
     /**
-     * Returns true if the brick in this DownData has locked into place.
-     * Delegates to the ViewData's locked state.
+     * CRITICAL FIX: Use the stored locked state instead of delegating to ViewData
      */
     public boolean isLocked() {
-        return viewData != null && viewData.isLocked();
+        return locked;
     }
 }
