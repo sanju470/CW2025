@@ -42,6 +42,24 @@ public abstract class Brick {
         return type.getColor();
     }
 
+    /**
+     * CRITICAL FIX: Get the integer type ID (1-7) for board storage
+     * This ensures compatibility with SimpleBoard's typeId system
+     */
+    public int getTypeId() {
+        return type.ordinal() + 1; // Converts enum to 1-7
+    }
+
+    /**
+     * CRITICAL FIX: Convert integer type ID back to BrickType
+     */
+    public static BrickType fromTypeId(int typeId) {
+        if (typeId < 1 || typeId > 7) {
+            return BrickType.I; // Default fallback
+        }
+        return BrickType.values()[typeId - 1];
+    }
+
     // Getters and setters for position
     public int getX() {
         return x;
@@ -67,13 +85,13 @@ public abstract class Brick {
      * Enum for Tetris brick types with their unique colors.
      */
     public enum BrickType {
-        I(Color.CYAN),
-        O(Color.YELLOW),
-        T(Color.PURPLE),
-        S(Color.GREEN),
-        Z(Color.RED),
-        J(Color.BLUE),
-        L(Color.ORANGE);
+        I(Color.CYAN),      // Type ID: 1
+        J(Color.BLUE),      // Type ID: 2
+        L(Color.ORANGE),    // Type ID: 3
+        O(Color.YELLOW),    // Type ID: 4
+        S(Color.GREEN),     // Type ID: 5
+        T(Color.PURPLE),    // Type ID: 6
+        Z(Color.RED);       // Type ID: 7
 
         private final Color color;
 
@@ -83,6 +101,16 @@ public abstract class Brick {
 
         public Color getColor() {
             return color;
+        }
+
+        /**
+         * Get color by type ID for direct compatibility with SimpleBoard
+         */
+        public static Color getColorByTypeId(int typeId) {
+            if (typeId < 1 || typeId > 7) {
+                return Color.WHITE; // Fallback
+            }
+            return values()[typeId - 1].getColor();
         }
     }
 }

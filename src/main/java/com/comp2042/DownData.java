@@ -1,5 +1,9 @@
 package com.comp2042;
 
+/**
+ * DownData encapsulates the result of a downward move event.
+ * FIXED: Added isLocked flag to properly handle brick locking in GUI
+ */
 public final class DownData {
     private final ClearRow clearRow;
     private final ViewData viewData;
@@ -7,7 +11,11 @@ public final class DownData {
     private final int[][] boardMatrix;
     private final boolean locked; // CRITICAL: Add explicit locked field
 
-    public DownData(ClearRow clearRow, ViewData viewData, ViewData nextBrickViewData, int[][] boardMatrix, boolean locked) {
+    /**
+     * Full constructor with lock status
+     */
+    public DownData(ClearRow clearRow, ViewData viewData, ViewData nextBrickViewData,
+                    int[][] boardMatrix, boolean locked) {
         this.clearRow = clearRow;
         this.viewData = viewData;
         this.nextBrickViewData = nextBrickViewData;
@@ -15,8 +23,11 @@ public final class DownData {
         this.locked = locked; // CRITICAL: Store locked state
     }
 
-    // Constructor for backward compatibility
-    public DownData(ClearRow clearRow, ViewData viewData, ViewData nextBrickViewData, int[][] boardMatrix) {
+    /**
+     * Legacy constructor (backward compatibility) - assumes not locked
+     */
+    public DownData(ClearRow clearRow, ViewData viewData, ViewData nextBrickViewData,
+                    int[][] boardMatrix) {
         this(clearRow, viewData, nextBrickViewData, boardMatrix, false);
     }
 
@@ -37,7 +48,7 @@ public final class DownData {
     }
 
     /**
-     * CRITICAL FIX: Use the stored locked state instead of delegating to ViewData
+     * CRITICAL FIX: Use the stored locked state
      */
     public boolean isLocked() {
         return locked;

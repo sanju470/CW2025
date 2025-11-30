@@ -1,62 +1,70 @@
 package com.comp2042;
 
-import javafx.animation.*;
+import javafx.animation.KeyFrame;
+import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleIntegerProperty;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Insets;
 import javafx.scene.Group;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
 import javafx.util.Duration;
 
 import java.net.URL;
-import java.util.*;
+import java.util.Objects;
+import java.util.ResourceBundle;
 
 /**
- * GuiController manages all GUI elements of the Tetris game.
- * FIXED: Background colors persist when foreground pieces are falling
+ * GuiController (fixed):
+ * - Ensures landed (background) bricks are visible and permanent.
+ * - Keeps moving-piece layer separate from background layer.
+ * - Proper hidden-row handling and consistent cell mapping.
  */
 public class GuiController implements Initializable {
 
-    private static final int HIDDEN_ROWS = 4;
-
-    @FXML private GridPane gamePanel;      // Layer 1: Background grid
-    @FXML private GridPane brickPanel;     // Layer 3: Moving brick
-    @FXML private GridPane ghostPanel;     // Layer 2: Ghost piece
+    @FXML private GridPane gamePanel;
+    @FXML private GridPane brickPanel;
+    @FXML private GridPane ghostPanel;
     @FXML private GridPane nextPiecePanel;
     @FXML private Group groupNotification;
     @FXML private GameOverPanel gameOverPanel;
     @FXML private Group gameBoard;
-    @FXML private Pane gameContainer;      // Container with clipping
+    @FXML private Pane gameContainer;
 
     @FXML private Group menuGroup;
     @FXML private Button startButton;
     @FXML private Button resumeButton;
     @FXML private Button quitButton;
 
-    // Stats labels
-    @FXML private Label scoreLabel;
-    @FXML private Label levelLabel;
-    @FXML private Label linesLabel;
     @FXML private Label levelLabelInternal;
     @FXML private Label scoreLabelInternal;
+    @FXML private Label linesLabel;
 
-    private Rectangle[][] displayMatrix;    // Background static blocks
-    private Rectangle[][] rectangles;       // Moving brick
-    private Rectangle[][] ghostRectangles;  // Ghost brick
-    private Rectangle[][] previewMatrix;    // Next piece preview
+    // Sound controls display - updated for toggle buttons
+    @FXML private VBox soundPanel;
+    @FXML private ToggleButton soundToggleButton;
+    @FXML private ToggleButton musicToggleButton;
+    @FXML private ToggleButton soundsToggleButton;
+
+    // Background grid (landed bricks) - size: visibleRows x cols
+    private Rectangle[][] displayMatrix;
+    // Moving-piece grid (keeps shape-size rectangles); drawn on brickPanel
+    private Rectangle[][] rectangles;
+    private Rectangle[][] ghostRectangles;
+    private Rectangle[][] previewMatrix;
 
     private InputEventListener eventListener;
     private Timeline timeline;
@@ -67,76 +75,210 @@ public class GuiController implements Initializable {
     private double cellSize;
     private Group pauseOverlay;
 
-    private static final int PREVIEW_SIZE = 4;
-    private static final double PREVIEW_CELL_SIZE = 20;
-
-    // Sliding key handling - now using the interface's SlidingState
     private InputEventListener.SlidingState slidingState;
     private Timeline slideTimeline;
 
-    // Current board state
-    private int[][] currentBoardMatrix;
-
-    // Notification panel for effects
+    private int[][] currentBoardMatrix; // full logical board (including hidden rows)
     private NotificationPanel effectsPanel;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        // Load custom font
+        loadCustomFonts();
+        validateFxmlElements();
+        effectsPanel = new NotificationPanel("");
+        slidingState = InputEventListener.createDefaultSlidingState();
+        setupInputHandling();
+        pauseOverlay = createPauseOverlay();
+        initializeSlideTimeline();
+        setupMenuButtons();
+        setupSoundToggleButtons();
+        menuGroup.setVisible(true);
+        gameBoard.setVisible(false);
+
+        // Initialize sound manager with default settings
+        SoundManager.setSoundsEnabled(true);
+        SoundManager.setMusicVolume(0.5);
+        SoundManager.setSoundVolume(0.7);
+
+        // Initialize sound display
+        updateSoundDisplay();
+    }
+
+    private void loadCustomFonts() {
         try {
             URL fontUrl = getClass().getClassLoader().getResource("digital.ttf");
             if (fontUrl != null) Font.loadFont(fontUrl.toExternalForm(), 38);
-
             URL orbitronUrl = getClass().getResource("/fonts/Orbitron-Bold.ttf");
             if (orbitronUrl != null) Font.loadFont(orbitronUrl.toExternalForm(), 26);
         } catch (Exception ignored) {}
+    }
 
-        // Validate FXML elements
-        Objects.requireNonNull(gamePanel);
-        Objects.requireNonNull(brickPanel);
-        Objects.requireNonNull(ghostPanel);
-        Objects.requireNonNull(nextPiecePanel);
-        Objects.requireNonNull(groupNotification);
-        Objects.requireNonNull(menuGroup);
-        Objects.requireNonNull(gameContainer);
+    private void validateFxmlElements() {
+        Objects.requireNonNull(gamePanel, "gamePanel not injected");
+        Objects.requireNonNull(brickPanel, "brickPanel not injected");
+        Objects.requireNonNull(ghostPanel, "ghostPanel not injected");
+        Objects.requireNonNull(nextPiecePanel, "nextPiecePanel not injected");
+        Objects.requireNonNull(groupNotification, "groupNotification not injected");
+        Objects.requireNonNull(menuGroup, "menuGroup not injected");
+        Objects.requireNonNull(gameContainer, "gameContainer not injected");
+        Objects.requireNonNull(soundPanel, "soundPanel not injected");
+        Objects.requireNonNull(soundToggleButton, "soundToggleButton not injected");
+        Objects.requireNonNull(musicToggleButton, "musicToggleButton not injected");
+        Objects.requireNonNull(soundsToggleButton, "soundsToggleButton not injected");
+    }
 
-        // Initialize effects panel
-        effectsPanel = new NotificationPanel("");
-
-        // Initialize sliding state
-        slidingState = new InputEventListener.SlidingState();
-
-        // Setup input handling using interface methods
+    private void setupInputHandling() {
         gamePanel.setFocusTraversable(true);
         gamePanel.setOnKeyPressed(this::handleKeyPressed);
         gamePanel.setOnKeyReleased(this::handleKeyReleased);
+
+        // Make sure the game panel can receive focus
+        gamePanel.focusedProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal) {
+                System.out.println("Game panel focused");
+            }
+        });
+
         gamePanel.requestFocus();
+    }
 
-        // Initialize overlays
-        pauseOverlay = createPauseOverlay();
-
-        // Sliding key timeline - now uses interface method
-        slideTimeline = new Timeline(new KeyFrame(Duration.millis(16), _unused -> handleSliding()));
+    private void initializeSlideTimeline() {
+        slideTimeline = new Timeline(new KeyFrame(
+                Duration.millis(InputEventListener.SLIDE_TIMELINE_INTERVAL),
+                _unused -> handleSliding()
+        ));
         slideTimeline.setCycleCount(Timeline.INDEFINITE);
         slideTimeline.play();
+    }
 
-        // Menu buttons
+    private void setupMenuButtons() {
         startButton.setOnAction(_e -> startGame());
         resumeButton.setOnAction(_e -> resumeGame());
         quitButton.setOnAction(_e -> quitGame());
-
-        menuGroup.setVisible(true);
-        gameBoard.setVisible(false);
     }
 
-    // ============================
-    // Core GUI Responsibilities
-    // ============================
+    private void setupSoundToggleButtons() {
+        // Set initial states based on current sound settings
+        soundToggleButton.setSelected(SoundManager.isSoundsEnabled());
+        musicToggleButton.setSelected(SoundManager.getCurrentMusicVolume() > 0);
+        soundsToggleButton.setSelected(SoundManager.getCurrentSoundVolume() > 0);
 
-    // Binding methods for properties
+        // Make toggle buttons non-focusable so they don't steal focus from game
+        soundToggleButton.setFocusTraversable(false);
+        musicToggleButton.setFocusTraversable(false);
+        soundsToggleButton.setFocusTraversable(false);
+
+        // Add event handlers for toggle buttons
+        soundToggleButton.setOnAction(_e -> {
+            toggleMasterSound();
+            refocusGamePanel(); // Refocus game panel after button click
+        });
+        musicToggleButton.setOnAction(_e -> {
+            toggleMusic();
+            refocusGamePanel(); // Refocus game panel after button click
+        });
+        soundsToggleButton.setOnAction(_e -> {
+            toggleSoundEffects();
+            refocusGamePanel(); // Refocus game panel after button click
+        });
+
+        // Update button text based on state
+        updateToggleButtonText(soundToggleButton);
+        updateToggleButtonText(musicToggleButton);
+        updateToggleButtonText(soundsToggleButton);
+    }
+
+    private void refocusGamePanel() {
+        // Force refocus to game panel after UI interactions
+        if (gameBoard.isVisible() && !isPause.get() && !isGameOver.get()) {
+            gamePanel.requestFocus();
+        }
+    }
+
+    private void toggleMasterSound() {
+        boolean newState = soundToggleButton.isSelected();
+        SoundManager.setSoundsEnabled(newState);
+        updateToggleButtonText(soundToggleButton);
+
+        // If turning off master sound, also turn off music and sound effects visually
+        if (!newState) {
+            musicToggleButton.setSelected(false);
+            soundsToggleButton.setSelected(false);
+            updateToggleButtonText(musicToggleButton);
+            updateToggleButtonText(soundsToggleButton);
+            SoundManager.setMusicVolume(0);
+            SoundManager.setSoundVolume(0);
+            SoundManager.pauseBackgroundMusic();
+        } else {
+            // If turning on master sound, restore previous volumes
+            musicToggleButton.setSelected(true);
+            soundsToggleButton.setSelected(true);
+            updateToggleButtonText(musicToggleButton);
+            updateToggleButtonText(soundsToggleButton);
+            SoundManager.setMusicVolume(0.5);
+            SoundManager.setSoundVolume(0.7);
+            SoundManager.resumeBackgroundMusic();
+        }
+
+        updateSoundDisplay();
+    }
+
+    private void toggleMusic() {
+        boolean newState = musicToggleButton.isSelected();
+        if (newState) {
+            SoundManager.setMusicVolume(0.5); // Restore default volume
+            SoundManager.resumeBackgroundMusic();
+        } else {
+            SoundManager.setMusicVolume(0);
+            SoundManager.pauseBackgroundMusic();
+        }
+        updateToggleButtonText(musicToggleButton);
+        updateSoundDisplay();
+    }
+
+    private void toggleSoundEffects() {
+        boolean newState = soundsToggleButton.isSelected();
+        if (newState) {
+            SoundManager.setSoundVolume(0.7); // Restore default volume
+        } else {
+            SoundManager.setSoundVolume(0);
+        }
+        updateToggleButtonText(soundsToggleButton);
+        updateSoundDisplay();
+    }
+
+    private void updateToggleButtonText(ToggleButton button) {
+        if (button.isSelected()) {
+            button.setText("ON");
+            button.setStyle("-fx-background-color: #00cc00; -fx-text-fill: white; -fx-font-weight: bold; " +
+                    "-fx-border-color: #00ff00; -fx-border-width: 1; -fx-border-radius: 3; " +
+                    "-fx-background-radius: 3;");
+        } else {
+            button.setText("OFF");
+            button.setStyle("-fx-background-color: #cc0000; -fx-text-fill: white; -fx-font-weight: bold; " +
+                    "-fx-border-color: #ff0000; -fx-border-width: 1; -fx-border-radius: 3; " +
+                    "-fx-background-radius: 3;");
+        }
+    }
+
+    private Group createPauseOverlay() {
+        Group overlay = new Group();
+        Rectangle bg = new Rectangle(300, 600);
+        bg.setFill(Color.rgb(0,0,0,0.5));
+        Text pauseText = new Text("PAUSED");
+        pauseText.setFill(Color.WHITE);
+        pauseText.setFont(Font.font("Verdana", 48));
+        pauseText.setX(60);
+        pauseText.setY(300);
+        overlay.getChildren().addAll(bg, pauseText);
+        overlay.setVisible(false);
+        gameContainer.getChildren().add(overlay);
+        return overlay;
+    }
+
     public void bindLevel(IntegerProperty levelProperty) {
-        if (levelLabel != null && levelProperty != null)
-            levelLabel.textProperty().bind(levelProperty.asString("Level: %d"));
+        if (levelLabelInternal != null && levelProperty != null)
+            levelLabelInternal.textProperty().bind(levelProperty.asString());
     }
 
     public void bindLines(IntegerProperty linesProperty) {
@@ -145,30 +287,9 @@ public class GuiController implements Initializable {
     }
 
     public void bindScore(IntegerProperty scoreProperty) {
-        if (scoreLabel != null && scoreProperty != null)
-            scoreLabel.textProperty().bind(scoreProperty.asString("Score: %d"));
+        if (scoreLabelInternal != null && scoreProperty != null)
+            scoreLabelInternal.textProperty().bind(scoreProperty.asString());
     }
-
-    private Group createPauseOverlay() {
-        Group overlay = new Group();
-        Rectangle bg = new Rectangle(300, 600);
-        bg.setFill(Color.rgb(0, 0, 0, 0.5));
-
-        Text pauseText = new Text("PAUSED");
-        pauseText.setFill(Color.WHITE);
-        pauseText.setFont(Font.font("Verdana", 48));
-        pauseText.setX(60);
-        pauseText.setY(300);
-
-        overlay.getChildren().addAll(bg, pauseText);
-        overlay.setVisible(false);
-        gameContainer.getChildren().add(overlay);
-        return overlay;
-    }
-
-    // ============================
-    // Simplified Input Handling (delegates to interface)
-    // ============================
 
     private void handleKeyPressed(KeyEvent e) {
         if (eventListener != null) {
@@ -188,23 +309,21 @@ public class GuiController implements Initializable {
         }
     }
 
-    // ============================
-    // Game State Management
-    // ============================
-
     public void togglePause() {
         if (isGameOver.get()) return;
-
         if (isPause.get()) {
             isPause.set(false);
             if (timeline != null) timeline.play();
             if (slideTimeline != null) slideTimeline.play();
             pauseOverlay.setVisible(false);
+            SoundManager.resumeBackgroundMusic(); // Resume music when unpausing
+            refocusGamePanel(); // Refocus when unpausing
         } else {
             isPause.set(true);
             if (timeline != null) timeline.pause();
             if (slideTimeline != null) slideTimeline.pause();
             pauseOverlay.setVisible(true);
+            SoundManager.pauseBackgroundMusic(); // Pause music when pausing
         }
     }
 
@@ -213,9 +332,9 @@ public class GuiController implements Initializable {
         gameBoard.setVisible(true);
         isPause.set(false);
         isGameOver.set(false);
-
+        SoundManager.startGameMusic(); // Start background music
         if (eventListener != null) eventListener.createNewGame();
-        gamePanel.requestFocus();
+        refocusGamePanel(); // Ensure focus after starting game
     }
 
     private void resumeGame() {
@@ -223,6 +342,7 @@ public class GuiController implements Initializable {
     }
 
     private void quitGame() {
+        SoundManager.stopBackgroundMusic(); // Stop music when quitting
         System.exit(0);
     }
 
@@ -235,21 +355,17 @@ public class GuiController implements Initializable {
         if (gameOverPanel != null) gameOverPanel.setVisible(false);
         menuGroup.setVisible(false);
         gameBoard.setVisible(true);
-
+        SoundManager.startGameMusic(); // Start music for new game
         if (eventListener != null) eventListener.createNewGame();
         isGameOver.set(false);
         isPause.set(false);
         if (pauseOverlay != null) pauseOverlay.setVisible(false);
-        if (gamePanel != null) gamePanel.requestFocus();
+        refocusGamePanel(); // Ensure focus after new game
         if (slideTimeline != null) slideTimeline.play();
     }
 
-    // ============================
-    // Visual Refresh Methods
-    // ============================
-
     /**
-     * Initialize game view with proper board state management
+     * Initialize layers with proper z-order guarantees
      */
     public void initGameView(int[][] boardMatrix, ViewData brick, ViewData nextBrick) {
         if (timeline != null) {
@@ -259,150 +375,117 @@ public class GuiController implements Initializable {
 
         int rows = boardMatrix.length;
         int cols = boardMatrix[0].length;
-
-        // Calculate cell size based on VISIBLE rows only
-        int visibleRows = rows - HIDDEN_ROWS;
+        int visibleRows = rows - SimpleBoard.HIDDEN_ROWS;
         cellSize = 600.0 / visibleRows;
 
-        // Store board state
         updateBoardMatrix(boardMatrix);
-
-        // Initialize layers in correct order
         initializeStaticBoard(currentBoardMatrix);
         initializeBrickPanel(brick);
 
-        // Position all layers at (0,0)
-        gamePanel.setLayoutX(0);
-        gamePanel.setLayoutY(0);
-        brickPanel.setLayoutX(0);
-        brickPanel.setLayoutY(0);
-        ghostPanel.setLayoutX(0);
-        ghostPanel.setLayoutY(0);
+        enforceZOrder();
+
+        // keep panels mouse transparent so gamePanel receives focus for input
+        brickPanel.setMouseTransparent(true);
+        ghostPanel.setMouseTransparent(true);
+        gamePanel.setMouseTransparent(false);
 
         initNextPieceView();
         refreshNextPiece(nextBrick);
 
-        // Refresh board BEFORE refreshing brick
-        refreshBoard(currentBoardMatrix);
+        // ensure background reflects current board
+        refreshGameBackground(currentBoardMatrix);
         refreshBrick(brick);
 
         timeline = new Timeline(new KeyFrame(Duration.millis(400),
                 _unused -> moveDown(new MoveEvent(EventType.DOWN, EventSource.THREAD))));
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
+
+        refocusGamePanel(); // Ensure focus after initializing game view
     }
 
-    /**
-     * Update the current board matrix from external source
-     */
+    private void enforceZOrder() {
+        // Smaller viewOrder renders in front. Keep brickPanel in front.
+        gamePanel.setViewOrder(1000);
+        ghostPanel.setViewOrder(500);
+        brickPanel.setViewOrder(0);
+    }
+
     public void updateBoardMatrix(int[][] boardMatrix) {
         if (boardMatrix == null) return;
-
-        // Deep copy to avoid reference issues
         int rows = boardMatrix.length;
         int cols = boardMatrix[0].length;
         currentBoardMatrix = new int[rows][cols];
-
         for (int r = 0; r < rows; r++) {
             System.arraycopy(boardMatrix[r], 0, currentBoardMatrix[r], 0, cols);
         }
     }
 
     /**
-     * Initialize background grid with ZERO GAPS for perfect alignment
+     * Initialize background grid. Important: displayMatrix uses VISIBLE rows only.
      */
     private void initializeStaticBoard(int[][] matrix) {
         int rows = matrix.length;
         int cols = matrix[0].length;
-        int visibleRows = rows - HIDDEN_ROWS;
+        int visibleRows = rows - SimpleBoard.HIDDEN_ROWS;
 
         displayMatrix = new Rectangle[visibleRows][cols];
         gamePanel.getChildren().clear();
 
-        // CRITICAL: Zero gaps and padding for pixel-perfect alignment
         gamePanel.setHgap(0);
         gamePanel.setVgap(0);
         gamePanel.setPadding(new Insets(0));
-        gamePanel.setStyle("-fx-background-color: rgba(0,0,0,0.9);");
-
-        // Exact size to match container
+        gamePanel.setStyle("-fx-background-color: transparent;");
         gamePanel.setPrefWidth(300);
         gamePanel.setPrefHeight(600);
-        gamePanel.setMinWidth(300);
-        gamePanel.setMinHeight(600);
-        gamePanel.setMaxWidth(300);
-        gamePanel.setMaxHeight(600);
-        gamePanel.setLayoutX(0);
-        gamePanel.setLayoutY(0);
 
-        // Only create rectangles for visible rows
+        // Add a background rectangle at index 0 so grid cells are drawn on top
+        Rectangle background = new Rectangle(300, 600);
+        background.setFill(Color.rgb(25, 25, 35));
+        gamePanel.getChildren().add(0, background);
+
         for (int r = 0; r < visibleRows; r++) {
             for (int c = 0; c < cols; c++) {
                 Rectangle rect = new Rectangle(cellSize, cellSize);
-
-                // Initialize with actual board colors from currentBoardMatrix
-                int logicalRow = r + HIDDEN_ROWS;
+                int logicalRow = r + SimpleBoard.HIDDEN_ROWS;
                 if (logicalRow < matrix.length) {
                     int cellValue = matrix[logicalRow][c];
-                    // Use ViewData's color mapping logic
-                    Color fillColor = ViewData.getFillColor(cellValue);
-                    rect.setFill(fillColor);
-
-                    if (cellValue != 0) {
-                        rect.setStroke(Color.WHITE);
-                        rect.setStrokeWidth(2);
-                        rect.setOpacity(1.0);
-                    } else {
-                        rect.setStroke(Color.rgb(60, 60, 60));
-                        rect.setStrokeWidth(0.5);
-                    }
+                    updateCellAppearance(rect, cellValue);
                 } else {
-                    rect.setFill(Color.rgb(30, 30, 30));
-                    rect.setStroke(Color.rgb(60, 60, 60));
-                    rect.setStrokeWidth(0.5);
+                    updateCellAppearance(rect, 0);
                 }
-
-                rect.setArcWidth(2);
-                rect.setArcHeight(2);
-
+                rect.setArcWidth(0);
+                rect.setArcHeight(0);
+                rect.setVisible(true);
+                rect.setOpacity(1.0);
                 displayMatrix[r][c] = rect;
                 gamePanel.add(rect, c, r);
             }
         }
 
-        // Add pause overlay if not already added
         if (!gamePanel.getChildren().contains(pauseOverlay)) {
             gamePanel.getChildren().add(pauseOverlay);
         }
     }
 
-    /**
-     * Initialize brick and ghost panels with ZERO GAPS
-     */
     private void initializeBrickPanel(ViewData brick) {
         if (brick == null) return;
-
         int[][] shape = brick.getShape();
+        if (shape == null) return;
+
         int rows = shape.length;
         int cols = shape[0].length;
 
-        // LAYER 3: Moving brick
         rectangles = new Rectangle[rows][cols];
         brickPanel.getChildren().clear();
+
         brickPanel.setHgap(0);
         brickPanel.setVgap(0);
         brickPanel.setPadding(new Insets(0));
         brickPanel.setStyle("-fx-background-color: transparent;");
         brickPanel.setPrefWidth(300);
         brickPanel.setPrefHeight(600);
-        brickPanel.setMinWidth(300);
-        brickPanel.setMinHeight(600);
-        brickPanel.setMaxWidth(300);
-        brickPanel.setMaxHeight(600);
-        brickPanel.setLayoutX(0);
-        brickPanel.setLayoutY(0);
 
-        // LAYER 2: Ghost brick
         ghostRectangles = new Rectangle[rows][cols];
         ghostPanel.getChildren().clear();
         ghostPanel.setHgap(0);
@@ -411,36 +494,27 @@ public class GuiController implements Initializable {
         ghostPanel.setStyle("-fx-background-color: transparent;");
         ghostPanel.setPrefWidth(300);
         ghostPanel.setPrefHeight(600);
-        ghostPanel.setMinWidth(300);
-        ghostPanel.setMinHeight(600);
-        ghostPanel.setMaxWidth(300);
-        ghostPanel.setMaxHeight(600);
-        ghostPanel.setLayoutX(0);
-        ghostPanel.setLayoutY(0);
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
-                // Moving brick
                 Rectangle rect = new Rectangle(cellSize, cellSize);
-                // Use ViewData's color mapping logic
-                Color brickColor = ViewData.getFillColor(shape[r][c]);
-                rect.setFill(shape[r][c] != 0 ? brickColor : Color.TRANSPARENT);
+                rect.setFill(Color.TRANSPARENT);
                 rect.setStroke(Color.BLACK);
                 rect.setStrokeWidth(0.5);
-                rect.setArcWidth(2);
-                rect.setArcHeight(2);
+                rect.setArcWidth(0);
+                rect.setArcHeight(0);
+                rect.setVisible(true);
+                rect.setOpacity(1.0);
                 rectangles[r][c] = rect;
                 brickPanel.add(rect, c, r);
 
-                // Ghost brick (semi-transparent)
                 Rectangle ghostRect = new Rectangle(cellSize, cellSize);
-                // Use ViewData's color mapping logic for ghost
-                Color ghostColor = ViewData.getFillColor(shape[r][c]);
-                ghostRect.setFill(shape[r][c] != 0 ? ghostColor.deriveColor(0, 1, 1, 0.25) : Color.TRANSPARENT);
-                ghostRect.setStroke(shape[r][c] != 0 ? ghostColor.deriveColor(0, 1, 0.7, 0.4) : Color.TRANSPARENT);
-                ghostRect.setStrokeWidth(1.0);
-                ghostRect.setArcWidth(2);
-                ghostRect.setArcHeight(2);
+                ghostRect.setFill(Color.TRANSPARENT);
+                ghostRect.setStroke(Color.TRANSPARENT);
+                ghostRect.setArcWidth(0);
+                ghostRect.setArcHeight(0);
+                ghostRect.setVisible(true);
+                ghostRect.setOpacity(1.0);
                 ghostRectangles[r][c] = ghostRect;
                 ghostPanel.add(ghostRect, c, r);
             }
@@ -454,13 +528,13 @@ public class GuiController implements Initializable {
         nextPiecePanel.setVgap(0);
         nextPiecePanel.setPadding(new Insets(0));
 
-        previewMatrix = new Rectangle[PREVIEW_SIZE][PREVIEW_SIZE];
+        previewMatrix = new Rectangle[NextShapeInfo.PREVIEW_SIZE][NextShapeInfo.PREVIEW_SIZE];
 
-        for (int r = 0; r < PREVIEW_SIZE; r++) {
-            for (int c = 0; c < PREVIEW_SIZE; c++) {
-                Rectangle rect = new Rectangle(PREVIEW_CELL_SIZE, PREVIEW_CELL_SIZE);
-                rect.setArcWidth(2);
-                rect.setArcHeight(2);
+        for (int r = 0; r < NextShapeInfo.PREVIEW_SIZE; r++) {
+            for (int c = 0; c < NextShapeInfo.PREVIEW_SIZE; c++) {
+                Rectangle rect = new Rectangle(NextShapeInfo.PREVIEW_CELL_SIZE, NextShapeInfo.PREVIEW_CELL_SIZE);
+                rect.setArcWidth(0);
+                rect.setArcHeight(0);
                 rect.setFill(Color.TRANSPARENT);
                 previewMatrix[r][c] = rect;
                 nextPiecePanel.add(rect, c, r);
@@ -470,302 +544,229 @@ public class GuiController implements Initializable {
 
     public void refreshNextPiece(ViewData nextBrick) {
         if (nextBrick == null || previewMatrix == null) return;
-        int[][] data = nextBrick.getShape();
-
-        // Clear all preview cells
-        for (Rectangle[] row : previewMatrix)
-            for (Rectangle rect : row) rect.setFill(Color.TRANSPARENT);
-
-        // Draw next piece using ViewData's color mapping
-        for (int r = 0; r < data.length; r++)
-            for (int c = 0; c < data[r].length; c++)
-                if (r < PREVIEW_SIZE && c < PREVIEW_SIZE && data[r][c] != 0)
-                    previewMatrix[r][c].setFill(ViewData.getFillColor(data[r][c]));
+        int[][] data = NextShapeInfo.fromViewData(nextBrick).getCenteredPreviewShape();
+        for (Rectangle[] row : previewMatrix) for (Rectangle rect : row) rect.setFill(Color.TRANSPARENT);
+        for (int r = 0; r < data.length; r++) for (int c = 0; c < data[r].length; c++) if (data[r][c] != 0) previewMatrix[r][c].setFill(getBrickColorForCell(data[r][c]));
     }
 
-    /**
-     * Refresh brick with proper background preservation
-     */
+    public void handleDownResult(DownData data) {
+        if (data == null) return;
+
+        if (data.isLocked()) {
+            // Play landing sound when piece locks
+            SoundManager.playLandingSound();
+
+            // clear moving piece layer
+            clearMovingPieces();
+
+            int[][] newBoardMatrix = data.getBoardMatrix();
+            if (newBoardMatrix != null) {
+                updateBoardMatrix(newBoardMatrix);
+                refreshGameBackground(currentBoardMatrix);
+            }
+
+            ClearRow clearRow = data.getClearRow();
+            if (ClearRow.hasClearedRows(clearRow)) {
+                // Play line clear sound
+                SoundManager.playLineClearSound();
+
+                clearRow.playAppropriateAnimation(gamePanel, displayMatrix, SimpleBoard.HIDDEN_ROWS);
+
+                PauseTransition delay = new PauseTransition(Duration.millis(350));
+                delay.setOnFinished(_evt -> {
+                    if (data.getBoardMatrix() != null) {
+                        updateBoardMatrix(data.getBoardMatrix());
+                        refreshGameBackground(currentBoardMatrix);
+                    }
+                    spawnNextBrick();
+                });
+                delay.play();
+            } else {
+                if (data.getBoardMatrix() != null) {
+                    updateBoardMatrix(data.getBoardMatrix());
+                    refreshGameBackground(currentBoardMatrix);
+                }
+                spawnNextBrick();
+            }
+        } else {
+            if (data.getBoardMatrix() != null) updateBoardMatrix(data.getBoardMatrix());
+            refreshBrick(data.getViewData());
+        }
+    }
+
     public void refreshBrick(ViewData brick) {
         if (brick == null || isPause.get()) return;
         int[][] shape = brick.getShape();
+        if (shape == null) return;
 
-        // Reinitialize if shape size changed
-        if (rectangles == null || rectangles.length != shape.length ||
-                rectangles[0].length != shape[0].length) {
-            initializeBrickPanel(brick);
-        }
+        if (rectangles == null || rectangles.length != shape.length || rectangles[0].length != shape[0].length) initializeBrickPanel(brick);
 
-        // Always refresh background FIRST to ensure it's visible
-        if (currentBoardMatrix != null) {
-            refreshBoard(currentBoardMatrix);
-        }
+        // clear only moving layer
+        clearMovingPieces();
 
-        // Clear old brick visuals
-        if (rectangles != null) {
-            for (Rectangle[] row : rectangles)
-                for (Rectangle rect : row)
-                    if (rect != null) rect.setFill(Color.TRANSPARENT);
-        }
-
-        // Clear ghost visuals
-        if (ghostRectangles != null) {
-            for (Rectangle[] row : ghostRectangles)
-                for (Rectangle rect : row)
-                    if (rect != null) rect.setFill(Color.TRANSPARENT);
-        }
-
-        // Update positions
         updateBrickPanelPosition(brick);
         updateGhostPanelPosition(brick);
 
-        // Draw new brick using ViewData's color mapping
+        // draw moving piece into rectangles (shape-local coordinates)
         for (int r = 0; r < shape.length; r++) {
             for (int c = 0; c < shape[r].length; c++) {
-                if (shape[r][c] != 0 && rectangles != null && r < rectangles.length && c < rectangles[r].length) {
-                    Color brickColor = ViewData.getFillColor(shape[r][c]);
+                if (shape[r][c] != 0) {
+                    Color brickColor = getBrickColorForCell(shape[r][c]);
                     rectangles[r][c].setFill(brickColor);
+                    rectangles[r][c].setStroke(Color.BLACK);
+                    rectangles[r][c].setStrokeWidth(0.5);
                 }
             }
         }
 
         drawGhostPiece(brick);
-
-        // Ensure proper z-order
-        if (ghostPanel != null) ghostPanel.toFront();
-        if (brickPanel != null) brickPanel.toFront();
     }
 
     /**
-     * Handle down event result with proper board state management
+     * Clear only moving pieces (active brick and ghost), preserve landed bricks
      */
-    public void handleDownResult(DownData data) {
-        if (data == null) return;
-
-        if (data.isLocked()) {
-            // Update board matrix BEFORE any visual operations
-            int[][] newBoardMatrix = data.getBoardMatrix();
-            if (newBoardMatrix != null) {
-                updateBoardMatrix(newBoardMatrix);
-            }
-
-            // Lock brick to board
-            addLockedBrickToBoard(data.getViewData(), newBoardMatrix);
-
-            // Clear moving brick panel
-            if (rectangles != null) {
-                for (Rectangle[] row : rectangles)
-                    for (Rectangle rect : row)
-                        if (rect != null) rect.setFill(Color.TRANSPARENT);
-            }
-
-            // Spawn particles using NotificationPanel
-            effectsPanel.spawnLockParticles(gamePanel, data.getViewData(), cellSize, HIDDEN_ROWS);
-
-            // Handle line clears
-            ClearRow clearRow = data.getClearRow();
-            if (ClearRow.hasClearedRows(clearRow)) {
-                // Animate line clear using ClearRow's animation logic
-                clearRow.playAppropriateAnimation(gamePanel, displayMatrix, HIDDEN_ROWS);
-
-                // Wait for animation, then refresh
-                PauseTransition delay = new PauseTransition(Duration.millis(250));
-                delay.setOnFinished(_evt -> {
-                    // Get updated board after line clear
-                    int[][] clearedBoard = data.getBoardMatrix();
-                    if (clearedBoard != null) {
-                        updateBoardMatrix(clearedBoard);
-                        refreshBoard(currentBoardMatrix);
+    private void clearMovingPieces() {
+        // Clear only the moving piece layer, NOT the background
+        if (rectangles != null) {
+            for (Rectangle[] row : rectangles) {
+                for (Rectangle rect : row) {
+                    if (rect != null) {
+                        rect.setFill(Color.TRANSPARENT);
+                        rect.setStroke(Color.TRANSPARENT);
                     }
-                    ViewData nextBrick = eventListener.spawnNextPiece();
-                    refreshBrick(nextBrick);
-                    refreshNextPiece(nextBrick);
-                });
-                delay.play();
-            } else {
-                // No lines cleared - spawn immediately
-                refreshBoard(currentBoardMatrix);
-                ViewData nextBrick = eventListener.spawnNextPiece();
-                refreshBrick(nextBrick);
-                refreshNextPiece(nextBrick);
+                }
             }
-        } else {
-            // Just falling - update position but keep board visible
-            if (data.getBoardMatrix() != null) {
-                updateBoardMatrix(data.getBoardMatrix());
+        }
+
+        // Clear ghost pieces
+        if (ghostRectangles != null) {
+            for (Rectangle[] row : ghostRectangles) {
+                for (Rectangle rect : row) {
+                    if (rect != null) {
+                        rect.setFill(Color.TRANSPARENT);
+                        rect.setStroke(Color.TRANSPARENT);
+                    }
+                }
             }
-            refreshBrick(data.getViewData());
         }
     }
 
-    /**
-     * Enhanced moveDown with proper board state management
-     */
+    private void spawnNextBrick() {
+        if (eventListener != null) {
+            ViewData nextBrick = eventListener.spawnNextPiece();
+            if (nextBrick != null) { refreshBrick(nextBrick); refreshNextPiece(nextBrick); }
+        }
+    }
+
     private void moveDown(MoveEvent e) {
         if (isPause.get() || eventListener == null) return;
         DownData data = eventListener.onDownEvent(e);
         handleDownResult(data);
     }
 
-    /**
-     * Position brick panel at correct grid coordinates
-     */
     private void updateBrickPanelPosition(ViewData brick) {
         if (brick == null) return;
-
-        int logicalX = brick.getX();
-        int logicalY = brick.getY();
-
-        // Convert logical Y to visual Y
-        int visualY = logicalY - HIDDEN_ROWS;
-
-        // Convert grid coordinates to pixel coordinates
-        double pixelX = logicalX * cellSize;
+        // visualY accounts for hidden rows: brick.getY() is logical board row
+        int visualY = brick.getY() - SimpleBoard.HIDDEN_ROWS;
+        double pixelX = brick.getX() * cellSize;
         double pixelY = visualY * cellSize;
-
         brickPanel.setLayoutX(pixelX);
         brickPanel.setLayoutY(pixelY);
     }
 
-    /**
-     * Position ghost panel at correct grid coordinates
-     */
     private void updateGhostPanelPosition(ViewData brick) {
         if (brick == null) return;
-
-        int logicalX = brick.getX();
-        int logicalGhostY = brick.getGhostY();
-
-        // Convert logical Y to visual Y
-        int visualY = logicalGhostY - HIDDEN_ROWS;
-
-        double pixelX = logicalX * cellSize;
+        int visualY = brick.getGhostY() - SimpleBoard.HIDDEN_ROWS;
+        double pixelX = brick.getX() * cellSize;
         double pixelY = visualY * cellSize;
-
         ghostPanel.setLayoutX(pixelX);
         ghostPanel.setLayoutY(pixelY);
     }
 
     private void drawGhostPiece(ViewData brick) {
         if (brick == null || ghostRectangles == null) return;
-
         int[][] shape = brick.getShape();
-        for (int r = 0; r < shape.length; r++) {
-            for (int c = 0; c < shape[r].length; c++) {
-                if (shape[r][c] != 0 && r < ghostRectangles.length && c < ghostRectangles[r].length) {
-                    Color baseColor = ViewData.getFillColor(shape[r][c]);
-                    ghostRectangles[r][c].setFill(baseColor.deriveColor(0, 1, 1, 0.25));
-                } else if (r < ghostRectangles.length && c < ghostRectangles[r].length) {
-                    ghostRectangles[r][c].setFill(Color.TRANSPARENT);
-                }
+        for (int r = 0; r < shape.length; r++) for (int c = 0; c < shape[r].length; c++) {
+            if (shape[r][c] != 0 && r < ghostRectangles.length && c < ghostRectangles[r].length) {
+                Color baseColor = getBrickColorForCell(shape[r][c]);
+                ghostRectangles[r][c].setFill(baseColor.deriveColor(0,1,1,0.25));
+                ghostRectangles[r][c].setStroke(baseColor.deriveColor(0,1,0.7,0.4));
+                ghostRectangles[r][c].setStrokeWidth(1.0);
+            } else if (r < ghostRectangles.length && c < ghostRectangles[r].length) {
+                ghostRectangles[r][c].setFill(Color.TRANSPARENT);
+                ghostRectangles[r][c].setStroke(Color.TRANSPARENT);
             }
         }
     }
 
     /**
-     * Add locked brick to background board
+     * Refresh background: synchronize display with actual board state
      */
-    private void addLockedBrickToBoard(ViewData brick, int[][] boardMatrix) {
-        if (brick == null || boardMatrix == null || displayMatrix == null) return;
-
-        int visibleStartRow = HIDDEN_ROWS;
-
-        int[][] shape = brick.getShape();
-        int x = brick.getX();
-        int y = brick.getY();
-
-        for (int r = 0; r < shape.length; r++) {
-            for (int c = 0; c < shape[r].length; c++) {
-                if (shape[r][c] != 0) {
-                    int br = y + r;
-                    int bc = x + c;
-
-                    // Only update cells in the visible area
-                    if (br >= visibleStartRow && br < boardMatrix.length &&
-                            bc >= 0 && bc < boardMatrix[0].length) {
-
-                        // Convert logical row to display row
-                        int displayRow = br - HIDDEN_ROWS;
-
-                        // Safety check
-                        if (displayRow < 0 || displayRow >= displayMatrix.length ||
-                                bc >= displayMatrix[displayRow].length) continue;
-
-                        int typeId = boardMatrix[br][bc];
-                        Rectangle rect = displayMatrix[displayRow][bc];
-
-                        if (rect != null) {
-                            // Use ViewData's color mapping logic
-                            Color fillColor = ViewData.getFillColor(typeId);
-                            rect.setFill(fillColor);
-                            rect.setOpacity(1.0);
-                            rect.setStroke(Color.WHITE);
-                            rect.setStrokeWidth(2.0);
-                            rect.setVisible(true);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Enhanced refreshBoard with proper visibility management
-     */
-    private void refreshBoard(int[][] boardMatrix) {
+    public void refreshGameBackground(int[][] boardMatrix) {
         if (displayMatrix == null || boardMatrix == null) return;
-
         int visibleRows = displayMatrix.length;
-        int visibleStartRow = HIDDEN_ROWS;
+        int hiddenRows = SimpleBoard.HIDDEN_ROWS;
 
         for (int displayRow = 0; displayRow < visibleRows; displayRow++) {
-            for (int c = 0; c < boardMatrix[0].length; c++) {
-                int logicalRow = displayRow + visibleStartRow;
+            int logicalRow = displayRow + hiddenRows;
+            if (logicalRow >= boardMatrix.length) continue;
 
-                // Safety check
-                if (logicalRow >= boardMatrix.length || c >= boardMatrix[logicalRow].length) continue;
+            for (int col = 0; col < boardMatrix[logicalRow].length; col++) {
+                int cellValue = boardMatrix[logicalRow][col];
+                Rectangle rect = displayMatrix[displayRow][col];
+                if (rect == null) continue;
 
-                int cellValue = boardMatrix[logicalRow][c];
-                Rectangle rect = displayMatrix[displayRow][c];
-
-                if (rect != null) {
-                    // Use ViewData's color mapping logic
-                    Color fillColor = ViewData.getFillColor(cellValue);
-                    rect.setFill(fillColor);
-                    rect.setOpacity(1.0);
-                    rect.setScaleX(1);
-                    rect.setScaleY(1);
-                    rect.setVisible(true); // CRITICAL: Ensure visibility
-
-                    if (cellValue != 0) {
-                        rect.setStroke(Color.WHITE);
-                        rect.setStrokeWidth(2);
-                    } else {
-                        rect.setStroke(Color.rgb(60, 60, 60));
-                        rect.setStrokeWidth(0.5);
-                    }
-                }
+                // CRITICAL FIX: Update appearance based on actual board state
+                updateCellAppearance(rect, cellValue);
+                rect.setVisible(true);
+                rect.setOpacity(1.0);
             }
         }
     }
 
-    // ============================
-    // Game State Methods
-    // ============================
+    private Color getBrickColorForCell(int cellValue) {
+        switch (cellValue) {
+            case 0: return Color.rgb(30, 30, 30);  // FIXED: Never transparent for background
+            case 1: return Color.CYAN;
+            case 2: return Color.BLUE;
+            case 3: return Color.ORANGE;
+            case 4: return Color.YELLOW;
+            case 5: return Color.GREEN;
+            case 6: return Color.PURPLE;
+            case 7: return Color.RED;
+            default: return Color.WHITE;
+        }
+    }
+
+    /**
+     * Update cell appearance helper method - ensures consistency
+     */
+    private void updateCellAppearance(Rectangle rect, int cellValue) {
+        if (cellValue == 0) {
+            rect.setFill(Color.rgb(30, 30, 30));
+            rect.setStroke(Color.rgb(60, 60, 60));
+            rect.setStrokeWidth(0.5);
+            rect.setOpacity(1.0);
+        } else {
+            rect.setFill(getBrickColorForCell(cellValue));
+            rect.setStroke(Color.WHITE);
+            rect.setStrokeWidth(1.2);
+            rect.setOpacity(1.0);
+        }
+    }
 
     public void setEventListener(InputEventListener listener) {
         this.eventListener = listener;
     }
 
     public void gameOver() {
-        if (timeline != null) {
-            timeline.stop();
-            timeline = null;
-        }
+        if (timeline != null) { timeline.stop(); timeline = null; }
         if (slideTimeline != null) slideTimeline.stop();
         isGameOver.set(true);
         menuGroup.setVisible(true);
         gameBoard.setVisible(false);
+        SoundManager.playGameOverSound(); // Play game over sound
+        SoundManager.stopBackgroundMusic(); // Stop background music
         if (gameOverPanel != null) gameOverPanel.setVisible(true);
         if (pauseOverlay != null) pauseOverlay.setVisible(false);
     }
@@ -774,20 +775,53 @@ public class GuiController implements Initializable {
         NotificationPanel n = new NotificationPanel("POWER-UP!");
         groupNotification.getChildren().add(n);
         n.showScore(groupNotification.getChildren());
-
-        // Also show power-up animation
         effectsPanel.createPowerUpAnimation(gamePanel, "POWER-UP");
+        // Optional: Play a special sound for power-up activation
+        SoundManager.playSound(SoundManager.SOUND_LEVEL_UP);
     }
 
-    // ============================
-    // Getters for game state
-    // ============================
-
-    public boolean isPaused() {
-        return isPause.get();
+    // Method to play rotation sound (call this from your InputEventListener when rotation occurs)
+    public void playRotationSound() {
+        SoundManager.playRotationSound();
     }
 
-    public boolean isGameOver() {
-        return isGameOver.get();
+    // Method to play move sound (call this from your InputEventListener when piece moves left/right)
+    public void playMoveSound() {
+        SoundManager.playMoveSound();
     }
+
+    // Method to play level up sound
+    public void playLevelUpSound() {
+        SoundManager.playLevelUpSound();
+    }
+
+    /**
+     * Update sound controls display with current settings
+     */
+    public void updateSoundDisplay() {
+        boolean soundsEnabled = SoundManager.isSoundsEnabled();
+
+        // Update toggle button states
+        soundToggleButton.setSelected(soundsEnabled);
+        musicToggleButton.setSelected(SoundManager.getCurrentMusicVolume() > 0);
+        soundsToggleButton.setSelected(SoundManager.getCurrentSoundVolume() > 0);
+
+        // Update button text and styling
+        updateToggleButtonText(soundToggleButton);
+        updateToggleButtonText(musicToggleButton);
+        updateToggleButtonText(soundsToggleButton);
+    }
+
+    /**
+     * Called when sound settings change to update the display
+     */
+    public void onSoundSettingsChanged() {
+        updateSoundDisplay();
+    }
+
+    public boolean isPaused() { return isPause.get(); }
+    public boolean isGameOver() { return isGameOver.get(); }
+    public InputEventListener.SlidingState getSlidingState() { return slidingState; }
+    public double getCellSize() { return cellSize; }
+    public int[][] getCurrentBoardMatrix() { return currentBoardMatrix; }
 }

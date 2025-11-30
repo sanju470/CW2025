@@ -1,11 +1,12 @@
 package com.comp2042;
 
+
 import javafx.scene.paint.Color;
 
 /**
  * ViewData stores the shape and position of the current Tetris brick,
  * including its ghost landing Y position and locked status.
- * Now includes color mapping logic for better separation of concerns.
+ * FIXED: Color mapping now properly handles empty cells
  */
 public final class ViewData {
 
@@ -92,28 +93,29 @@ public final class ViewData {
     }
 
     // ============================
-    // Color Mapping Logic
+    // Color Mapping Logic - CRITICAL FIX
     // ============================
 
     /**
      * Maps brick type ID to JavaFX Color.
-     * This centralizes color logic for consistency across the application.
+     * FIXED: Empty cells (0) now return a dark background color instead of transparent
+     * MUST MATCH SimpleBoard.getCellColor() exactly!
      *
      * @param typeId the brick type identifier (0-7)
      * @return corresponding JavaFX Color
      */
     public static Color getFillColor(int typeId) {
-        return switch (typeId) {
-            case 0 -> Color.TRANSPARENT;
-            case 1 -> Color.AQUA;
-            case 2 -> Color.BLUEVIOLET;
-            case 3 -> Color.DARKGREEN;
-            case 4 -> Color.YELLOW;
-            case 5 -> Color.RED;
-            case 6 -> Color.BEIGE;
-            case 7 -> Color.BURLYWOOD;
-            default -> Color.WHITE;
-        };
+        switch (typeId) {
+            case 0:  return Color.rgb(15, 15, 15);  // EMPTY CELL: Dark background - NEVER TRANSPARENT
+            case 1:  return Color.CYAN;             // I
+            case 2:  return Color.BLUE;             // J
+            case 3:  return Color.ORANGE;           // L
+            case 4:  return Color.YELLOW;           // O
+            case 5:  return Color.GREEN;            // S
+            case 6:  return Color.PURPLE;           // T
+            case 7:  return Color.RED;              // Z
+            default: return Color.WHITE;
+        }
     }
 
     /**

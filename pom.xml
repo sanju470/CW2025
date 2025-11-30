@@ -30,6 +30,12 @@
             <artifactId>javafx-fxml</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+        <!-- Add JavaFX media dependency for sound support -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-media</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
 
         <!-- JUnit for testing -->
         <dependency>
@@ -56,6 +62,8 @@
                     <include>**/*.css</include>
                     <include>**/*.ttf</include>
                     <include>**/*.png</include>
+                    <include>**/*.mp3</include>
+                    <include>**/*.wav</include>
                 </includes>
             </resource>
         </resources>

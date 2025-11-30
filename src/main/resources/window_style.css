@@ -90,8 +90,6 @@
     -fx-effect: dropshadow(gaussian, #00ffff, 5, 0.7, 0, 0);
 }
 
-
-
 /* ============================================================
    SCORE DISPLAY
 ============================================================ */
@@ -189,3 +187,65 @@
     /* removed glow */
 }
 
+/* ============================================================
+   SOUND CONTROLS PANEL
+============================================================ */
+#soundPanel {
+    -fx-background-color: rgba(30, 30, 40, 0.4);
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: rgba(255, 170, 0, 0.6);
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(255, 170, 0, 0.3), 5, 0.5, 0, 0);
+}
+
+/* Sound Panel Title */
+#soundPanel > Label {
+    -fx-font-family: "Orbitron";
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffaa00;
+}
+
+/* Sound Status Labels */
+#soundStatusLabel {
+    -fx-font-family: "Arial";
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.sound-on {
+    -fx-text-fill: #00ff00;
+}
+
+.sound-off {
+    -fx-text-fill: #ff4444;
+}
+
+/* Volume Labels */
+#musicVolumeLabel {
+    -fx-font-family: "Arial";
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #00aaff;
+}
+
+#soundVolumeLabel {
+    -fx-font-family: "Arial";
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffaa00;
+}
+
+/* Instruction Labels */
+#soundPanel VBox > Label {
+    -fx-font-family: "Consolas";
+    -fx-font-size: 10px;
+    -fx-text-fill: #cccccc;
+}
+
+/* Sound Panel Hover Effect */
+#soundPanel:hover {
+    -fx-border-color: rgba(255, 200, 0, 0.8);
+    -fx-effect: dropshadow(gaussian, rgba(255, 200, 0, 0.5), 8, 0.7, 0, 0);
+}
