@@ -10,7 +10,7 @@ import com.comp2042.logic.bricks.BrickRotator;
 
 /**
  * SimpleBoard: Represents the Tetris board and manages pieces, collisions, and row clearing.
- * Coordinate system alignment - all coordinates use visual space
+ * ADDED: Garbage line functionality for boss mode
  */
 public class SimpleBoard implements Board {
 
@@ -79,7 +79,7 @@ public class SimpleBoard implements Board {
 
     /**
      * Get the current board matrix for rendering
-     * Returns a 2D array where 0 = empty, 1-7 = brick types
+     * Returns a 2D array where 0 = empty, 1-7 = brick types, 8 = garbage block
      */
     @Override
     public int[][] getBoardMatrix() {
@@ -277,6 +277,78 @@ public class SimpleBoard implements Board {
                 nextBrick.getBrickType(),
                 false
         );
+    }
+
+    // ============================
+    // NEW: Boss Mode Garbage Line Method
+    // ============================
+
+    /**
+     * Add a garbage line from the bottom (boss attack)
+     * Creates a line with one random hole
+     */
+    public void addGarbageLine() {
+        System.out.println("=== ADDING GARBAGE LINE ===");
+
+        // Check if board is already full (game over condition)
+        for (int col = 0; col < cols; col++) {
+            if (grid[HIDDEN_ROWS][col].occupied) {
+                System.out.println("Board is full! Garbage line would cause game over");
+                return;
+            }
+        }
+
+        // Shift all rows UP by one (bottom row gets discarded)
+        for (int r = 0; r < grid.length - 1; r++) {
+            for (int c = 0; c < cols; c++) {
+                grid[r][c].occupied = grid[r + 1][c].occupied;
+                grid[r][c].typeId = grid[r + 1][c].typeId;
+            }
+        }
+
+        // Create new garbage line at the bottom with one hole
+        int hole = random.nextInt(cols);
+        for (int c = 0; c < cols; c++) {
+            if (c == hole) {
+                // Empty hole
+                grid[grid.length - 1][c].occupied = false;
+                grid[grid.length - 1][c].typeId = 0;
+            } else {
+                // Garbage block (type 8 = grey)
+                grid[grid.length - 1][c].occupied = true;
+                grid[grid.length - 1][c].typeId = 8;
+            }
+        }
+
+        System.out.println("Garbage line added with hole at column: " + hole);
+
+        // Check if current brick position needs adjustment
+        adjustBrickForRisingBoard();
+    }
+
+    /**
+     * Adjust current brick position when board rises
+     */
+    private void adjustBrickForRisingBoard() {
+        if (currentBrick == null) return;
+
+        // Move brick up by one row to compensate for rising board
+        if (currentOffset.y > HIDDEN_ROWS) {
+            currentOffset.y--;
+            System.out.println("Adjusted brick position up to: " + currentOffset.y);
+        }
+
+        // If brick is now colliding with board (shouldn't happen with proper adjustment), move it up further
+        if (isColliding(currentOffset.x, currentOffset.y, currentBrick.getCurrentShape())) {
+            int attempts = 0;
+            while (isColliding(currentOffset.x, currentOffset.y, currentBrick.getCurrentShape()) && attempts < 5) {
+                currentOffset.y--;
+                attempts++;
+            }
+            if (attempts >= 5) {
+                System.out.println("Warning: Brick adjustment failed after garbage line");
+            }
+        }
     }
 
     // ============================
@@ -867,5 +939,40 @@ public class SimpleBoard implements Board {
         // Verify the row was cleared
         System.out.println("Row " + testRow + " is now full: " + isRowFull(testRow));
         System.out.println("=== END ROW CLEARING TEST ===");
+    }
+
+    /**
+     * Test garbage line functionality
+     */
+    public void testGarbageLine() {
+        System.out.println("=== GARBAGE LINE TEST ===");
+
+        // Save initial state
+        int initialOccupied = getBoardStats().getOccupiedCells();
+
+        // Add a garbage line
+        addGarbageLine();
+
+        // Check new state
+        int afterOccupied = getBoardStats().getOccupiedCells();
+        int garbageBlocksAdded = (cols - 1); // All columns except the hole
+
+        System.out.println("Initial occupied cells: " + initialOccupied);
+        System.out.println("After garbage line occupied cells: " + afterOccupied);
+        System.out.println("Expected increase: " + garbageBlocksAdded);
+        System.out.println("Actual increase: " + (afterOccupied - initialOccupied));
+
+        // Check that garbage blocks have type 8
+        int garbageBlocksCount = 0;
+        for (int r = 0; r < grid.length; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (grid[r][c].typeId == 8) {
+                    garbageBlocksCount++;
+                }
+            }
+        }
+        System.out.println("Garbage blocks (type 8) found: " + garbageBlocksCount);
+
+        System.out.println("=== END GARBAGE LINE TEST ===");
     }
 }

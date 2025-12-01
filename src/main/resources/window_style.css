@@ -164,7 +164,7 @@
 /* Optional title: "STATS" */
 .statsTitle {
     -fx-font-family: "Orbitron";
-    -fx-font-size: 20px;
+    -fx-font-size: 10px;
     -fx-font-weight: bold;
     -fx-text-fill: #00ffff;
     /* removed glow */
@@ -173,7 +173,7 @@
 /* Left labels: LEVEL / LINES / SCORE */
 .statsLabel {
     -fx-font-family: "Orbitron";
-    -fx-font-size: 16px;
+    -fx-font-size: 8px;
     -fx-text-fill: #00e0cc; /* flat color */
     /* removed glow */
 }
@@ -181,7 +181,7 @@
 /* Right values: numbers */
 .statsValue {
     -fx-font-family: "Orbitron";
-    -fx-font-size: 16px;
+    -fx-font-size: 22px;
     -fx-font-weight: bold;
     -fx-text-fill: white; /* clean white */
     /* removed glow */

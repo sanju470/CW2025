@@ -11,10 +11,12 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.util.Duration;
 
 import java.util.List;
+import java.util.Random;
 
 /**
  * GameController: Handles game logic, falling, user input, and board updates.
- * FIXED: Proper timing sequence for row clearing
+ * ADDED: 3-level system with boss mode
+ * FIXED: Smoother falling speeds
  */
 public class GameController implements InputEventListener {
 
@@ -34,6 +36,14 @@ public class GameController implements InputEventListener {
     private final IntegerProperty lines = new SimpleIntegerProperty(0);
     private final IntegerProperty scoreValue = new SimpleIntegerProperty(0);
 
+    // ==================== NEW: Level System Variables ====================
+    private int linesClearedTotal = 0;
+    private final int[] linesNeeded = {0, 10, 15}; // Level 1 needs 10 lines, Level 2 needs 15 more
+    private Timeline bossAttack; // Boss mode garbage line timeline
+    private boolean isBossMode = false;
+    private final Random random = new Random();
+    // ====================================================================
+
     // Sliding control
     private int slideDelay = 0;
     private static final int INITIAL_DELAY = 200;
@@ -41,7 +51,11 @@ public class GameController implements InputEventListener {
 
     // SINGLE falling timeline - no conflicts
     private Timeline fallTimeline;
-    private static final int BASE_FALL_SPEED = 1000;
+
+    // FIXED: Smoother falling speeds - Tetris standard speeds
+    private static final int BASE_FALL_SPEED_LEVEL_1 = 500;  // Faster: 500ms per drop (was 1000ms)
+    private static final int BASE_FALL_SPEED_LEVEL_2 = 350;  // Faster: 350ms per drop (was 650ms)
+    private static final int BASE_FALL_SPEED_LEVEL_3 = 200;  // Faster: 200ms per drop (was 400ms)
 
     // Animation state
     private boolean isAnimatingLineClear = false;
@@ -66,19 +80,33 @@ public class GameController implements InputEventListener {
         initFallingTimeline();
 
         System.out.println("=== GAME CONTROLLER INITIALIZED ===");
+        System.out.println("Level System: 10 lines → Level 2, 25 total lines → Level 3 (BOSS)");
+        System.out.println("Level 1 Speed: " + BASE_FALL_SPEED_LEVEL_1 + "ms");
+        System.out.println("Level 2 Speed: " + BASE_FALL_SPEED_LEVEL_2 + "ms");
+        System.out.println("Level 3 Speed: " + BASE_FALL_SPEED_LEVEL_3 + "ms");
         debugBoardState();
     }
 
     public void startGame() {
         System.out.println("=== STARTING NEW GAME ===");
 
+        // Reset level system
         level.set(1);
         lines.set(0);
+        linesClearedTotal = 0;
         scoreValue.set(0);
         score.reset();
         isPause.set(false);
         isGameOver.set(false);
         isAnimatingLineClear = false;
+        isBossMode = false;
+
+        // Stop any boss attacks
+        if (bossAttack != null) {
+            bossAttack.stop();
+            bossAttack = null;
+        }
+
         board.newGame();
         updateFallSpeed();
 
@@ -97,9 +125,11 @@ public class GameController implements InputEventListener {
         isPause.set(!isPause.get());
         if (isPause.get()) {
             if (fallTimeline != null) fallTimeline.pause();
+            if (isBossMode && bossAttack != null) bossAttack.pause();
             System.out.println("=== GAME PAUSED ===");
         } else {
             if (fallTimeline != null && !isAnimatingLineClear) fallTimeline.play();
+            if (isBossMode && bossAttack != null) bossAttack.play();
             System.out.println("=== GAME RESUMED ===");
         }
     }
@@ -112,6 +142,7 @@ public class GameController implements InputEventListener {
         System.out.println("=== GAME OVER ===");
         isGameOver.set(true);
         if (fallTimeline != null) fallTimeline.stop();
+        if (bossAttack != null) bossAttack.stop();
     }
 
     public void newGame() {
@@ -133,8 +164,9 @@ public class GameController implements InputEventListener {
     }
 
     private void initFallingTimeline() {
+        // Start with Level 1 speed
         fallTimeline = new Timeline(new KeyFrame(
-                Duration.millis(BASE_FALL_SPEED),
+                Duration.millis(BASE_FALL_SPEED_LEVEL_1),
                 e -> {
                     if (!isPause.get() && !isGameOver.get() && !isAnimatingLineClear) {
                         handleAutoFall();
@@ -147,7 +179,25 @@ public class GameController implements InputEventListener {
 
     private void updateFallSpeed() {
         int currentLevel = level.get();
-        int speed = Math.max(100, BASE_FALL_SPEED - (currentLevel - 1) * 50);
+        int speed;
+
+        // Set different speeds for each level - MUCH FASTER NOW
+        switch (currentLevel) {
+            case 1:
+                speed = BASE_FALL_SPEED_LEVEL_1; // Normal - 500ms (was 1000ms)
+                break;
+            case 2:
+                speed = BASE_FALL_SPEED_LEVEL_2; // Faster - 350ms (was 650ms)
+                break;
+            case 3:
+                speed = BASE_FALL_SPEED_LEVEL_3; // Fastest (Boss level) - 200ms (was 400ms)
+                break;
+            default:
+                // Progressive speed increase for levels beyond 3
+                speed = Math.max(50, BASE_FALL_SPEED_LEVEL_3 - (currentLevel - 3) * 30);
+        }
+
+        System.out.println("Updating fall speed to: " + speed + "ms for Level " + currentLevel);
 
         if (fallTimeline != null) {
             fallTimeline.stop();
@@ -185,20 +235,66 @@ public class GameController implements InputEventListener {
 
         // Update lines count
         lines.set(lines.get() + cleared);
+        linesClearedTotal += cleared;
 
         // Update score using the Score class
         score.addLines(cleared);
         int newScore = score.getScore();
         scoreValue.set(newScore);
 
-        // Update level
-        int previousLevel = level.get();
-        int newLevel = (lines.get() / 10) + 1;
-        if (newLevel != previousLevel) {
+        // NEW: Check for level progression
+        updateLevel();
+    }
+
+    /**
+     * NEW: Update level based on total lines cleared
+     */
+    private void updateLevel() {
+        if (isBossMode) return; // Already in boss level
+
+        int newLevel = level.get();
+
+        // Level progression rules:
+        // Level 1 → Level 2: 10 lines
+        // Level 2 → Level 3: 15 more lines (25 total)
+        if (newLevel == 1 && linesClearedTotal >= linesNeeded[1]) {
+            newLevel = 2;
             level.set(newLevel);
             updateFallSpeed();
-            System.out.println("Level up! New level: " + newLevel);
+            System.out.println("=== LEVEL UP! Now Level 2 (Faster: " + BASE_FALL_SPEED_LEVEL_2 + "ms) ===");
         }
+        else if (newLevel == 2 && linesClearedTotal >= linesNeeded[2]) {
+            newLevel = 3;
+            level.set(newLevel);
+            isBossMode = true;
+            updateFallSpeed();
+            startBossMode();
+            System.out.println("=== BOSS LEVEL ACTIVATED! Level 3 (Fastest: " + BASE_FALL_SPEED_LEVEL_3 + "ms) ===");
+        }
+    }
+
+    /**
+     * NEW: Start boss mode special effects
+     */
+    private void startBossMode() {
+        System.out.println("=== STARTING BOSS MODE ===");
+
+        // Every 10 seconds, add a garbage line
+        bossAttack = new Timeline(new KeyFrame(
+                Duration.seconds(10),
+                e -> {
+                    if (!isPause.get() && !isGameOver.get()) {
+                        System.out.println("=== BOSS ATTACK: Adding garbage line ===");
+                        board.addGarbageLine();
+
+                        // Refresh view
+                        viewGuiController.refreshGameBackground(board.getVisibleBoardMatrix());
+                        viewGuiController.refreshBrick(board.getViewData());
+                    }
+                }
+        ));
+        bossAttack.setCycleCount(Timeline.INDEFINITE);
+        bossAttack.play();
     }
 
     /**
@@ -317,6 +413,11 @@ public class GameController implements InputEventListener {
                     fallTimeline.pause();
                 }
 
+                // Pause boss attacks during animation
+                if (isBossMode && bossAttack != null) {
+                    bossAttack.pause();
+                }
+
                 // Play animation with callback to continue sequence
                 playLineClearAnimation(clearRow, () -> {
                     // After animation, spawn new brick and continue
@@ -380,8 +481,14 @@ public class GameController implements InputEventListener {
 
         // Resume game
         isAnimatingLineClear = false;
-        if (!isPause.get() && !isGameOver.get() && fallTimeline != null) {
-            fallTimeline.play();
+        if (!isPause.get() && !isGameOver.get()) {
+            if (fallTimeline != null) {
+                fallTimeline.play();
+            }
+            // Resume boss attacks if in boss mode
+            if (isBossMode && bossAttack != null) {
+                bossAttack.play();
+            }
         }
 
         System.out.println("New brick spawned successfully");
@@ -574,6 +681,11 @@ public class GameController implements InputEventListener {
                     fallTimeline.pause();
                 }
 
+                // Pause boss attacks during animation
+                if (isBossMode && bossAttack != null) {
+                    bossAttack.pause();
+                }
+
                 // Play animation
                 playLineClearAnimation(clearRow, () -> {
                     // After animation, spawn new brick
@@ -604,8 +716,12 @@ public class GameController implements InputEventListener {
      */
     public void debugBoardState() {
         System.out.println("=== GAME CONTROLLER BOARD STATE ===");
-        System.out.println("Game State - Paused: " + isPause.get() + ", Game Over: " + isGameOver.get() + ", Animating: " + isAnimatingLineClear);
-        System.out.println("Stats - Level: " + level.get() + ", Lines: " + lines.get() + ", Score: " + scoreValue.get());
+        System.out.println("Game State - Paused: " + isPause.get() + ", Game Over: " + isGameOver.get() +
+                ", Animating: " + isAnimatingLineClear + ", Boss Mode: " + isBossMode);
+        System.out.println("Stats - Level: " + level.get() + ", Lines: " + lines.get() +
+                ", Total Lines: " + linesClearedTotal + ", Score: " + scoreValue.get());
+        System.out.println("Level Progress - Lines to Level 2: " + Math.max(0, 10 - linesClearedTotal) +
+                ", Lines to Level 3: " + Math.max(0, 25 - linesClearedTotal));
 
         int[][] visibleMatrix = board.getVisibleBoardMatrix();
         if (visibleMatrix != null) {
@@ -668,5 +784,32 @@ public class GameController implements InputEventListener {
      */
     public boolean isAnimatingLineClear() {
         return isAnimatingLineClear;
+    }
+
+    /**
+     * Get current boss mode status
+     */
+    public boolean isBossMode() {
+        return isBossMode;
+    }
+
+    /**
+     * Get total lines cleared
+     */
+    public int getTotalLinesCleared() {
+        return linesClearedTotal;
+    }
+
+    /**
+     * Get current fall speed in milliseconds
+     */
+    public int getCurrentFallSpeed() {
+        int currentLevel = level.get();
+        switch (currentLevel) {
+            case 1: return BASE_FALL_SPEED_LEVEL_1;
+            case 2: return BASE_FALL_SPEED_LEVEL_2;
+            case 3: return BASE_FALL_SPEED_LEVEL_3;
+            default: return BASE_FALL_SPEED_LEVEL_3;
+        }
     }
 }

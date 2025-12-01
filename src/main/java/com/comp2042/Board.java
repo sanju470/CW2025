@@ -7,6 +7,7 @@ public interface Board {
     // ─────────────────────────────────────────────────────────────
     // Brick movement and rotation
     // ─────────────────────────────────────────────────────────────
+    
     boolean moveBrickDown();
     boolean moveBrickLeft();
     boolean moveBrickRight();
