@@ -10,12 +10,11 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.util.Duration;
 
+import java.util.List;
+
 /**
  * GameController: Handles game logic, falling, user input, and board updates.
- * FIXED: Coordinate system consistency - always use visible matrix for GUI
- * FIXED: Disappearing pieces issue with proper clearing sequence
- * FIXED: Color synchronization between board and GUI
- * FIXED: Removed all double locking and redundant spawning
+ * FIXED: Proper timing sequence for row clearing
  */
 public class GameController implements InputEventListener {
 
@@ -44,18 +43,18 @@ public class GameController implements InputEventListener {
     private Timeline fallTimeline;
     private static final int BASE_FALL_SPEED = 1000;
 
+    // Animation state
+    private boolean isAnimatingLineClear = false;
+
     public GameController(GuiController controller) {
         this.viewGuiController = controller;
         viewGuiController.setEventListener(this);
 
-        // Test coordinate system on startup
-        board.testCoordinateSystem();
-
         board.newGame();
 
-        // CRITICAL FIX: Use visible board matrix for rendering
+        // Use visible board matrix for rendering
         viewGuiController.initGameView(
-                board.getVisibleBoardMatrix(), // Use visible matrix, not full matrix
+                board.getVisibleBoardMatrix(),
                 board.getViewData(),
                 board.getNextBrickViewData()
         );
@@ -79,12 +78,12 @@ public class GameController implements InputEventListener {
         score.reset();
         isPause.set(false);
         isGameOver.set(false);
+        isAnimatingLineClear = false;
         board.newGame();
         updateFallSpeed();
 
-        // CRITICAL FIX: Use visible board matrix for rendering
         viewGuiController.initGameView(
-                board.getVisibleBoardMatrix(), // Use visible matrix, not full matrix
+                board.getVisibleBoardMatrix(),
                 board.getViewData(),
                 board.getNextBrickViewData()
         );
@@ -100,7 +99,7 @@ public class GameController implements InputEventListener {
             if (fallTimeline != null) fallTimeline.pause();
             System.out.println("=== GAME PAUSED ===");
         } else {
-            if (fallTimeline != null) fallTimeline.play();
+            if (fallTimeline != null && !isAnimatingLineClear) fallTimeline.play();
             System.out.println("=== GAME RESUMED ===");
         }
     }
@@ -137,7 +136,7 @@ public class GameController implements InputEventListener {
         fallTimeline = new Timeline(new KeyFrame(
                 Duration.millis(BASE_FALL_SPEED),
                 e -> {
-                    if (!isPause.get() && !isGameOver.get()) {
+                    if (!isPause.get() && !isGameOver.get() && !isAnimatingLineClear) {
                         handleAutoFall();
                     }
                 }
@@ -156,12 +155,12 @@ public class GameController implements InputEventListener {
             fallTimeline.getKeyFrames().add(new KeyFrame(
                     Duration.millis(speed),
                     e -> {
-                        if (!isPause.get() && !isGameOver.get()) {
+                        if (!isPause.get() && !isGameOver.get() && !isAnimatingLineClear) {
                             handleAutoFall();
                         }
                     }
             ));
-            if (!isPause.get() && !isGameOver.get()) {
+            if (!isPause.get() && !isGameOver.get() && !isAnimatingLineClear) {
                 fallTimeline.play();
             }
         }
@@ -176,27 +175,72 @@ public class GameController implements InputEventListener {
         updateFallSpeed();
     }
 
+    /**
+     * SIMPLIFIED: Update stats when lines are cleared
+     */
     public void onLinesCleared(int cleared) {
         if (cleared <= 0) return;
 
         System.out.println("Lines cleared: " + cleared);
 
+        // Update lines count
         lines.set(lines.get() + cleared);
-        int[] pts = {0, 40, 100, 300, 1200};
-        int points = pts[Math.min(cleared, 4)] * level.get();
-        scoreValue.set(scoreValue.get() + points);
 
-        int newLevel = lines.get() / 10 + 1;
-        if (newLevel != level.get()) {
+        // Update score using the Score class
+        score.addLines(cleared);
+        int newScore = score.getScore();
+        scoreValue.set(newScore);
+
+        // Update level
+        int previousLevel = level.get();
+        int newLevel = (lines.get() / 10) + 1;
+        if (newLevel != previousLevel) {
             level.set(newLevel);
             updateFallSpeed();
             System.out.println("Level up! New level: " + newLevel);
         }
-        score.addLines(cleared);
+    }
+
+    /**
+     * Process line clearing with proper timing sequence
+     */
+    private ClearRow processLineClearing() {
+        // Use the board's built-in clearRows() method
+        ClearRow clearRow = board.clearRows();
+
+        if (clearRow == null || clearRow.getLinesRemoved() <= 0) {
+            return null;
+        }
+
+        System.out.println("Rows cleared: " + clearRow.getLinesRemoved() + ", visual rows: " + clearRow.getClearedRows());
+
+        // Update game stats with the cleared lines
+        onLinesCleared(clearRow.getLinesRemoved());
+
+        return clearRow;
+    }
+
+    /**
+     * Play line clear animation using available GUI methods
+     */
+    private void playLineClearAnimation(ClearRow clearRow, Runnable onComplete) {
+        // Try to use animation if available in GUI controller
+        try {
+            // Check if GUI controller has animation support
+            viewGuiController.getClass().getMethod("playLineClearAnimation", ClearRow.class, Runnable.class)
+                    .invoke(viewGuiController, clearRow, onComplete);
+            System.out.println("Using GUI controller animation");
+        } catch (Exception e) {
+            // Fallback: Just execute the callback immediately
+            System.out.println("No animation support, executing callback immediately");
+            if (onComplete != null) {
+                onComplete.run();
+            }
+        }
     }
 
     // ============================
-    // FIXED: Single Responsibility - Separate Methods
+    // FIXED: Proper Timing Sequence Methods
     // ============================
 
     /**
@@ -215,7 +259,7 @@ public class GameController implements InputEventListener {
      */
     @Override
     public DownData onDownEvent(MoveEvent event) {
-        if (isPause.get() || isGameOver.get()) {
+        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
             return null;
         }
 
@@ -228,12 +272,10 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * CRITICAL FIX: Single method for down movement logic
-     * Handles both auto-fall and user input with proper matrix coordination
-     * FIXED: Completely removed double locking and redundant spawning
+     * FIXED: Proper sequence for down movement and row clearing
      */
     private DownData processDownMovement(EventSource source) {
-        if (isPause.get() || isGameOver.get()) {
+        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
             return null;
         }
 
@@ -247,69 +289,67 @@ public class GameController implements InputEventListener {
         System.out.println("Brick moved down: " + moved);
 
         if (!moved) {
-            // CRITICAL FIX: Piece is already locked by moveBrickDown()
-            // SimpleBoard.lockPiece() has already been called and spawnNextBrick() executed
+            // Piece is locked
             isLocked = true;
-            System.out.println("BRICK LOCKED - Processing post-lock logic");
+            System.out.println("BRICK LOCKED - Starting proper sequence");
 
-            // Step 2: Handle power-ups (if any)
+            // Handle power-ups (if any)
             BrickRotator current = board.getCurrentBrick();
             if (current != null && current.isPowerUp()) {
                 activatePowerUp();
             }
 
-            // Step 3: Clear any completed rows
-            clearRow = board.clearRows();
-            if (clearRow != null && clearRow.getClearedRows() != null) {
-                int clearedCount = clearRow.getClearedRows().size();
-                if (clearedCount > 0) {
-                    System.out.println("Rows cleared: " + clearedCount);
-                    onLinesCleared(clearedCount);
-                }
-            }
+            // CRITICAL FIX: Get the CURRENT board state BEFORE any changes
+            int[][] boardStateBeforeClear = board.getVisibleBoardMatrix();
 
-            // Step 4: Check for game over
-            if (board.isGameOver()) {
-                System.out.println("GAME OVER DETECTED");
-                gameOver();
-                viewGuiController.gameOver();
-                return null;
+            // Process line clearing (this only checks and clears, doesn't spawn new brick)
+            clearRow = board.clearRows();
+
+            if (clearRow != null && clearRow.getLinesRemoved() > 0) {
+                System.out.println("Rows cleared: " + clearRow.getLinesRemoved());
+
+                // Update game stats
+                onLinesCleared(clearRow.getLinesRemoved());
+
+                // Start animation
+                isAnimatingLineClear = true;
+                if (fallTimeline != null) {
+                    fallTimeline.pause();
+                }
+
+                // Play animation with callback to continue sequence
+                playLineClearAnimation(clearRow, () -> {
+                    // After animation, spawn new brick and continue
+                    spawnNewBrickAfterClearing();
+                });
+
+                // Return early - animation will handle the rest
+                return new DownData(
+                        clearRow,
+                        board.getViewData(),
+                        board.getNextBrickViewData(),
+                        boardStateBeforeClear, // Use state before clear for animation
+                        isLocked
+                );
+            } else {
+                // No rows cleared, spawn new brick immediately
+                System.out.println("No rows cleared, spawning new brick");
+                spawnNewBrickAfterClearing();
             }
 
             System.out.println("Post-lock processing complete");
         } else if (source == EventSource.USER) {
-            // Only award points for user-initiated moves
-            scoreValue.set(scoreValue.get() + 1);
-            score.add(1);
+            // Award points for user-initiated moves
+            score.addSoftDrop(1);
+            scoreValue.set(score.getScore());
         }
 
-        // Step 5: Return data with CURRENT state
-        // CRITICAL FIX: Always use visible board matrix for rendering
-        int[][] visibleMatrix = board.getVisibleBoardMatrix();
-
-        // Enhanced debugging for locked pieces
-        if (isLocked) {
-            System.out.println("=== POST-LOCK VISIBLE MATRIX ANALYSIS ===");
-            int coloredCells = 0;
-            for (int r = 0; r < visibleMatrix.length; r++) {
-                for (int c = 0; c < visibleMatrix[r].length; c++) {
-                    if (visibleMatrix[r][c] != 0) {
-                        coloredCells++;
-                        if (coloredCells <= 10) { // Limit output
-                            System.out.println("Visible cell [" + r + "," + c + "] type: " + visibleMatrix[r][c]);
-                        }
-                    }
-                }
-            }
-            System.out.println("Total colored cells in visible matrix: " + coloredCells);
-            System.out.println("=== END ANALYSIS ===");
-        }
-
+        // Return data with CURRENT state
         DownData result = new DownData(
                 clearRow,
                 board.getViewData(),
                 board.getNextBrickViewData(),
-                visibleMatrix, // Use visible matrix for GUI rendering
+                board.getVisibleBoardMatrix(), // Current board state
                 isLocked
         );
 
@@ -317,9 +357,39 @@ public class GameController implements InputEventListener {
         return result;
     }
 
+    /**
+     * Helper method to spawn new brick after line clearing
+     */
+    private void spawnNewBrickAfterClearing() {
+        System.out.println("=== SPAWNING NEW BRICK AFTER CLEARING ===");
+
+        // Spawn new brick
+        boolean newBrickCreated = board.createNewBrick();
+
+        if (!newBrickCreated) {
+            System.out.println("GAME OVER DETECTED - Cannot spawn new brick");
+            gameOver();
+            viewGuiController.gameOver();
+            return;
+        }
+
+        // Refresh GUI with new state
+        viewGuiController.refreshGameBackground(board.getVisibleBoardMatrix());
+        viewGuiController.refreshBrick(board.getViewData());
+        viewGuiController.refreshNextPiece(board.getNextBrickViewData());
+
+        // Resume game
+        isAnimatingLineClear = false;
+        if (!isPause.get() && !isGameOver.get() && fallTimeline != null) {
+            fallTimeline.play();
+        }
+
+        System.out.println("New brick spawned successfully");
+    }
+
     @Override
     public ViewData onLeftEvent(MoveEvent event) {
-        if (isPause.get() || isGameOver.get()) {
+        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
             return board.getViewData();
         }
         if (board.moveBrickLeft()) {
@@ -332,7 +402,7 @@ public class GameController implements InputEventListener {
 
     @Override
     public ViewData onRightEvent(MoveEvent event) {
-        if (isPause.get() || isGameOver.get()) {
+        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
             return board.getViewData();
         }
         if (board.moveBrickRight()) {
@@ -345,7 +415,7 @@ public class GameController implements InputEventListener {
 
     @Override
     public ViewData onRotateEvent(MoveEvent event) {
-        if (isPause.get() || isGameOver.get()) {
+        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
             return board.getViewData();
         }
         BrickRotator brick = board.getCurrentBrick();
@@ -391,7 +461,7 @@ public class GameController implements InputEventListener {
     }
 
     public void handleSliding(boolean moveLeftPressed, boolean moveRightPressed) {
-        if (isPause.get() || isGameOver.get()) return;
+        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) return;
 
         slideDelay += 100;
         if (moveLeftPressed && slideDelay >= INITIAL_DELAY) {
@@ -415,7 +485,7 @@ public class GameController implements InputEventListener {
 
     @Override
     public void handleKeyPressed(javafx.scene.input.KeyEvent e, boolean isPause, boolean isGameOver, GuiController guiController) {
-        if (isPause || isGameOver) return;
+        if (isPause || isGameOver || isAnimatingLineClear) return;
 
         switch (e.getCode()) {
             case LEFT:
@@ -457,21 +527,20 @@ public class GameController implements InputEventListener {
 
     @Override
     public void handleSlidingMovement(SlidingState slidingState, boolean isPause, boolean isGameOver, GuiController guiController) {
-        if (isPause || isGameOver) return;
+        if (isPause || isGameOver || isAnimatingLineClear) return;
         handleSliding(slidingState.isMoveLeftPressed(), slidingState.isMoveRightPressed());
     }
 
     /**
-     * FIXED: Hard drop with proper boundary checks and safety limits
-     * FIXED: Uses unified down processor to avoid bypassing locking logic
+     * Hard drop implementation with proper sequence
      */
     private void hardDrop() {
-        if (isPause.get() || isGameOver.get()) return;
+        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) return;
 
         System.out.println("=== HARD DROP INITIATED ===");
 
         int dropDistance = 0;
-        int maxSafeDrop = board.getHeight() + SimpleBoard.HIDDEN_ROWS; // Safety limit
+        int maxSafeDrop = board.getHeight() + SimpleBoard.HIDDEN_ROWS;
 
         // Perform the actual drop
         while (dropDistance < maxSafeDrop && board.moveBrickDown()) {
@@ -481,15 +550,49 @@ public class GameController implements InputEventListener {
         System.out.println("Hard drop distance: " + dropDistance);
 
         if (dropDistance > 0) {
-            int points = dropDistance * 2;
-            scoreValue.set(scoreValue.get() + points);
-            score.add(points);
+            // Award hard drop points
+            score.addHardDrop(dropDistance);
+            scoreValue.set(score.getScore());
 
-            // CRITICAL FIX: Use the unified down movement processor
-            // This ensures proper locking and matrix synchronization
-            DownData result = processDownMovement(EventSource.USER);
-            if (result != null) {
+            // Process the drop result - brick is now locked
+            // Get the state before any changes
+            int[][] boardStateBefore = board.getVisibleBoardMatrix();
+
+            // Check for line clearing
+            ClearRow clearRow = board.clearRows();
+            boolean isLocked = true;
+
+            if (clearRow != null && clearRow.getLinesRemoved() > 0) {
+                System.out.println("Hard drop cleared rows: " + clearRow.getLinesRemoved());
+
+                // Update stats
+                onLinesCleared(clearRow.getLinesRemoved());
+
+                // Start animation
+                isAnimatingLineClear = true;
+                if (fallTimeline != null) {
+                    fallTimeline.pause();
+                }
+
+                // Play animation
+                playLineClearAnimation(clearRow, () -> {
+                    // After animation, spawn new brick
+                    spawnNewBrickAfterClearing();
+                });
+
+                // Return early for animation
+                DownData result = new DownData(
+                        clearRow,
+                        board.getViewData(),
+                        board.getNextBrickViewData(),
+                        boardStateBefore, // Use state before clear
+                        isLocked
+                );
                 viewGuiController.handleDownResult(result);
+                return;
+            } else {
+                // No rows cleared, spawn new brick immediately
+                spawnNewBrickAfterClearing();
             }
 
             System.out.println("=== HARD DROP COMPLETED ===");
@@ -498,11 +601,10 @@ public class GameController implements InputEventListener {
 
     /**
      * Enhanced debug method to check current board state
-     * Provides comprehensive information for debugging disappearing pieces
      */
     public void debugBoardState() {
         System.out.println("=== GAME CONTROLLER BOARD STATE ===");
-        System.out.println("Game State - Paused: " + isPause.get() + ", Game Over: " + isGameOver.get());
+        System.out.println("Game State - Paused: " + isPause.get() + ", Game Over: " + isGameOver.get() + ", Animating: " + isAnimatingLineClear);
         System.out.println("Stats - Level: " + level.get() + ", Lines: " + lines.get() + ", Score: " + scoreValue.get());
 
         int[][] visibleMatrix = board.getVisibleBoardMatrix();
@@ -525,32 +627,8 @@ public class GameController implements InputEventListener {
                 }
             }
             System.out.println("Total filled cells in visible matrix: " + filledCells);
-
-            // Print detailed view of first few rows
-            System.out.println("Detailed view of first 6 rows:");
-            for (int r = 0; r < Math.min(6, visibleMatrix.length); r++) {
-                StringBuilder row = new StringBuilder();
-                for (int c = 0; c < visibleMatrix[r].length; c++) {
-                    row.append(visibleMatrix[r][c] == 0 ? "." : visibleMatrix[r][c]).append(" ");
-                }
-                System.out.println("Row " + r + ": " + row.toString());
-            }
         } else {
             System.out.println("ERROR: Visible matrix is NULL");
-        }
-
-        // Check current brick state
-        ViewData currentBrick = board.getViewData();
-        if (currentBrick != null) {
-            System.out.println("Current brick - Position: (" + currentBrick.getX() + ", " + currentBrick.getY() +
-                    "), Type: " + currentBrick.getBrickType());
-            int[][] brickShape = currentBrick.getShape();
-            if (brickShape != null) {
-                System.out.println("Current brick shape: " + brickShape.length + "x" +
-                        (brickShape.length > 0 ? brickShape[0].length : 0));
-            }
-        } else {
-            System.out.println("Current brick is NULL");
         }
 
         System.out.println("=== END BOARD STATE ===");
@@ -584,4 +662,11 @@ public class GameController implements InputEventListener {
     public IntegerProperty levelProperty() { return level; }
     public IntegerProperty linesProperty() { return lines; }
     public IntegerProperty scoreProperty() { return scoreValue; }
+
+    /**
+     * Check if currently animating line clear
+     */
+    public boolean isAnimatingLineClear() {
+        return isAnimatingLineClear;
+    }
 }

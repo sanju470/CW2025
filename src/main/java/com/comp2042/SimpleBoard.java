@@ -2,10 +2,10 @@ package com.comp2042;
 
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-import javafx.scene.paint.Color;
 import com.comp2042.logic.bricks.BrickRotator;
 
 /**
@@ -176,28 +176,46 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Clear rows
+     * FIXED: Check for full lines and clear them
+     * Returns information about cleared rows
      */
     @Override
     public ClearRow clearRows() {
-        int cleared = 0;
-        List<Integer> clearedRows = new ArrayList<>();
+        List<Integer> fullRows = checkFullLines();
 
-        for (int r = grid.length - 1; r >= 0; r--) {
-            if (isRowFull(r)) {
-                removeRow(r);
-                cleared++;
-                clearedRows.add(r);
-                r++; // recheck this row after shifting
+        if (fullRows.isEmpty()) {
+            return new ClearRow(0, getVisibleBoardMatrix(), score.getScore(), new ArrayList<>());
+        }
+
+        System.out.println("clearRows() called - Found full rows: " + fullRows);
+
+        // Store BEFORE state for animation
+        int[][] beforeMatrix = getVisibleBoardMatrix();
+        List<Integer> visualRows = new ArrayList<>();
+
+        for (Integer logicalRow : fullRows) {
+            int visualRow = logicalRow - HIDDEN_ROWS;
+            if (visualRow >= 0 && visualRow < DEFAULT_ROWS) {
+                visualRows.add(visualRow);
             }
         }
 
-        if (cleared > 0) {
-            score.addLines(cleared);
+        // Sort rows from bottom to top for proper removal
+        fullRows.sort(Collections.reverseOrder());
+
+        // Actually delete the rows
+        for (int logicalRowIndex : fullRows) {
+            deleteLine(logicalRowIndex);
         }
 
-        // Return the visible matrix for GUI rendering
-        return new ClearRow(cleared, getVisibleBoardMatrix(), score.getScore(), clearedRows);
+        // Update score
+        int linesCleared = fullRows.size();
+        score.addLines(linesCleared);
+
+        System.out.println("Rows cleared: " + linesCleared + ", Score: " + score.getScore());
+
+        // Return AFTER state for GUI update
+        return new ClearRow(linesCleared, getVisibleBoardMatrix(), score.getScore(), visualRows);
     }
 
     /**
@@ -602,122 +620,105 @@ public class SimpleBoard implements Board {
 
     /**
      * Lock the current piece onto the board
-     * FIXED: Enhanced debugging and coordinate verification
+     * FIXED: Removed spawnNextBrick() call to fix row clearing timing
      */
     private void lockPiece() {
         int[][] shape = currentBrick.getCurrentShape();
         int brickType = currentBrick.getBrickType();
 
-        System.out.println("=== LOCK PIECE DEBUG START ===");
-        System.out.println("Locking brick type: " + brickType);
-        System.out.println("Brick position (logical): (" + currentOffset.x + ", " + currentOffset.y + ")");
-        System.out.println("Brick shape dimensions: " + shape.length + "x" + (shape.length > 0 ? shape[0].length : 0));
-
-        int lockedCells = 0;
-        int visibleLockedCells = 0;
+        System.out.println("Locking piece type " + brickType + " at position (" +
+                currentOffset.x + ", " + currentOffset.y + ")");
 
         for (int r = 0; r < shape.length; r++) {
             for (int c = 0; c < shape[r].length; c++) {
                 if (shape[r][c] != 0) {
                     int logicalRow = currentOffset.y + r;
                     int logicalCol = currentOffset.x + c;
-                    int visualRow = logicalRow - HIDDEN_ROWS;
 
                     if (inBounds(logicalCol, logicalRow)) {
+                        // Debug logging
+                        if (logicalRow >= HIDDEN_ROWS) {
+                            int visualRow = logicalRow - HIDDEN_ROWS;
+                            System.out.println("  Cell at (visual row=" + visualRow + ", col=" + logicalCol + ") locked");
+                        }
+
                         grid[logicalRow][logicalCol].occupied = true;
                         grid[logicalRow][logicalCol].typeId = brickType;
-                        lockedCells++;
-
-                        // Check if this cell is in visible area
-                        if (visualRow >= 0 && visualRow < DEFAULT_ROWS) {
-                            visibleLockedCells++;
-                            System.out.println("Visible locked: logical(" + logicalCol + "," + logicalRow +
-                                    ") -> visual(" + logicalCol + "," + visualRow + ") type: " + brickType);
-                        } else {
-                            System.out.println("Hidden locked: logical(" + logicalCol + "," + logicalRow +
-                                    ") -> visual(" + logicalCol + "," + visualRow + ") type: " + brickType);
-                        }
                     }
                 }
             }
         }
 
-        System.out.println("Total cells locked: " + lockedCells);
-        System.out.println("Visible cells locked: " + visibleLockedCells);
+        System.out.println("Piece locked successfully. Current board state preserved for row clearing.");
+        // REMOVED: spawnNextBrick(); // This was causing the timing issue!
+    }
 
-        // Verify the visible matrix immediately after locking
-        verifyVisibleMatrixAfterLock();
+    // ============================
+    // Row Clearing Methods - FIXED ARRAY INDEX ISSUE
+    // ============================
 
-        System.out.println("=== LOCK PIECE DEBUG END ===");
-
-        // CRITICAL: Spawn the next brick immediately after locking
-        spawnNextBrick();
+    /**
+     * Check for full rows in the entire board (including hidden rows)
+     * Returns list of logical row indices that are full (0-23)
+     */
+    public List<Integer> checkFullLines() {
+        List<Integer> fullLines = new ArrayList<>();
+        for (int row = 0; row < grid.length; row++) {
+            boolean full = true;
+            for (int col = 0; col < cols; col++) {
+                if (!grid[row][col].occupied) {
+                    full = false;
+                    break;
+                }
+            }
+            if (full) {
+                fullLines.add(row);
+            }
+        }
+        return fullLines;
     }
 
     /**
-     * Verify visible matrix after locking to ensure pieces are properly stored
+     * CRITICAL FIX: Delete a specific row and shift all rows above it down
+     * Fixed array index out of bounds issue
+     * @param rowIndex Logical row index to delete (0-23 for 20+4 hidden rows)
      */
-    private void verifyVisibleMatrixAfterLock() {
-        int[][] visibleMatrix = getVisibleBoardMatrix();
-        int visibleFilledCells = 0;
+    public void deleteLine(int rowIndex) {
+        // Validate row index
+        if (rowIndex < 0 || rowIndex >= grid.length) {
+            System.err.println("❌ deleteLine: Invalid row index " + rowIndex +
+                    ". Grid length: " + grid.length);
+            return;
+        }
 
-        System.out.println("=== VISIBLE MATRIX VERIFICATION ===");
-        System.out.println("Visible matrix size: " + visibleMatrix.length + "x" +
-                (visibleMatrix.length > 0 ? visibleMatrix[0].length : 0));
+        System.out.println("Deleting line at logical row: " + rowIndex + " (visual row: " + (rowIndex - HIDDEN_ROWS) + ")");
 
-        for (int visualRow = 0; visualRow < visibleMatrix.length; visualRow++) {
-            int filledInRow = 0;
-            for (int col = 0; col < visibleMatrix[visualRow].length; col++) {
-                if (visibleMatrix[visualRow][col] != 0) {
-                    visibleFilledCells++;
-                    filledInRow++;
-                }
-            }
-            if (filledInRow > 0) {
-                System.out.println("Row " + visualRow + " has " + filledInRow + " filled cells");
+        // Shift all rows above the deleted row down
+        // Start from the row to delete and go UP to row 1 (skip row 0)
+        for (int row = rowIndex; row > 0; row--) {
+            for (int col = 0; col < cols; col++) {
+                grid[row][col].occupied = grid[row - 1][col].occupied;
+                grid[row][col].typeId = grid[row - 1][col].typeId;
             }
         }
 
-        System.out.println("Total filled cells in visible matrix: " + visibleFilledCells);
-
-        // Print first few rows for detailed inspection
-        System.out.println("First 5 rows of visible matrix:");
-        for (int visualRow = 0; visualRow < Math.min(5, visibleMatrix.length); visualRow++) {
-            StringBuilder rowStr = new StringBuilder();
-            for (int col = 0; col < visibleMatrix[visualRow].length; col++) {
-                rowStr.append(visibleMatrix[visualRow][col]).append(" ");
-            }
-            System.out.println("Row " + visualRow + ": " + rowStr.toString());
+        // Clear the top row (row 0)
+        for (int col = 0; col < cols; col++) {
+            grid[0][col].occupied = false;
+            grid[0][col].typeId = 0;
         }
-        System.out.println("=== END VERIFICATION ===");
+
+        System.out.println("✓ Line deletion completed for logical row: " + rowIndex);
     }
 
-    // ============================
-    // Row Clearing
-    // ============================
-
+    /**
+     * Check if a specific row is completely filled
+     */
     private boolean isRowFull(int row) {
         for (int c = 0; c < cols; c++) {
             if (!grid[row][c].occupied) return false;
         }
         return true;
-    }
-
-    /**
-     * Remove row by copying CELL VALUES, not cell references
-     */
-    private void removeRow(int row) {
-        for (int r = row; r > 0; r--) {
-            for (int c = 0; c < cols; c++) {
-                grid[r][c].occupied = grid[r-1][c].occupied;
-                grid[r][c].typeId = grid[r-1][c].typeId;
-            }
-        }
-
-        for (int c = 0; c < cols; c++) {
-            grid[0][c].occupied = false;
-            grid[0][c].typeId = 0;
-        }
     }
 
     // ============================
@@ -835,5 +836,36 @@ public class SimpleBoard implements Board {
             grid[grid.length - 1][c].typeId = 0;
         }
         System.out.println("=== END COORDINATE TEST ===");
+    }
+
+    /**
+     * Test row clearing functionality
+     */
+    public void testRowClearing() {
+        System.out.println("=== ROW CLEARING TEST ===");
+
+        // Fill a row completely
+        int testRow = grid.length - 5; // Choose a row near bottom
+        for (int c = 0; c < cols; c++) {
+            grid[testRow][c].occupied = true;
+            grid[testRow][c].typeId = 1;
+        }
+
+        System.out.println("Filled row " + testRow + " completely");
+
+        // Check if row is full
+        System.out.println("Row " + testRow + " is full: " + isRowFull(testRow));
+
+        // Get full rows
+        List<Integer> fullRows = checkFullLines();
+        System.out.println("Full rows found: " + fullRows);
+
+        // Clear rows
+        ClearRow result = clearRows();
+        System.out.println("Cleared " + result.getLinesRemoved() + " rows");
+
+        // Verify the row was cleared
+        System.out.println("Row " + testRow + " is now full: " + isRowFull(testRow));
+        System.out.println("=== END ROW CLEARING TEST ===");
     }
 }
