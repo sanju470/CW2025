@@ -1,23 +1,22 @@
 package com.comp2042;
 
-
 import javafx.scene.paint.Color;
 
 /**
  * ViewData stores the shape and position of the current Tetris brick,
  * including its ghost landing Y position and locked status.
- * FIXED: Color mapping now properly handles empty cells
+ * All coordinates are in VISUAL space (0-19 rows, 0-9 columns)
  */
 public final class ViewData {
 
     // Brick matrix
     private final int[][] shape;
 
-    // Brick position
+    // Brick position (VISUAL coordinates)
     private final int x;
     private final int y;
 
-    // Ghost landing Y
+    // Ghost landing Y (VISUAL coordinates)
     private final int ghostY;
 
     // Locked status
@@ -28,11 +27,12 @@ public final class ViewData {
 
     /**
      * Full constructor with ghostY and locked status.
+     * All coordinates are in VISUAL space
      *
      * @param shape     the brick shape data
-     * @param x         brick x-position on board
-     * @param y         brick y-position on board
-     * @param ghostY    ghost brick y-position
+     * @param x         brick x-position on board (VISUAL: 0-9)
+     * @param y         brick y-position on board (VISUAL: 0-19)
+     * @param ghostY    ghost brick y-position (VISUAL: 0-19)
      * @param brickType brick type ID
      * @param isLocked  if the brick is locked into place
      */
@@ -50,8 +50,8 @@ public final class ViewData {
      * Useful for backward compatibility.
      *
      * @param shape brick shape data
-     * @param x     brick x-position
-     * @param y     brick y-position
+     * @param x     brick x-position (VISUAL)
+     * @param y     brick y-position (VISUAL)
      */
     public ViewData(int[][] shape, int x, int y) {
         this(shape, x, y, y, 0, false);
@@ -67,17 +67,17 @@ public final class ViewData {
         return shape;
     }
 
-    /** Brick X position on the board */
+    /** Brick X position on the board (VISUAL: 0-9) */
     public int getX() {
         return x;
     }
 
-    /** Brick Y position on the board */
+    /** Brick Y position on the board (VISUAL: 0-19) */
     public int getY() {
         return y;
     }
 
-    /** Ghost landing Y */
+    /** Ghost landing Y (VISUAL: 0-19) */
     public int getGhostY() {
         return ghostY;
     }
@@ -93,28 +93,28 @@ public final class ViewData {
     }
 
     // ============================
-    // Color Mapping Logic - CRITICAL FIX
+    // Enhanced Color Mapping Logic
     // ============================
 
     /**
      * Maps brick type ID to JavaFX Color.
-     * FIXED: Empty cells (0) now return a dark background color instead of transparent
-     * MUST MATCH SimpleBoard.getCellColor() exactly!
+     * ENHANCED: Better color contrast and visibility
+     * MUST MATCH GuiController.getBrickColorForCell() exactly!
      *
      * @param typeId the brick type identifier (0-7)
      * @return corresponding JavaFX Color
      */
     public static Color getFillColor(int typeId) {
         switch (typeId) {
-            case 0:  return Color.rgb(15, 15, 15);  // EMPTY CELL: Dark background - NEVER TRANSPARENT
-            case 1:  return Color.CYAN;             // I
-            case 2:  return Color.BLUE;             // J
-            case 3:  return Color.ORANGE;           // L
-            case 4:  return Color.YELLOW;           // O
-            case 5:  return Color.GREEN;            // S
-            case 6:  return Color.PURPLE;           // T
-            case 7:  return Color.RED;              // Z
-            default: return Color.WHITE;
+            case 0:  return Color.rgb(25, 25, 35);  // EMPTY CELL: Dark background - GOOD CONTRAST
+            case 1:  return Color.CYAN;             // I - Bright Cyan
+            case 2:  return Color.BLUE;             // J - Bright Blue
+            case 3:  return Color.ORANGE;           // L - Bright Orange
+            case 4:  return Color.YELLOW;           // O - Bright Yellow
+            case 5:  return Color.GREEN;            // S - Bright Green
+            case 6:  return Color.PURPLE;           // T - Bright Purple
+            case 7:  return Color.RED;              // Z - Bright Red
+            default: return Color.WHITE;            // Fallback - should never happen
         }
     }
 
@@ -125,7 +125,8 @@ public final class ViewData {
      * @return JavaFX Color for this brick
      */
     public Color getBrickColor() {
-        return getFillColor(brickType);
+        Color color = getFillColor(brickType);
+        return color;
     }
 
     /**
@@ -134,7 +135,9 @@ public final class ViewData {
      * @return semi-transparent JavaFX Color for ghost representation
      */
     public Color getGhostColor() {
-        return getFillColor(brickType).deriveColor(0, 1, 1, 0.25);
+        Color baseColor = getFillColor(brickType);
+        // Ensure ghost is visible but transparent
+        return baseColor.deriveColor(0, 1, 1, 0.3); // 30% opacity
     }
 
     /**
@@ -143,6 +146,8 @@ public final class ViewData {
      * @return stroke Color for brick outline
      */
     public Color getStrokeColor() {
-        return getFillColor(brickType).deriveColor(0, 1, 0.7, 0.4);
+        Color baseColor = getFillColor(brickType);
+        // Darker version for outline
+        return baseColor.deriveColor(0, 0.8, 0.6, 1.0);
     }
 }

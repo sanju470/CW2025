@@ -5,6 +5,7 @@ import java.util.List;
 
 /**
  * Represents a Tetris brick with multiple rotation states.
+ * Properly preserves type IDs from shape definitions
  */
 public class BrickRotator {
 
@@ -23,7 +24,7 @@ public class BrickRotator {
 
     /**
      * Creates a BrickRotator with predefined rotation matrices.
-     * FIXED: Preserves original type IDs from shape definitions
+     * Preserves original type IDs from shape definitions
      */
     public BrickRotator(List<int[][]> shapes, int typeId) {
         if (shapes == null || shapes.isEmpty()) {
@@ -33,27 +34,11 @@ public class BrickRotator {
         this.brickType = typeId;
         this.orientations = new ArrayList<>();
 
-        // FIX: Preserve original type IDs - don't overwrite them!
-        // Your shape definitions already have correct type IDs (1-7)
+        // Simply store the shapes as-is - they already have correct type IDs
         for (int[][] shape : shapes) {
-            // Create a deep copy of the original shape
+            // Create a deep copy WITHOUT modifying type IDs
             int[][] shapeCopy = copyMatrix(shape);
             this.orientations.add(shapeCopy);
-        }
-
-        // Debug: Verify shapes have correct type IDs
-        System.out.println("Created BrickRotator type: " + brickType);
-        for (int i = 0; i < orientations.size(); i++) {
-            int[][] shape = orientations.get(i);
-            System.out.println("Shape " + i + " type IDs: ");
-            for (int r = 0; r < shape.length; r++) {
-                for (int c = 0; c < shape[r].length; c++) {
-                    if (shape[r][c] != 0) {
-                        System.out.print(shape[r][c] + " ");
-                    }
-                }
-            }
-            System.out.println();
         }
     }
 
@@ -165,7 +150,7 @@ public class BrickRotator {
     }
 
     /**
-     * Creates a deep copy of a matrix
+     * Creates a deep copy of a matrix WITHOUT modifying type IDs
      */
     private int[][] copyMatrix(int[][] original) {
         if (original == null) return null;

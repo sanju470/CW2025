@@ -86,29 +86,27 @@ public class NotificationPanel extends BorderPane {
     // ============================
 
     /**
-     * Spawn particle effects when brick locks
+     * CRITICAL FIX: Spawn particle effects when brick locks - uses VISUAL coordinates
      */
-    public void spawnLockParticles(Pane gamePanel, ViewData brick, double cellSize, int hiddenRows) {
+    public void spawnLockParticles(Pane gamePanel, ViewData brick, double cellSize) {
         if (brick == null || gamePanel == null) return;
 
         int[][] shape = brick.getShape();
-        int x = brick.getX(), y = brick.getY();
+        int x = brick.getX(), y = brick.getY(); // These are already VISUAL coordinates
 
-        int visibleStartRow = hiddenRows;
+        System.out.println("DEBUG: Spawning particles at VISUAL coordinates (" + x + ", " + y + ")");
 
         for (int r = 0; r < shape.length; r++) {
             for (int c = 0; c < shape[r].length; c++) {
                 if (shape[r][c] != 0) {
-                    int br = y + r, bc = x + c;
+                    int visualRow = y + r;
+                    int visualCol = x + c;
 
-                    // Skip particles for hidden rows
-                    if (br < visibleStartRow) continue;
-
-                    // Convert logical row to display row
-                    int displayRow = br - hiddenRows;
-
-                    // Safety check
-                    if (displayRow < 0) continue;
+                    // Safety check - ensure coordinates are within visible bounds
+                    if (visualRow < 0 || visualRow >= SimpleBoard.DEFAULT_ROWS ||
+                            visualCol < 0 || visualCol >= SimpleBoard.DEFAULT_COLS) {
+                        continue;
+                    }
 
                     // Use ViewData's color mapping logic for particles
                     Color color = ViewData.getFillColor(shape[r][c]);
@@ -122,8 +120,8 @@ public class NotificationPanel extends BorderPane {
 
                         // Create particle
                         Rectangle particle = new Rectangle(cellSize / 4.0, cellSize / 4.0, color);
-                        particle.setTranslateX(bc * cellSize + Math.random() * cellSize);
-                        particle.setTranslateY(displayRow * cellSize + Math.random() * cellSize);
+                        particle.setTranslateX(visualCol * cellSize + Math.random() * cellSize);
+                        particle.setTranslateY(visualRow * cellSize + Math.random() * cellSize);
                         particleQueue.addLast(particle);
                         gamePanel.getChildren().add(particle);
 
@@ -156,23 +154,27 @@ public class NotificationPanel extends BorderPane {
     }
 
     /**
-     * Animate line clear with scale and fade effects
+     * CRITICAL FIX: Animate line clear with scale and fade effects - uses VISUAL coordinates
      */
     public void animateLineClear(Pane gamePanel, int row, int[][] boardMatrix,
-                                 Rectangle[][] displayMatrix, int hiddenRows) {
+                                 Rectangle[][] displayMatrix) {
         if (displayMatrix == null || displayMatrix.length == 0 || boardMatrix == null) return;
 
-        // Convert logical row to display row
-        if (row < hiddenRows) return;
-        int displayRow = row - hiddenRows;
+        // CRITICAL FIX: The row is already in VISUAL coordinates (0-19)
+        int visualRow = row;
 
         // Safety check
-        if (displayRow < 0 || displayRow >= displayMatrix.length) return;
+        if (visualRow < 0 || visualRow >= displayMatrix.length) {
+            System.out.println("DEBUG: Invalid visual row for animation: " + visualRow);
+            return;
+        }
+
+        System.out.println("DEBUG: Animating line clear at VISUAL row: " + visualRow);
 
         List<Transition> transitions = new java.util.ArrayList<>();
 
         for (int c = 0; c < displayMatrix[0].length; c++) {
-            Rectangle rect = displayMatrix[displayRow][c];
+            Rectangle rect = displayMatrix[visualRow][c];
             if (rect == null) continue;
 
             if (rect.getFill() != Color.TRANSPARENT) {

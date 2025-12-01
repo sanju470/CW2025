@@ -13,6 +13,7 @@ import java.util.List;
  * Represents the result of clearing rows on the Tetris board.
  * Includes number of lines removed, the new board state, score bonus, and which rows were cleared.
  * Now includes line clear animation logic.
+ * FIXED: Uses VISUAL coordinates (0-19 rows)
  */
 public final class ClearRow {
 
@@ -57,7 +58,7 @@ public final class ClearRow {
     // ============================
 
     /**
-     * Animate line clear with scale and fade effects
+     * CRITICAL FIX: Animate line clear with scale and fade effects - uses VISUAL coordinates
      *
      * @param gamePanel The game panel where animation occurs
      * @param displayMatrix The display matrix of rectangles
@@ -69,14 +70,18 @@ public final class ClearRow {
         List<Transition> allTransitions = new ArrayList<>();
 
         for (int row : clearedRows) {
-            // Convert logical row to display row
-            if (row < hiddenRows) continue;
-            int displayRow = row - hiddenRows;
+            // CRITICAL FIX: The row is already in VISUAL coordinates (0-19)
+            int visualRow = row;
 
             // Safety check
-            if (displayRow < 0 || displayRow >= displayMatrix.length) continue;
+            if (visualRow < 0 || visualRow >= displayMatrix.length) {
+                System.out.println("DEBUG: Invalid visual row for animation: " + visualRow);
+                continue;
+            }
 
-            List<Transition> rowTransitions = createRowClearAnimations(displayMatrix[displayRow]);
+            System.out.println("DEBUG: Animating line clear at VISUAL row: " + visualRow);
+
+            List<Transition> rowTransitions = createRowClearAnimations(displayMatrix[visualRow]);
             allTransitions.addAll(rowTransitions);
         }
 
@@ -114,7 +119,7 @@ public final class ClearRow {
     }
 
     /**
-     * Create a sequential animation for multiple line clears (cascade effect)
+     * CRITICAL FIX: Create a sequential animation for multiple line clears (cascade effect) - uses VISUAL coordinates
      */
     public void animateLineClearCascade(Pane gamePanel, Rectangle[][] displayMatrix, int hiddenRows) {
         if (displayMatrix == null || displayMatrix.length == 0 || clearedRows.isEmpty()) return;
@@ -124,14 +129,13 @@ public final class ClearRow {
         for (int i = 0; i < clearedRows.size(); i++) {
             int row = clearedRows.get(i);
 
-            // Convert logical row to display row
-            if (row < hiddenRows) continue;
-            int displayRow = row - hiddenRows;
+            // CRITICAL FIX: The row is already in VISUAL coordinates (0-19)
+            int visualRow = row;
 
             // Safety check
-            if (displayRow < 0 || displayRow >= displayMatrix.length) continue;
+            if (visualRow < 0 || visualRow >= displayMatrix.length) continue;
 
-            List<Transition> rowTransitions = createRowClearAnimations(displayMatrix[displayRow]);
+            List<Transition> rowTransitions = createRowClearAnimations(displayMatrix[visualRow]);
 
             if (!rowTransitions.isEmpty()) {
                 ParallelTransition rowAnimation = new ParallelTransition();
@@ -153,7 +157,7 @@ public final class ClearRow {
     }
 
     /**
-     * Create a flash effect for cleared lines
+     * CRITICAL FIX: Create a flash effect for cleared lines - uses VISUAL coordinates
      */
     public void animateLineClearFlash(Pane gamePanel, Rectangle[][] displayMatrix, int hiddenRows) {
         if (displayMatrix == null || displayMatrix.length == 0 || clearedRows.isEmpty()) return;
@@ -161,14 +165,13 @@ public final class ClearRow {
         List<Transition> flashTransitions = new ArrayList<>();
 
         for (int row : clearedRows) {
-            // Convert logical row to display row
-            if (row < hiddenRows) continue;
-            int displayRow = row - hiddenRows;
+            // CRITICAL FIX: The row is already in VISUAL coordinates (0-19)
+            int visualRow = row;
 
             // Safety check
-            if (displayRow < 0 || displayRow >= displayMatrix.length) continue;
+            if (visualRow < 0 || visualRow >= displayMatrix.length) continue;
 
-            for (Rectangle rect : displayMatrix[displayRow]) {
+            for (Rectangle rect : displayMatrix[visualRow]) {
                 if (rect == null || rect.getFill() == Color.TRANSPARENT) continue;
 
                 // Flash animation (brighten and fade)

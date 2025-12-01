@@ -14,14 +14,14 @@
       style="-fx-background-color: #1a1a1a;">
 
     <!-- ======================================================
-         MAIN GAME BOARD - FIXED LAYER ORDER
+         MAIN GAME BOARD - OPTIMIZED LAYERED RENDERING
     ====================================================== -->
     <Group fx:id="gameBoard" layoutX="50" layoutY="25" visible="false">
 
-        <!-- White border rectangle -->
-        <Rectangle width="302" height="602" fill="transparent" stroke="#ffffff" strokeWidth="2"/>
+        <!-- Game border - FIXED: Changed from 302x602 to 300x600 -->
+        <Rectangle width="300" height="600" fill="transparent" stroke="#ffffff" strokeWidth="2"/>
 
-        <!-- Game container - exact size to fit border -->
+        <!-- Game container with clipping -->
         <Pane fx:id="gameContainer"
               prefWidth="300" prefHeight="600"
               style="-fx-background-color: rgba(0,0,0,0.8);">
@@ -30,208 +30,124 @@
                 <Rectangle width="300" height="600"/>
             </clip>
 
-            <!-- LAYER 1: BACKGROUND GRID (Static blocks) - MUST BE AT BOTTOM -->
-            <GridPane fx:id="gamePanel"
-                      layoutX="0"
-                      layoutY="0"
-                      hgap="0" vgap="0"
-                      prefWidth="300" prefHeight="600"
-                      minWidth="300" minHeight="600"
-                      maxWidth="300" maxHeight="600"
-                      style="-fx-background-color: transparent; -fx-padding: 0;"
-                      pickOnBounds="false">
-                <padding>
-                    <Insets top="0" right="0" bottom="0" left="0"/>
-                </padding>
-            </GridPane>
+            <!-- LAYER 1: BACKGROUND (Locked pieces) - CHANGED GridPane to Pane -->
+            <Pane fx:id="gamePanel"
+                  layoutX="0" layoutY="0"
+                  prefWidth="300" prefHeight="600"
+                  minWidth="300" minHeight="600"
+                  maxWidth="300" maxHeight="600"
+                  style="-fx-background-color: transparent;"
+                  pickOnBounds="false">
+            </Pane>
 
-            <!-- LAYER 2: GHOST PIECE (Semi-transparent preview) -->
-            <GridPane fx:id="ghostPanel"
-                      layoutX="0"
-                      layoutY="0"
-                      hgap="0" vgap="0"
-                      prefWidth="300" prefHeight="600"
-                      minWidth="300" minHeight="600"
-                      maxWidth="300" maxHeight="600"
-                      style="-fx-background-color: transparent;"
-                      pickOnBounds="false">
-                <padding>
-                    <Insets top="0" right="0" bottom="0" left="0"/>
-                </padding>
-            </GridPane>
+            <!-- LAYER 2: GHOST PIECE (Semi-transparent preview) - CHANGED GridPane to Pane -->
+            <Pane fx:id="ghostPanel"
+                  layoutX="0" layoutY="0"
+                  prefWidth="300" prefHeight="600"
+                  minWidth="300" minHeight="600"
+                  maxWidth="300" maxHeight="600"
+                  style="-fx-background-color: transparent;"
+                  pickOnBounds="false">
+            </Pane>
 
-            <!-- LAYER 3: MOVING BRICK (Current falling piece) - MUST BE AT TOP -->
-            <GridPane fx:id="brickPanel"
-                      layoutX="0"
-                      layoutY="0"
-                      hgap="0" vgap="0"
-                      prefWidth="300" prefHeight="600"
-                      minWidth="300" minHeight="600"
-                      maxWidth="300" maxHeight="600"
-                      style="-fx-background-color: transparent;"
-                      pickOnBounds="false">
-                <padding>
-                    <Insets top="0" right="0" bottom="0" left="0"/>
-                </padding>
-            </GridPane>
+            <!-- LAYER 3: MOVING BRICK (Current piece) - CHANGED GridPane to Pane -->
+            <Pane fx:id="brickPanel"
+                  layoutX="0" layoutY="0"
+                  prefWidth="300" prefHeight="600"
+                  minWidth="300" minHeight="600"
+                  maxWidth="300" maxHeight="600"
+                  style="-fx-background-color: transparent;"
+                  pickOnBounds="false">
+            </Pane>
 
         </Pane>
     </Group>
 
     <!-- ======================================================
-         NEXT PIECE PREVIEW + STATS PANEL (Right side)
+         SIDE PANEL - Next Piece & Stats
     ====================================================== -->
     <VBox fx:id="nextPieceContainer"
-          layoutX="370"
-          layoutY="25"
-          spacing="15"
-          alignment="TOP_CENTER"
-          prefWidth="110"
-          maxWidth="110">
+          layoutX="370" layoutY="25"
+          spacing="15" alignment="TOP_CENTER"
+          prefWidth="110" maxWidth="110">
 
         <Label text="Next Piece"
                style="-fx-font-size: 16px; -fx-text-fill: white; -fx-font-weight: bold; -fx-alignment: center;"/>
 
-        <GridPane fx:id="nextPiecePanel"
-                  hgap="0" vgap="0"
-                  prefWidth="80" prefHeight="80"
-                  style="-fx-background-color: rgba(50,50,50,0.5); -fx-border-color: #444; -fx-border-width: 1;">
-            <padding>
-                <Insets top="0" right="0" bottom="0" left="0"/>
-            </padding>
-        </GridPane>
+        <!-- CHANGED: Next piece panel from GridPane to Pane -->
+        <Pane fx:id="nextPiecePanel"
+              prefWidth="80" prefHeight="80"
+              style="-fx-background-color: rgba(50,50,50,0.5); -fx-border-color: #444; -fx-border-width: 1;">
+        </Pane>
 
         <!-- STATS PANEL -->
-        <VBox fx:id="statsPanel"
-              spacing="8"
-              alignment="CENTER"
-              prefWidth="110"
+        <VBox fx:id="statsPanel" spacing="8" alignment="CENTER" prefWidth="110"
               style="-fx-background-color: rgba(50,50,50,0.3); -fx-padding: 10; -fx-border-color: #444; -fx-border-width: 1;">
 
-            <Label text="STATS"
-                   style="-fx-text-fill: #00ffff; -fx-font-size: 16px; -fx-font-weight: bold; -fx-alignment: center;"/>
-
+            <Label text="STATS" style="-fx-text-fill: #00ffff; -fx-font-size: 16px; -fx-font-weight: bold;"/>
             <Separator style="-fx-padding: 3;"/>
 
             <GridPane hgap="8" vgap="6" alignment="CENTER">
+                <Label text="LEVEL" style="-fx-text-fill: #aaaaaa; -fx-font-size: 12px;" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <Label fx:id="levelLabelInternal" text="1" style="-fx-text-fill: #ffff00; -fx-font-size: 16px; -fx-font-weight: bold;" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
-                <Label text="LEVEL"
-                       style="-fx-text-fill: #aaaaaa; -fx-font-size: 12px;"
-                       GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                <Label fx:id="levelLabelInternal" text="1"
-                       style="-fx-text-fill: #ffff00; -fx-font-size: 16px; -fx-font-weight: bold;"
-                       GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="LINES" style="-fx-text-fill: #aaaaaa; -fx-font-size: 12px;" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <Label fx:id="linesLabel" text="0" style="-fx-text-fill: #00ff00; -fx-font-size: 16px; -fx-font-weight: bold;" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-                <Label text="LINES"
-                       style="-fx-text-fill: #aaaaaa; -fx-font-size: 12px;"
-                       GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-                <Label fx:id="linesLabel" text="0"
-                       style="-fx-text-fill: #00ff00; -fx-font-size: 16px; -fx-font-weight: bold;"
-                       GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-
-                <Label text="SCORE"
-                       style="-fx-text-fill: #aaaaaa; -fx-font-size: 12px;"
-                       GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                <Label fx:id="scoreLabelInternal" text="0"
-                       style="-fx-text-fill: #ff00ff; -fx-font-size: 16px; -fx-font-weight: bold;"
-                       GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="SCORE" style="-fx-text-fill: #aaaaaa; -fx-font-size: 12px;" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <Label fx:id="scoreLabelInternal" text="0" style="-fx-text-fill: #ff00ff; -fx-font-size: 16px; -fx-font-weight: bold;" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
             </GridPane>
-
         </VBox>
 
-        <!-- SOUND CONTROLS PANEL -->
-        <VBox fx:id="soundPanel"
-              spacing="8"
-              alignment="CENTER"
-              prefWidth="110"
+        <!-- SOUND CONTROLS -->
+        <VBox fx:id="soundPanel" spacing="8" alignment="CENTER" prefWidth="110"
               style="-fx-background-color: rgba(50,50,50,0.3); -fx-padding: 12; -fx-border-color: #444; -fx-border-width: 1;">
 
-            <Label text="SOUND"
-                   style="-fx-text-fill: #ffaa00; -fx-font-size: 14px; -fx-font-weight: bold; -fx-alignment: center;"/>
-
+            <Label text="SOUND" style="-fx-text-fill: #ffaa00; -fx-font-size: 14px; -fx-font-weight: bold;"/>
             <Separator style="-fx-padding: 2;"/>
 
-            <!-- Master Sound Toggle -->
             <VBox spacing="4" alignment="CENTER">
-                <Label text="Master"
-                       style="-fx-text-fill: #cccccc; -fx-font-size: 11px;"/>
-                <ToggleButton fx:id="soundToggleButton" text="ON"
-                              style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 20;"/>
+                <Label text="Master" style="-fx-text-fill: #cccccc; -fx-font-size: 11px;"/>
+                <ToggleButton fx:id="soundToggleButton" text="ON" style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 20;"/>
             </VBox>
 
-            <!-- Music Toggle -->
             <VBox spacing="4" alignment="CENTER">
-                <Label text="Music"
-                       style="-fx-text-fill: #cccccc; -fx-font-size: 11px;"/>
-                <ToggleButton fx:id="musicToggleButton" text="ON"
-                              style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 20;"/>
+                <Label text="Music" style="-fx-text-fill: #cccccc; -fx-font-size: 11px;"/>
+                <ToggleButton fx:id="musicToggleButton" text="ON" style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 20;"/>
             </VBox>
 
-            <!-- Sound Effects Toggle -->
             <VBox spacing="4" alignment="CENTER">
-                <Label text="Effects"
-                       style="-fx-text-fill: #cccccc; -fx-font-size: 11px;"/>
-                <ToggleButton fx:id="soundsToggleButton" text="ON"
-                              style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 20;"/>
+                <Label text="Effects" style="-fx-text-fill: #cccccc; -fx-font-size: 11px;"/>
+                <ToggleButton fx:id="soundsToggleButton" text="ON" style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 20;"/>
             </VBox>
-
-
-
         </VBox>
-
     </VBox>
 
     <!-- ======================================================
-         NOTIFICATIONS & GAME OVER PANEL
+         NOTIFICATIONS & GAME OVER
     ====================================================== -->
-    <Group fx:id="groupNotification"
-           layoutX="50"
-           layoutY="25"
-           pickOnBounds="false">
-
-        <VBox alignment="CENTER"
-              prefWidth="300"
-              prefHeight="600"
-              pickOnBounds="false">
+    <Group fx:id="groupNotification" layoutX="50" layoutY="25" pickOnBounds="false" mouseTransparent="true">
+        <VBox alignment="CENTER" prefWidth="300" prefHeight="600" pickOnBounds="false" mouseTransparent="true">
             <GameOverPanel fx:id="gameOverPanel" visible="false"/>
         </VBox>
-
     </Group>
 
     <!-- ======================================================
          MENU OVERLAY
     ====================================================== -->
-    <Group fx:id="menuGroup"
-           layoutX="50"
-           layoutY="25"
-           visible="true">
-
-        <VBox alignment="CENTER" spacing="20"
-              prefWidth="300"
-              prefHeight="600"
+    <Group fx:id="menuGroup" layoutX="50" layoutY="25" visible="true">
+        <VBox alignment="CENTER" spacing="20" prefWidth="300" prefHeight="600"
               style="-fx-background-color: rgba(0,0,0,0.95); -fx-border-color: #ffffff; -fx-border-width: 2;">
 
-            <Label text="TETRIS"
-                   style="-fx-text-fill: #00ffff; -fx-font-size: 48px; -fx-font-weight: bold;"/>
-
+            <Label text="TETRIS" style="-fx-text-fill: #00ffff; -fx-font-size: 48px; -fx-font-weight: bold;"/>
             <Separator style="-fx-padding: 10;"/>
 
-            <Button fx:id="startButton"
-                    text="Start Game"
-                    prefWidth="200" prefHeight="50"
+            <Button fx:id="startButton" text="Start Game" prefWidth="200" prefHeight="50"
                     style="-fx-font-size: 16px; -fx-padding: 10;"/>
-
-            <Button fx:id="resumeButton"
-                    text="Resume Game"
-                    prefWidth="200" prefHeight="50"
+            <Button fx:id="resumeButton" text="Resume Game" prefWidth="200" prefHeight="50"
                     style="-fx-font-size: 16px; -fx-padding: 10;"/>
-
-            <Button fx:id="quitButton"
-                    text="Quit"
-                    prefWidth="200" prefHeight="50"
+            <Button fx:id="quitButton" text="Quit" prefWidth="200" prefHeight="50"
                     style="-fx-font-size: 16px; -fx-padding: 10;"/>
         </VBox>
-
     </Group>
-
 </Pane>
