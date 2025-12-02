@@ -28,7 +28,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * GuiController - FIXED to handle immediate board updates
+ * GuiController - Enhanced with particle system and boss level effects
  */
 public class GuiController implements Initializable {
 
@@ -52,6 +52,7 @@ public class GuiController implements Initializable {
     @FXML private ToggleButton soundToggleButton;
     @FXML private ToggleButton musicToggleButton;
     @FXML private ToggleButton soundsToggleButton;
+    @FXML private Pane particleContainer; // NEW: Particle system container
 
     // Rendering components
     private Rectangle[][] backgroundMatrix;
@@ -86,6 +87,11 @@ public class GuiController implements Initializable {
     private boolean isAnimatingLineClear = false;
     private List<Integer> pendingClearedRows = new ArrayList<>();
 
+    // NEW: Particle system and boss level fields
+    private ParticleSystem particleSystem;
+    private int currentLevel = 1;
+    private boolean isBossLevel = false;
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         loadCustomFonts();
@@ -100,12 +106,24 @@ public class GuiController implements Initializable {
         menuGroup.setVisible(true);
         gameBoard.setVisible(false);
 
+        // FIX: Hide game over panel on initialization
+        if (gameOverPanel != null) {
+            gameOverPanel.setVisible(false);
+            gameOverPanel.setManaged(false);
+        }
+
         SoundManager.setSoundsEnabled(true);
         SoundManager.setMusicVolume(0.5);
         SoundManager.setSoundVolume(0.7);
         updateSoundDisplay();
 
-        System.out.println("=== GUI CONTROLLER INITIALIZED ===");
+        // NEW: Initialize particle system
+        initParticleSystem();
+
+        // NEW: Setup level change listener
+        setupLevelChangeListener();
+
+        System.out.println("=== GUI CONTROLLER INITIALIZED WITH ENHANCEMENTS ===");
     }
 
     private void loadCustomFonts() {
@@ -125,6 +143,11 @@ public class GuiController implements Initializable {
         Objects.requireNonNull(groupNotification, "groupNotification not injected");
         Objects.requireNonNull(menuGroup, "menuGroup not injected");
         Objects.requireNonNull(gameContainer, "gameContainer not injected");
+
+        // FIX: Check gameOverPanel but don't require it to avoid crash
+        if (gameOverPanel == null) {
+            System.out.println("⚠ GameOverPanel not injected - game over messages may not show");
+        }
     }
 
     private void setupInputHandling() {
@@ -208,6 +231,170 @@ public class GuiController implements Initializable {
         return overlay;
     }
 
+    /**
+     * NEW: Initialize the particle system for floating stars
+     */
+    private void initParticleSystem() {
+        if (particleContainer != null) {
+            particleSystem = new ParticleSystem(particleContainer);
+            particleSystem.start();
+            System.out.println("✓ Particle system initialized");
+        } else {
+            System.err.println("⚠ Particle container not found in FXML");
+        }
+    }
+
+    /**
+     * NEW: Setup listener for level changes to trigger boss mode
+     */
+    private void setupLevelChangeListener() {
+        if (levelLabelInternal != null) {
+            levelLabelInternal.textProperty().addListener((obs, oldVal, newVal) -> {
+                try {
+                    int newLevel = Integer.parseInt(newVal);
+                    if (newLevel != currentLevel) {
+                        currentLevel = newLevel;
+                        checkBossLevel(newLevel);
+                    }
+                } catch (NumberFormatException ignored) {}
+            });
+        }
+    }
+
+    /**
+     * NEW: Check if current level is a boss level (every 3rd level)
+     * and update UI accordingly
+     */
+    private void checkBossLevel(int level) {
+        boolean shouldBeBossLevel = (level > 0 && level % 3 == 0);
+
+        if (shouldBeBossLevel && !isBossLevel) {
+            // Entering boss level
+            activateBossMode();
+        } else if (!shouldBeBossLevel && isBossLevel) {
+            // Exiting boss level
+            deactivateBossMode();
+        }
+    }
+
+    /**
+     * NEW: Activate boss level visual effects
+     */
+    private void activateBossMode() {
+        System.out.println("🔥 BOSS LEVEL ACTIVATED!");
+        isBossLevel = true;
+
+        // Add boss level style class
+        if (gameBoard != null) {
+            gameBoard.getStyleClass().add("boss-level");
+        }
+
+        // Add boss mode to game container
+        if (gameContainer != null) {
+            gameContainer.getStyleClass().add("boss-mode");
+        }
+
+        // Play boss level transition animation
+        playBossLevelTransition();
+
+        // Play boss level sound
+        SoundManager.playBossLevelSound();
+    }
+
+    /**
+     * NEW: Deactivate boss level visual effects
+     */
+    private void deactivateBossMode() {
+        System.out.println("✓ Boss level completed");
+        isBossLevel = false;
+
+        // Remove boss level style class
+        if (gameBoard != null) {
+            gameBoard.getStyleClass().remove("boss-level");
+        }
+
+        // Remove boss mode from game container
+        if (gameContainer != null) {
+            gameContainer.getStyleClass().remove("boss-mode");
+        }
+    }
+
+    /**
+     * NEW: Play boss level transition animation (screen flash)
+     */
+    private void playBossLevelTransition() {
+        if (gameContainer == null) return;
+
+        // Create flash effect
+        Rectangle flashOverlay = new Rectangle(300, 600);
+        flashOverlay.setFill(Color.rgb(255, 0, 68, 0.0));
+        flashOverlay.setMouseTransparent(true);
+
+        gameContainer.getChildren().add(flashOverlay);
+
+        // Animate flash
+        Timeline flashTimeline = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(flashOverlay.fillProperty(), Color.rgb(255, 0, 68, 0.0))
+                ),
+                new KeyFrame(Duration.millis(100),
+                        new KeyValue(flashOverlay.fillProperty(), Color.rgb(255, 0, 68, 0.7))
+                ),
+                new KeyFrame(Duration.millis(200),
+                        new KeyValue(flashOverlay.fillProperty(), Color.rgb(255, 0, 68, 0.0))
+                ),
+                new KeyFrame(Duration.millis(300),
+                        new KeyValue(flashOverlay.fillProperty(), Color.rgb(255, 0, 68, 0.5))
+                ),
+                new KeyFrame(Duration.millis(400),
+                        new KeyValue(flashOverlay.fillProperty(), Color.rgb(255, 0, 68, 0.0))
+                )
+        );
+
+        flashTimeline.setOnFinished(e -> {
+            gameContainer.getChildren().remove(flashOverlay);
+            showBossLevelNotification();
+        });
+
+        flashTimeline.play();
+    }
+
+    /**
+     * NEW: Show "BOSS LEVEL" notification
+     */
+    private void showBossLevelNotification() {
+        Text bossText = new Text("⚠ BOSS LEVEL ⚠");
+        bossText.setFill(Color.web("#ff0044"));
+        bossText.setFont(Font.font("Arial Black", 32));
+        bossText.setX(30);
+        bossText.setY(300);
+
+        gameContainer.getChildren().add(bossText);
+
+        // Animate notification
+        Timeline notificationTimeline = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(bossText.opacityProperty(), 0.0),
+                        new KeyValue(bossText.scaleXProperty(), 0.5),
+                        new KeyValue(bossText.scaleYProperty(), 0.5)
+                ),
+                new KeyFrame(Duration.millis(200),
+                        new KeyValue(bossText.opacityProperty(), 1.0),
+                        new KeyValue(bossText.scaleXProperty(), 1.2),
+                        new KeyValue(bossText.scaleYProperty(), 1.2)
+                ),
+                new KeyFrame(Duration.millis(1500),
+                        new KeyValue(bossText.opacityProperty(), 1.0)
+                ),
+                new KeyFrame(Duration.millis(2000),
+                        new KeyValue(bossText.opacityProperty(), 0.0)
+                )
+        );
+
+        notificationTimeline.setOnFinished(e -> gameContainer.getChildren().remove(bossText));
+        notificationTimeline.play();
+    }
+
     public void bindLevel(IntegerProperty levelProperty) {
         if (levelLabelInternal != null && levelProperty != null)
             levelLabelInternal.textProperty().bind(levelProperty.asString());
@@ -246,12 +433,14 @@ public class GuiController implements Initializable {
         if (isPause.get()) {
             isPause.set(false);
             if (slideTimeline != null) slideTimeline.play();
+            if (particleSystem != null) particleSystem.resume(); // NEW: Resume particles
             pauseOverlay.setVisible(false);
             SoundManager.resumeBackgroundMusic();
             refocusGamePanel();
         } else {
             isPause.set(true);
             if (slideTimeline != null) slideTimeline.pause();
+            if (particleSystem != null) particleSystem.pause(); // NEW: Pause particles
             pauseOverlay.setVisible(true);
             SoundManager.pauseBackgroundMusic();
         }
@@ -265,9 +454,21 @@ public class GuiController implements Initializable {
         isGameOver.set(false);
         isAnimatingLineClear = false;
         pendingClearedRows.clear();
+
+        // FIX: Hide game over panel when starting a new game
+        if (gameOverPanel != null) {
+            gameOverPanel.setVisible(false);
+            gameOverPanel.setManaged(false);
+        }
+
         SoundManager.startGameMusic();
         if (eventListener != null) eventListener.createNewGame();
         refocusGamePanel();
+
+        // NEW: Ensure particle system is running
+        if (particleSystem != null) {
+            particleSystem.resume();
+        }
     }
 
     private void resumeGame() {
@@ -275,13 +476,20 @@ public class GuiController implements Initializable {
     }
 
     private void quitGame() {
+        cleanup(); // NEW: Clean up resources
         SoundManager.stopBackgroundMusic();
         System.exit(0);
     }
 
     public void newGame() {
         if (slideTimeline != null) slideTimeline.stop();
-        if (gameOverPanel != null) gameOverPanel.setVisible(false);
+
+        // FIX: Hide game over panel when starting a new game
+        if (gameOverPanel != null) {
+            gameOverPanel.setVisible(false);
+            gameOverPanel.setManaged(false);
+        }
+
         menuGroup.setVisible(false);
         gameBoard.setVisible(true);
         SoundManager.startGameMusic();
@@ -293,6 +501,10 @@ public class GuiController implements Initializable {
         if (pauseOverlay != null) pauseOverlay.setVisible(false);
         refocusGamePanel();
         if (slideTimeline != null) slideTimeline.play();
+
+        // NEW: Reset boss mode
+        deactivateBossMode();
+        currentLevel = 1;
     }
 
     // ============================
@@ -965,8 +1177,19 @@ public class GuiController implements Initializable {
         gameBoard.setVisible(false);
         SoundManager.playGameOverSound();
         SoundManager.stopBackgroundMusic();
-        if (gameOverPanel != null) gameOverPanel.setVisible(true);
+
+        // FIX: Show game over panel
+        if (gameOverPanel != null) {
+            gameOverPanel.setVisible(true);
+            gameOverPanel.setManaged(true);
+            // You can also set a custom message if your GameOverPanel supports it
+            // gameOverPanel.setMessage("GAME OVER");
+        }
+
         if (pauseOverlay != null) pauseOverlay.setVisible(false);
+
+        // NEW: Clean up boss mode
+        deactivateBossMode();
     }
 
     // Sound control methods
@@ -1054,8 +1277,91 @@ public class GuiController implements Initializable {
 
     public void playRotationSound() { SoundManager.playRotationSound(); }
     public void playMoveSound() { SoundManager.playMoveSound(); }
+
+    /**
+     * NEW: Enhanced level up effect
+     */
+    public void playEnhancedLevelUpEffect() {
+        playLevelUpSound();
+
+        // Add visual flash effect
+        if (gameContainer != null) {
+            Rectangle levelUpFlash = new Rectangle(300, 600);
+            levelUpFlash.setFill(Color.rgb(0, 255, 204, 0.0));
+            levelUpFlash.setMouseTransparent(true);
+
+            gameContainer.getChildren().add(levelUpFlash);
+
+            Timeline flashTimeline = new Timeline(
+                    new KeyFrame(Duration.ZERO,
+                            new KeyValue(levelUpFlash.fillProperty(), Color.rgb(0, 255, 204, 0.0))
+                    ),
+                    new KeyFrame(Duration.millis(100),
+                            new KeyValue(levelUpFlash.fillProperty(), Color.rgb(0, 255, 204, 0.5))
+                    ),
+                    new KeyFrame(Duration.millis(300),
+                            new KeyValue(levelUpFlash.fillProperty(), Color.rgb(0, 255, 204, 0.0))
+                    )
+            );
+
+            flashTimeline.setOnFinished(e -> gameContainer.getChildren().remove(levelUpFlash));
+            flashTimeline.play();
+        }
+
+        // Show "LEVEL UP" notification
+        showLevelUpNotification();
+    }
+
+    /**
+     * NEW: Show level up notification
+     */
+    private void showLevelUpNotification() {
+        Text levelUpText = new Text("LEVEL UP!");
+        levelUpText.setFill(Color.web("#00ffcc"));
+        levelUpText.setFont(Font.font("Arial Bold", 28));
+        levelUpText.setX(80);
+        levelUpText.setY(300);
+
+        gameContainer.getChildren().add(levelUpText);
+
+        Timeline notificationTimeline = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(levelUpText.opacityProperty(), 0.0),
+                        new KeyValue(levelUpText.scaleXProperty(), 0.7),
+                        new KeyValue(levelUpText.scaleYProperty(), 0.7)
+                ),
+                new KeyFrame(Duration.millis(200),
+                        new KeyValue(levelUpText.opacityProperty(), 1.0),
+                        new KeyValue(levelUpText.scaleXProperty(), 1.1),
+                        new KeyValue(levelUpText.scaleYProperty(), 1.1)
+                ),
+                new KeyFrame(Duration.millis(800),
+                        new KeyValue(levelUpText.opacityProperty(), 0.0)
+                )
+        );
+
+        notificationTimeline.setOnFinished(e -> gameContainer.getChildren().remove(levelUpText));
+        notificationTimeline.play();
+    }
+
     public void playLevelUpSound() { SoundManager.playLevelUpSound(); }
+
     public void onSoundSettingsChanged() { updateSoundDisplay(); }
+
+    // NEW: Cleanup method - call on game over or exit
+    public void cleanup() {
+        if (particleSystem != null) {
+            particleSystem.stop();
+        }
+        deactivateBossMode();
+    }
+
+    /**
+     * NEW: Public method for GameController to trigger boss level
+     */
+    public void setBossLevel(int level) {
+        Platform.runLater(() -> checkBossLevel(level));
+    }
 
     // Getters
     public boolean isPaused() { return isPause.get(); }
@@ -1069,6 +1375,10 @@ public class GuiController implements Initializable {
     public int getGridRows() { return GRID_ROWS; }
     public int getGridCols() { return GRID_COLS; }
     public boolean isAnimatingLineClear() { return isAnimatingLineClear; }
+
+    // NEW: Boss level getters
+    public boolean isBossLevel() { return isBossLevel; }
+    public int getCurrentLevel() { return currentLevel; }
 
     /**
      * Play line clear animation - compatibility method for GameController

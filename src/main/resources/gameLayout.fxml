@@ -15,6 +15,21 @@
       stylesheets="@window_style.css">
 
     <!-- ======================================================
+         BACKGROUND GRADIENT OVERLAY FOR DEPTH
+    ====================================================== -->
+    <Rectangle width="500" height="650" mouseTransparent="true" styleClass="gradient-overlay"/>
+
+    <!-- ======================================================
+         PARTICLE SYSTEM CONTAINER (Stars)
+    ====================================================== -->
+    <Pane fx:id="particleContainer"
+          prefWidth="500" prefHeight="650"
+          mouseTransparent="true"
+          pickOnBounds="false"
+          style="-fx-background-color: transparent;">
+    </Pane>
+
+    <!-- ======================================================
          MAIN GAME BOARD - OPTIMIZED LAYERED RENDERING
     ====================================================== -->
     <Group fx:id="gameBoard" layoutX="50" layoutY="25" visible="false" styleClass="gameBoard">
@@ -69,56 +84,69 @@
     ====================================================== -->
     <VBox fx:id="nextPieceContainer"
           layoutX="370" layoutY="25"
-          spacing="15" alignment="TOP_CENTER"
+          spacing="18" alignment="TOP_CENTER"
           prefWidth="110" maxWidth="110">
 
-        <Label text="Next Piece"
-               styleClass="nextPieceLabel"/>
+        <!-- Next Piece Label with enhanced styling -->
+        <Label text="NEXT" styleClass="nextPieceLabel"/>
 
-        <!-- Next piece panel -->
+        <!-- Next piece panel with glass effect -->
         <Pane fx:id="nextPiecePanel"
               prefWidth="80" prefHeight="80"
               styleClass="nextPiecePanel">
         </Pane>
 
-        <!-- STATS PANEL -->
-        <VBox fx:id="statsPanel" spacing="8" alignment="CENTER" prefWidth="110"
+        <!-- STATS PANEL - Enhanced glass morphism -->
+        <VBox fx:id="statsPanel" spacing="10" alignment="CENTER" prefWidth="110"
               styleClass="statsPanel">
 
             <Label text="STATS" styleClass="statsTitle"/>
-            <Separator style="-fx-padding: 3;"/>
+            <Separator style="-fx-padding: 4;"/>
 
-            <GridPane hgap="8" vgap="6" alignment="CENTER">
-                <Label text="LEVEL" styleClass="statsLabel" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                <Label fx:id="levelLabelInternal" text="1" styleClass="statsValue" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+            <GridPane hgap="10" vgap="8" alignment="CENTER">
+                <Label text="LEVEL" styleClass="statsLabel"
+                       GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <Label fx:id="levelLabelInternal" text="1" styleClass="statsValue"
+                       GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
-                <Label text="LINES" styleClass="statsLabel" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-                <Label fx:id="linesLabel" text="0" styleClass="statsValue" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="LINES" styleClass="statsLabel"
+                       GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <Label fx:id="linesLabel" text="0" styleClass="statsValue"
+                       GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-                <Label text="SCORE" styleClass="statsLabel" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                <Label fx:id="scoreLabelInternal" text="0" styleClass="statsValue" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="SCORE" styleClass="statsLabel"
+                       GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <Label fx:id="scoreLabelInternal" text="0" styleClass="statsValue"
+                       GridPane.rowIndex="2" GridPane.columnIndex="1"/>
             </GridPane>
         </VBox>
 
-        <!-- SOUND CONTROLS -->
+        <!-- SOUND CONTROLS - Enhanced styling -->
         <VBox fx:id="soundPanel" spacing="8" alignment="CENTER" prefWidth="110">
 
-            <Label text="SOUND" style="-fx-font-family: 'Orbitron'; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #ffaa00;"/>
+            <Label text="SOUND"
+                   style="-fx-font-family: 'Orbitron'; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #ffaa00;"/>
             <Separator style="-fx-padding: 2;"/>
 
-            <VBox spacing="4" alignment="CENTER">
-                <Label text="Master" style="-fx-text-fill: #cccccc; -fx-font-size: 11px;"/>
-                <ToggleButton fx:id="soundToggleButton" text="ON" style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 20;"/>
+            <VBox spacing="5" alignment="CENTER">
+                <Label text="Master"
+                       style="-fx-text-fill: #cccccc; -fx-font-size: 11px; -fx-font-weight: bold;"/>
+                <ToggleButton fx:id="soundToggleButton" text="ON"
+                              style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 22;"/>
             </VBox>
 
-            <VBox spacing="4" alignment="CENTER">
-                <Label text="Music" style="-fx-text-fill: #cccccc; -fx-font-size: 11px;"/>
-                <ToggleButton fx:id="musicToggleButton" text="ON" style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 20;"/>
+            <VBox spacing="5" alignment="CENTER">
+                <Label text="Music"
+                       style="-fx-text-fill: #cccccc; -fx-font-size: 11px; -fx-font-weight: bold;"/>
+                <ToggleButton fx:id="musicToggleButton" text="ON"
+                              style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 22;"/>
             </VBox>
 
-            <VBox spacing="4" alignment="CENTER">
-                <Label text="Effects" style="-fx-text-fill: #cccccc; -fx-font-size: 11px;"/>
-                <ToggleButton fx:id="soundsToggleButton" text="ON" style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 20;"/>
+            <VBox spacing="5" alignment="CENTER">
+                <Label text="Effects"
+                       style="-fx-text-fill: #cccccc; -fx-font-size: 11px; -fx-font-weight: bold;"/>
+                <ToggleButton fx:id="soundsToggleButton" text="ON"
+                              style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 22;"/>
             </VBox>
         </VBox>
     </VBox>
@@ -126,25 +154,38 @@
     <!-- ======================================================
          NOTIFICATIONS & GAME OVER
     ====================================================== -->
-    <Group fx:id="groupNotification" layoutX="50" layoutY="25" pickOnBounds="false" mouseTransparent="true">
-        <VBox alignment="CENTER" prefWidth="300" prefHeight="600" pickOnBounds="false" mouseTransparent="true">
+    <Group fx:id="groupNotification" layoutX="50" layoutY="25"
+           pickOnBounds="false" mouseTransparent="true">
+        <VBox alignment="CENTER" prefWidth="300" prefHeight="600"
+              pickOnBounds="false" mouseTransparent="true">
             <GameOverPanel fx:id="gameOverPanel" visible="false"/>
         </VBox>
     </Group>
 
     <!-- ======================================================
-         MENU OVERLAY
+         MENU OVERLAY - Enhanced Premium Design
     ====================================================== -->
     <Group fx:id="menuGroup" layoutX="50" layoutY="25" visible="true">
-        <VBox alignment="CENTER" spacing="20" prefWidth="300" prefHeight="600"
-              style="-fx-background-color: rgba(0,0,0,0.95); -fx-border-color: #ffffff; -fx-border-width: 2;">
+        <VBox alignment="CENTER" spacing="25" prefWidth="300" prefHeight="600"
+              style="-fx-background-color: rgba(0,0,0,0.95); -fx-border-color: rgba(0,255,255,0.6); -fx-border-width: 3; -fx-border-radius: 12; -fx-background-radius: 12;">
 
-            <Label text="TETRIS" style="-fx-text-fill: #00ffff; -fx-font-size: 48px; -fx-font-weight: bold;"/>
-            <Separator style="-fx-padding: 10;"/>
+            <!-- Enhanced title with gradient and glow -->
+            <Label text="TETRIS" styleClass="menu-title"
+                   style="-fx-font-size: 64px; -fx-font-weight: 900;"/>
 
-            <Button fx:id="startButton" text="Start Game" prefWidth="200" prefHeight="50"/>
-            <Button fx:id="resumeButton" text="Resume Game" prefWidth="200" prefHeight="50"/>
-            <Button fx:id="quitButton" text="Quit" prefWidth="200" prefHeight="50"/>
+            <Separator style="-fx-padding: 15; -fx-background-color: rgba(0,255,255,0.5);"/>
+
+            <!-- Enhanced buttons -->
+            <Button fx:id="startButton" text="START GAME"
+                    prefWidth="220" prefHeight="55"/>
+            <Button fx:id="resumeButton" text="RESUME"
+                    prefWidth="220" prefHeight="55"/>
+            <Button fx:id="quitButton" text="QUIT"
+                    prefWidth="220" prefHeight="55"/>
+
+            <!-- Version/Credits (optional) -->
+            <Label text="v2.0 | PREMIUM EDITION"
+                   style="-fx-text-fill: rgba(0,255,255,0.5); -fx-font-size: 10px; -fx-padding: 20 0 0 0;"/>
         </VBox>
     </Group>
 </Pane>
