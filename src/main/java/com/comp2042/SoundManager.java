@@ -24,20 +24,26 @@ public class SoundManager {
     public static final String SOUND_ROTATION = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\rotation.wav";
     public static final String SOUND_TOUCH_FLOOR = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\touch floor.wav";
 
+    // NEW: Power-up sound (reusing level up sound)
+    public static final String SOUND_POWER_UP = SOUND_LEVEL_UP;
+
+    // NEW: Victory sound (reusing level up sound with enhanced effect)
+    public static final String SOUND_VICTORY = SOUND_LEVEL_UP;
+
     // NEW: Boss level sound constants - Updated with correct paths
     public static final String SOUND_BOSS_LEVEL = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\bosslevel_levelup.mp3";
     public static final String SOUND_BOSS_MUSIC = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\boss_level_background.mp3";
 
     // Sound players
     private static Map<String, Clip> wavClips = new HashMap<>();
-    private static Map<String, Clip> mp3Clips = new HashMap<>(); // NEW: For MP3 files
+    private static Map<String, Clip> mp3Clips = new HashMap<>();
     private static boolean backgroundMusicPlaying = false;
     private static Thread backgroundMusicThread;
     private static boolean stopBackgroundMusic = false;
 
     // Background music clip (for WAV files)
     private static Clip backgroundMusicClip;
-    private static Clip bossMusicClip; // NEW: Separate clip for boss music
+    private static Clip bossMusicClip;
 
     // NEW: Boss mode tracking
     private static boolean bossModeActive = false;
@@ -76,7 +82,7 @@ public class SoundManager {
     }
 
     /**
-     * NEW: Initialize boss level sounds with fallback
+     * Initialize boss level sounds with fallback
      */
     private static void initializeBossLevelSounds() {
         // Try to load boss level sound (MP3)
@@ -131,14 +137,12 @@ public class SoundManager {
     }
 
     /**
-     * NEW: Initialize MP3 clip (with fallback to WAV system if possible)
+     * Initialize MP3 clip (with fallback to WAV system if possible)
      */
     private static void initializeMp3Clip(String filePath, String soundName) {
         try {
             File soundFile = new File(filePath);
             if (soundFile.exists() && filePath.toLowerCase().endsWith(".mp3")) {
-                // Note: Java's built-in AudioSystem doesn't support MP3 directly
-                // We'll create a placeholder clip for tracking
                 Clip placeholderClip = AudioSystem.getClip();
                 mp3Clips.put(filePath, placeholderClip);
                 System.out.println("✓ " + soundName + " MP3 registered: " + getFileName(filePath));
@@ -152,7 +156,7 @@ public class SoundManager {
     }
 
     /**
-     * NEW: Play MP3 sound effect (with WAV fallback)
+     * Play MP3 sound effect (with WAV fallback)
      */
     private static void playMp3Sound(String fileName) {
         if (!soundsEnabled || soundVolume <= 0) return;
@@ -163,9 +167,8 @@ public class SoundManager {
 
         // Fallback to level up sound for boss level, normal sounds for others
         if (fileName.equals(SOUND_BOSS_LEVEL)) {
-            playLevelUpSound(); // Fallback for boss level sound
+            playLevelUpSound();
         } else if (fileName.equals(SOUND_BOSS_MUSIC)) {
-            // For boss music, we'll handle it differently
             System.out.println("⚠ Boss music MP3 cannot be played, using normal music");
         }
     }
@@ -256,7 +259,7 @@ public class SoundManager {
     }
 
     /**
-     * NEW: Play normal background music (helper method)
+     * Play normal background music (helper method)
      */
     private static void playNormalBackgroundMusic() {
         Clip clip = wavClips.get(SOUND_BACKGROUND);
@@ -305,7 +308,67 @@ public class SoundManager {
     }
 
     /**
-     * NEW: Switch to boss level music (more intense)
+     * NEW: Play victory sound (combination of level up and game over sounds)
+     */
+    public static void playVictorySound() {
+        if (!soundsEnabled || currentSoundVolume == 0) return;
+
+        try {
+            System.out.println("🎉 PLAYING VICTORY SOUND!");
+
+            // Save original volumes
+            double originalSoundVolume = soundVolume;
+            double originalMusicVolume = musicVolume;
+
+            // Temporarily increase sound volume for victory
+            soundVolume = Math.min(1.0, soundVolume * 1.5);
+
+            // Play a sequence of sounds for victory celebration
+            new Thread(() -> {
+                try {
+                    // 1. Play level up sound (first time)
+                    playLevelUpSound();
+                    Thread.sleep(300);
+
+                    // 2. Play game over sound with lower volume (reused as fanfare)
+                    double tempVolume = soundVolume;
+                    soundVolume = tempVolume * 0.7;
+                    playGameOverSound();
+                    soundVolume = tempVolume;
+                    Thread.sleep(400);
+
+                    // 3. Play level up sound again (echo effect)
+                    playLevelUpSound();
+                    Thread.sleep(200);
+
+                    // 4. Play quick jump sound (celebratory)
+                    playMoveSound();
+                    Thread.sleep(150);
+
+                    // 5. Final level up sound
+                    playLevelUpSound();
+
+                    // Restore original volume
+                    soundVolume = originalSoundVolume;
+                    musicVolume = originalMusicVolume;
+
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    // Restore volumes if interrupted
+                    soundVolume = originalSoundVolume;
+                    musicVolume = originalMusicVolume;
+                }
+            }).start();
+
+        } catch (Exception e) {
+            System.err.println("❌ Error playing victory sound: " + e.getMessage());
+            // Fallback to simple level up sound
+            playLevelUpSound();
+        }
+    }
+
+    /**
+     * Switch to boss level music (more intense)
      */
     public static void startBossMusic() {
         if (!soundsEnabled || currentMusicVolume == 0) return;
@@ -339,7 +402,7 @@ public class SoundManager {
     }
 
     /**
-     * NEW: Return to normal game music
+     * Return to normal game music
      */
     public static void stopBossMusic() {
         if (!bossModeActive) return;
@@ -353,7 +416,7 @@ public class SoundManager {
     }
 
     /**
-     * NEW: Play enhanced level up sound with echo effect
+     * Play enhanced level up sound with echo effect
      */
     public static void playEnhancedLevelUpSound() {
         if (!soundsEnabled || currentSoundVolume == 0) return;
@@ -388,7 +451,7 @@ public class SoundManager {
     }
 
     /**
-     * NEW: Play dramatic game over sound
+     * Play dramatic game over sound
      */
     public static void playEnhancedGameOverSound() {
         if (!soundsEnabled || currentSoundVolume == 0) return;
@@ -425,6 +488,49 @@ public class SoundManager {
             System.err.println("❌ Error playing enhanced game over sound: " + e.getMessage());
             playGameOverSound(); // Fallback to regular sound
         }
+    }
+
+    /**
+     * NEW: Play victory sequence with music fade and multiple sounds
+     */
+    public static void playVictorySequence() {
+        if (!soundsEnabled) return;
+
+        new Thread(() -> {
+            try {
+                // 1. Fade out current music
+                if (backgroundMusicPlaying) {
+                    for (int i = 100; i >= 0; i -= 20) {
+                        double fadeVolume = (musicVolume * i) / 100.0;
+                        setMusicVolume(fadeVolume);
+                        Thread.sleep(100);
+                    }
+                    stopBackgroundMusic();
+                    setMusicVolume(currentMusicVolume);
+                }
+
+                // 2. Wait a moment
+                Thread.sleep(200);
+
+                // 3. Play victory sound sequence
+                playVictorySound();
+
+                // 4. After victory sounds, play celebratory music (reuse background music at higher volume)
+                Thread.sleep(2000); // Wait for victory sounds to finish
+
+                if (soundsEnabled && currentMusicVolume > 0) {
+                    double originalMusicVolume = musicVolume;
+                    musicVolume = Math.min(1.0, musicVolume * 1.3); // 30% louder for celebration
+                    startGameMusic();
+                    musicVolume = originalMusicVolume;
+                }
+
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                System.err.println("❌ Error in victory sequence: " + e.getMessage());
+            }
+        }).start();
     }
 
     /**
@@ -652,6 +758,13 @@ public class SoundManager {
 
     public static void playGameOverSound() {
         playSound(SOUND_GAME_OVER);
+    }
+
+    /**
+     * NEW: Play power-up sound (uses level up sound)
+     */
+    public static void playPowerUpSound() {
+        playSound(SOUND_POWER_UP);
     }
 
     /**

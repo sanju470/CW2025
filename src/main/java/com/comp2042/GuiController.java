@@ -28,7 +28,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * GuiController - Enhanced with particle system and boss level effects
+ * GuiController - Enhanced with particle system, boss level effects, and victory condition
  */
 public class GuiController implements Initializable {
 
@@ -52,7 +52,7 @@ public class GuiController implements Initializable {
     @FXML private ToggleButton soundToggleButton;
     @FXML private ToggleButton musicToggleButton;
     @FXML private ToggleButton soundsToggleButton;
-    @FXML private Pane particleContainer; // NEW: Particle system container
+    @FXML private Pane particleContainer;
 
     // Rendering components
     private Rectangle[][] backgroundMatrix;
@@ -63,6 +63,7 @@ public class GuiController implements Initializable {
     private InputEventListener eventListener;
     private final BooleanProperty isPause = new SimpleBooleanProperty(false);
     private final BooleanProperty isGameOver = new SimpleBooleanProperty(false);
+    private final BooleanProperty isVictory = new SimpleBooleanProperty(false);
 
     // Grid dimensions
     private static final double GRID_WIDTH = 300.0;
@@ -87,10 +88,13 @@ public class GuiController implements Initializable {
     private boolean isAnimatingLineClear = false;
     private List<Integer> pendingClearedRows = new ArrayList<>();
 
-    // NEW: Particle system and boss level fields
+    // Game progression
     private ParticleSystem particleSystem;
     private int currentLevel = 1;
     private boolean isBossLevel = false;
+    private GameController gameController;
+    private int totalLinesCleared = 0;
+    private static final int VICTORY_LINES = 30; // Lines needed to win (Level 1: 10, Level 2: 10, Level 3: 10)
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -106,7 +110,7 @@ public class GuiController implements Initializable {
         menuGroup.setVisible(true);
         gameBoard.setVisible(false);
 
-        // FIX: Hide game over panel on initialization
+        // Hide game over panel on initialization
         if (gameOverPanel != null) {
             gameOverPanel.setVisible(false);
             gameOverPanel.setManaged(false);
@@ -117,13 +121,18 @@ public class GuiController implements Initializable {
         SoundManager.setSoundVolume(0.7);
         updateSoundDisplay();
 
-        // NEW: Initialize particle system
+        // Initialize particle system
         initParticleSystem();
 
-        // NEW: Setup level change listener
+        // Setup level change listener
         setupLevelChangeListener();
 
-        System.out.println("=== GUI CONTROLLER INITIALIZED WITH ENHANCEMENTS ===");
+        System.out.println("=== GUI CONTROLLER INITIALIZED WITH VICTORY SYSTEM ===");
+        System.out.println("Victory Condition: Clear " + VICTORY_LINES + " total lines");
+    }
+
+    public void setGameController(GameController gameController) {
+        this.gameController = gameController;
     }
 
     private void loadCustomFonts() {
@@ -144,9 +153,8 @@ public class GuiController implements Initializable {
         Objects.requireNonNull(menuGroup, "menuGroup not injected");
         Objects.requireNonNull(gameContainer, "gameContainer not injected");
 
-        // FIX: Check gameOverPanel but don't require it to avoid crash
         if (gameOverPanel == null) {
-            System.out.println("⚠ GameOverPanel not injected - game over messages may not show");
+            System.out.println("⚠ GameOverPanel not injected - game over/victory messages may not show");
         }
     }
 
@@ -156,7 +164,8 @@ public class GuiController implements Initializable {
         gamePanel.setOnKeyReleased(this::handleKeyReleased);
 
         gamePanel.focusedProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal && gameBoard.isVisible() && !isPause.get() && !isGameOver.get() && !isAnimatingLineClear) {
+            if (newVal && gameBoard.isVisible() && !isPause.get() && !isGameOver.get()
+                    && !isVictory.get() && !isAnimatingLineClear) {
                 Platform.runLater(() -> gamePanel.requestFocus());
             }
         });
@@ -210,7 +219,8 @@ public class GuiController implements Initializable {
     }
 
     private void refocusGamePanel() {
-        if (gameBoard.isVisible() && !isPause.get() && !isGameOver.get() && !isAnimatingLineClear) {
+        if (gameBoard.isVisible() && !isPause.get() && !isGameOver.get()
+                && !isVictory.get() && !isAnimatingLineClear) {
             Platform.runLater(() -> gamePanel.requestFocus());
         }
     }
@@ -231,9 +241,6 @@ public class GuiController implements Initializable {
         return overlay;
     }
 
-    /**
-     * NEW: Initialize the particle system for floating stars
-     */
     private void initParticleSystem() {
         if (particleContainer != null) {
             particleSystem = new ParticleSystem(particleContainer);
@@ -244,9 +251,6 @@ public class GuiController implements Initializable {
         }
     }
 
-    /**
-     * NEW: Setup listener for level changes to trigger boss mode
-     */
     private void setupLevelChangeListener() {
         if (levelLabelInternal != null) {
             levelLabelInternal.textProperty().addListener((obs, oldVal, newVal) -> {
@@ -254,85 +258,72 @@ public class GuiController implements Initializable {
                     int newLevel = Integer.parseInt(newVal);
                     if (newLevel != currentLevel) {
                         currentLevel = newLevel;
-                        checkBossLevel(newLevel);
+
+                        // Only Level 3 is boss level
+                        boolean shouldBeBossLevel = (newLevel == 3);
+
+                        if (shouldBeBossLevel && !isBossLevel) {
+                            activateBossMode();
+                        } else if (!shouldBeBossLevel && isBossLevel) {
+                            deactivateBossMode();
+                        }
+
+                        // Show level up effect for any level change (except initial)
+                        if (!oldVal.isEmpty() && !oldVal.equals("1")) {
+                            playEnhancedLevelUpEffect();
+                        }
                     }
                 } catch (NumberFormatException ignored) {}
             });
         }
     }
 
-    /**
-     * NEW: Check if current level is a boss level (every 3rd level)
-     * and update UI accordingly
-     */
-    private void checkBossLevel(int level) {
-        boolean shouldBeBossLevel = (level > 0 && level % 3 == 0);
-
-        if (shouldBeBossLevel && !isBossLevel) {
-            // Entering boss level
+    public void checkBossLevelFromGameController() {
+        if (gameController != null && gameController.isBossMode() && !isBossLevel) {
             activateBossMode();
-        } else if (!shouldBeBossLevel && isBossLevel) {
-            // Exiting boss level
+        } else if (gameController != null && !gameController.isBossMode() && isBossLevel) {
             deactivateBossMode();
         }
     }
 
-    /**
-     * NEW: Activate boss level visual effects
-     */
     private void activateBossMode() {
-        System.out.println("🔥 BOSS LEVEL ACTIVATED!");
+        System.out.println("🔥 BOSS LEVEL ACTIVATED! (Level 3)");
         isBossLevel = true;
 
-        // Add boss level style class
         if (gameBoard != null) {
             gameBoard.getStyleClass().add("boss-level");
         }
 
-        // Add boss mode to game container
         if (gameContainer != null) {
             gameContainer.getStyleClass().add("boss-mode");
         }
 
-        // Play boss level transition animation
         playBossLevelTransition();
-
-        // Play boss level sound
-        SoundManager.playBossLevelSound();
+        playBossLevelSound();
     }
 
-    /**
-     * NEW: Deactivate boss level visual effects
-     */
     private void deactivateBossMode() {
         System.out.println("✓ Boss level completed");
         isBossLevel = false;
 
-        // Remove boss level style class
         if (gameBoard != null) {
             gameBoard.getStyleClass().remove("boss-level");
         }
 
-        // Remove boss mode from game container
         if (gameContainer != null) {
             gameContainer.getStyleClass().remove("boss-mode");
         }
     }
 
-    /**
-     * NEW: Play boss level transition animation (screen flash)
-     */
     private void playBossLevelTransition() {
         if (gameContainer == null) return;
 
-        // Create flash effect
         Rectangle flashOverlay = new Rectangle(300, 600);
         flashOverlay.setFill(Color.rgb(255, 0, 68, 0.0));
         flashOverlay.setMouseTransparent(true);
 
         gameContainer.getChildren().add(flashOverlay);
 
-        // Animate flash
         Timeline flashTimeline = new Timeline(
                 new KeyFrame(Duration.ZERO,
                         new KeyValue(flashOverlay.fillProperty(), Color.rgb(255, 0, 68, 0.0))
@@ -359,9 +350,6 @@ public class GuiController implements Initializable {
         flashTimeline.play();
     }
 
-    /**
-     * NEW: Show "BOSS LEVEL" notification
-     */
     private void showBossLevelNotification() {
         Text bossText = new Text("⚠ BOSS LEVEL ⚠");
         bossText.setFill(Color.web("#ff0044"));
@@ -371,7 +359,6 @@ public class GuiController implements Initializable {
 
         gameContainer.getChildren().add(bossText);
 
-        // Animate notification
         Timeline notificationTimeline = new Timeline(
                 new KeyFrame(Duration.ZERO,
                         new KeyValue(bossText.opacityProperty(), 0.0),
@@ -411,36 +398,36 @@ public class GuiController implements Initializable {
     }
 
     private void handleKeyPressed(KeyEvent e) {
-        if (eventListener != null && !isAnimatingLineClear) {
+        if (eventListener != null && !isAnimatingLineClear && !isVictory.get()) {
             eventListener.handleKeyPressed(e, isPause.get(), isGameOver.get(), this);
         }
     }
 
     private void handleKeyReleased(KeyEvent e) {
-        if (eventListener != null) {
+        if (eventListener != null && !isVictory.get()) {
             eventListener.handleKeyReleased(e, slidingState);
         }
     }
 
     private void handleSliding() {
-        if (eventListener != null && !isAnimatingLineClear) {
+        if (eventListener != null && !isAnimatingLineClear && !isVictory.get()) {
             eventListener.handleSlidingMovement(slidingState, isPause.get(), isGameOver.get(), this);
         }
     }
 
     public void togglePause() {
-        if (isGameOver.get() || isAnimatingLineClear) return;
+        if (isGameOver.get() || isAnimatingLineClear || isVictory.get()) return;
         if (isPause.get()) {
             isPause.set(false);
             if (slideTimeline != null) slideTimeline.play();
-            if (particleSystem != null) particleSystem.resume(); // NEW: Resume particles
+            if (particleSystem != null) particleSystem.resume();
             pauseOverlay.setVisible(false);
             SoundManager.resumeBackgroundMusic();
             refocusGamePanel();
         } else {
             isPause.set(true);
             if (slideTimeline != null) slideTimeline.pause();
-            if (particleSystem != null) particleSystem.pause(); // NEW: Pause particles
+            if (particleSystem != null) particleSystem.pause();
             pauseOverlay.setVisible(true);
             SoundManager.pauseBackgroundMusic();
         }
@@ -452,10 +439,12 @@ public class GuiController implements Initializable {
         gameBoard.setVisible(true);
         isPause.set(false);
         isGameOver.set(false);
+        isVictory.set(false);
         isAnimatingLineClear = false;
         pendingClearedRows.clear();
+        totalLinesCleared = 0;
 
-        // FIX: Hide game over panel when starting a new game
+        // Hide game over panel
         if (gameOverPanel != null) {
             gameOverPanel.setVisible(false);
             gameOverPanel.setManaged(false);
@@ -465,18 +454,25 @@ public class GuiController implements Initializable {
         if (eventListener != null) eventListener.createNewGame();
         refocusGamePanel();
 
-        // NEW: Ensure particle system is running
+        // Ensure particle system is running
         if (particleSystem != null) {
             particleSystem.resume();
         }
+
+        // Reset boss level state
+        isBossLevel = false;
+        currentLevel = 1;
+        deactivateBossMode();
+
+        System.out.println("Victory progress: " + totalLinesCleared + "/" + VICTORY_LINES + " lines");
     }
 
     private void resumeGame() {
-        if (!isGameOver.get()) togglePause();
+        if (!isGameOver.get() && !isVictory.get()) togglePause();
     }
 
     private void quitGame() {
-        cleanup(); // NEW: Clean up resources
+        cleanup();
         SoundManager.stopBackgroundMusic();
         System.exit(0);
     }
@@ -484,7 +480,7 @@ public class GuiController implements Initializable {
     public void newGame() {
         if (slideTimeline != null) slideTimeline.stop();
 
-        // FIX: Hide game over panel when starting a new game
+        // Hide game over panel
         if (gameOverPanel != null) {
             gameOverPanel.setVisible(false);
             gameOverPanel.setManaged(false);
@@ -495,16 +491,20 @@ public class GuiController implements Initializable {
         SoundManager.startGameMusic();
         if (eventListener != null) eventListener.createNewGame();
         isGameOver.set(false);
+        isVictory.set(false);
         isPause.set(false);
         isAnimatingLineClear = false;
         pendingClearedRows.clear();
+        totalLinesCleared = 0;
         if (pauseOverlay != null) pauseOverlay.setVisible(false);
         refocusGamePanel();
         if (slideTimeline != null) slideTimeline.play();
 
-        // NEW: Reset boss mode
+        // Reset boss mode
         deactivateBossMode();
         currentLevel = 1;
+
+        System.out.println("Victory progress: " + totalLinesCleared + "/" + VICTORY_LINES + " lines");
     }
 
     // ============================
@@ -661,20 +661,6 @@ public class GuiController implements Initializable {
                 }
             }
         }
-
-        System.out.println("Board updated. Rows with content:");
-        for (int r = 0; r < GRID_ROWS; r++) {
-            boolean hasContent = false;
-            for (int c = 0; c < GRID_COLS; c++) {
-                if (gameStateMatrix[r][c] != 0) {
-                    hasContent = true;
-                    break;
-                }
-            }
-            if (hasContent) {
-                System.out.println("Row " + r + ": " + Arrays.toString(gameStateMatrix[r]));
-            }
-        }
     }
 
     // ============================
@@ -689,15 +675,14 @@ public class GuiController implements Initializable {
 
         Platform.runLater(() -> {
             try {
-                System.out.println("=== HANDLE DOWN RESULT ===");
-                System.out.println("Data locked: " + data.isLocked());
-                System.out.println("Has board matrix: " + (data.getBoardMatrix() != null));
-
                 if (data.isLocked()) {
                     handleLockedBrick(data);
                 } else {
                     handleMovingBrick(data);
                 }
+
+                // Check boss level status after brick placement
+                checkBossLevelFromGameController();
             } catch (Exception e) {
                 System.err.println("❌ Error in handleDownResult: " + e.getMessage());
                 e.printStackTrace();
@@ -708,9 +693,6 @@ public class GuiController implements Initializable {
     private void handleLockedBrick(DownData data) {
         Platform.runLater(() -> {
             try {
-                System.out.println("=== HANDLE LOCKED BRICK ===");
-                System.out.println("Has ClearRow: " + (data.getClearRow() != null));
-
                 // Immediately update the board with the locked state
                 if (data.getBoardMatrix() != null) {
                     updateGameState(data.getBoardMatrix());
@@ -756,21 +738,15 @@ public class GuiController implements Initializable {
             return;
         }
 
-        System.out.println("Refreshing background...");
-        int filledCells = 0;
-
         for (int row = 0; row < GRID_ROWS; row++) {
             for (int col = 0; col < GRID_COLS; col++) {
                 Rectangle rect = backgroundMatrix[row][col];
                 if (rect != null) {
                     int cellValue = gameStateMatrix[row][col];
-                    if (cellValue != 0) filledCells++;
                     updateCellAppearance(rect, cellValue);
                 }
             }
         }
-
-        System.out.println("Background refreshed. Filled cells: " + filledCells);
     }
 
     private void updateCellAppearance(Rectangle rect, int cellValue) {
@@ -895,47 +871,121 @@ public class GuiController implements Initializable {
         }
     }
 
-    /**
-     * FIXED: Handle row clearing with immediate board update
-     */
     private void handleRowClearing(DownData data) {
         ClearRow clearRow = data.getClearRow();
         if (clearRow != null && clearRow.getLinesRemoved() > 0) {
-            System.out.println("=== LINE CLEARING DETECTED ===");
-            System.out.println("Lines removed: " + clearRow.getLinesRemoved());
-            System.out.println("Cleared rows: " + clearRow.getClearedRows());
-
             SoundManager.playLineClearSound();
+
+            // Update victory progress
+            totalLinesCleared += clearRow.getLinesRemoved();
+            System.out.println("Victory progress: " + totalLinesCleared + "/" + VICTORY_LINES + " lines");
 
             // Store cleared rows for animation
             pendingClearedRows = new ArrayList<>(clearRow.getClearedRows());
 
             // CRITICAL FIX: Immediately update the board with cleared state
             if (clearRow.getNewMatrix() != null) {
-                System.out.println("Immediately updating board with cleared matrix");
                 updateGameState(clearRow.getNewMatrix());
                 refreshBackground();
             }
 
             // Play animation over the already cleared board
             playSimpleLineClearAnimation(clearRow, () -> {
-                System.out.println("Animation completed");
-
                 // Clear pending state
                 pendingClearedRows.clear();
+
+                // Check victory condition after line clear
+                checkVictoryCondition();
 
                 // Spawn next brick
                 spawnNextBrick();
             });
         } else {
-            System.out.println("No lines cleared, spawning next brick");
             spawnNextBrick();
         }
     }
 
-    /**
-     * Simplified line clear animation that works with already cleared board
-     */
+    private void checkVictoryCondition() {
+        // Victory condition: Clear total lines (Level 1: 10, Level 2: 10, Level 3: 10)
+        if (totalLinesCleared >= VICTORY_LINES) {
+            Platform.runLater(() -> {
+                if (!isVictory.get()) {
+                    triggerVictory();
+                }
+            });
+        }
+    }
+
+    private void triggerVictory() {
+        System.out.println("🎉 VICTORY ACHIEVED! " + totalLinesCleared + " lines cleared!");
+        isVictory.set(true);
+
+        // Stop game timers
+        if (slideTimeline != null) {
+            slideTimeline.stop();
+        }
+
+        // Stop particle system
+        if (particleSystem != null) {
+            particleSystem.stop();
+        }
+
+        // Play victory sound
+        playVictorySound();
+        SoundManager.stopBackgroundMusic();
+
+        // Deactivate boss mode if active
+        deactivateBossMode();
+
+        // Show victory message using game over panel
+        if (gameOverPanel != null) {
+            gameOverPanel.setVictoryMode(getCurrentScore());
+            gameOverPanel.setVisible(true);
+            gameOverPanel.setManaged(true);
+        } else {
+            // Fallback: Show victory message
+            showVictoryMessage();
+        }
+
+        // Disable game controls (handled by isVictory flag in input handlers)
+        gamePanel.setFocusTraversable(false);
+
+        // Show menu after delay
+        PauseTransition delay = new PauseTransition(Duration.seconds(3));
+        delay.setOnFinished(e -> {
+            menuGroup.setVisible(true);
+            gameBoard.setVisible(false);
+        });
+        delay.play();
+    }
+
+    private void showVictoryMessage() {
+        Text victoryText = new Text("🎉 YOU WIN! 🎉");
+        victoryText.setFill(Color.GOLD);
+        victoryText.setFont(Font.font("Arial Black", 36));
+        victoryText.setX(50);
+        victoryText.setY(300);
+
+        Text scoreText = new Text("Final Score: " + getCurrentScore());
+        scoreText.setFill(Color.CYAN);
+        scoreText.setFont(Font.font("Arial", 24));
+        scoreText.setX(80);
+        scoreText.setY(350);
+
+        gameContainer.getChildren().addAll(victoryText, scoreText);
+    }
+
+    private int getCurrentScore() {
+        try {
+            if (scoreLabelInternal != null && scoreLabelInternal.getText() != null) {
+                return Integer.parseInt(scoreLabelInternal.getText());
+            }
+        } catch (NumberFormatException e) {
+            System.err.println("Error parsing score: " + e.getMessage());
+        }
+        return 0;
+    }
+
     private void playSimpleLineClearAnimation(ClearRow clearRow, Runnable onComplete) {
         if (clearRow == null || clearRow.getLinesRemoved() <= 0) {
             if (onComplete != null) onComplete.run();
@@ -944,8 +994,6 @@ public class GuiController implements Initializable {
 
         isAnimatingLineClear = true;
         List<Integer> clearedRows = clearRow.getClearedRows();
-
-        System.out.println("Playing animation for rows: " + clearedRows);
 
         // Step 1: Flash the cleared rows (they should already be cleared)
         playQuickFlashEffect(clearedRows);
@@ -962,9 +1010,6 @@ public class GuiController implements Initializable {
         delay.play();
     }
 
-    /**
-     * Quick flash effect that works with already cleared board
-     */
     private void playQuickFlashEffect(List<Integer> clearedRows) {
         if (clearedRows.isEmpty() || backgroundMatrix == null) return;
 
@@ -997,9 +1042,6 @@ public class GuiController implements Initializable {
         restoreDelay.play();
     }
 
-    /**
-     * Show line clear notification text
-     */
     private void showLineClearNotification(int linesCleared) {
         String message;
         Color textColor;
@@ -1060,21 +1102,16 @@ public class GuiController implements Initializable {
     }
 
     private void spawnNextBrick() {
-        System.out.println("=== SPAWNING NEXT BRICK ===");
-        if (eventListener != null) {
+        if (eventListener != null && !isVictory.get()) {
             ViewData nextBrick = eventListener.spawnNextPiece();
             if (nextBrick != null) {
                 this.currentBrick = nextBrick;
                 refreshForeground(nextBrick);
                 refreshGhost(nextBrick);
                 refreshNextPiece(nextBrick);
-                System.out.println("Next brick spawned successfully");
             } else {
-                System.out.println("Game over - cannot spawn next brick");
                 gameOver();
             }
-        } else {
-            System.err.println("❌ Event listener is null, cannot spawn next brick");
         }
     }
 
@@ -1093,7 +1130,6 @@ public class GuiController implements Initializable {
         if (boardMatrix != null) {
             updateGameState(boardMatrix);
             refreshBackground();
-            System.out.println("Game background refreshed from external source");
         }
     }
 
@@ -1115,6 +1151,7 @@ public class GuiController implements Initializable {
             case 5:  return Color.GREEN;
             case 6:  return Color.PURPLE;
             case 7:  return Color.RED;
+            case 8:  return Color.GRAY; // Garbage block
             case 0:
             default: return Color.rgb(25, 25, 35);
         }
@@ -1167,10 +1204,12 @@ public class GuiController implements Initializable {
 
     public void setEventListener(InputEventListener listener) {
         this.eventListener = listener;
+        if (listener instanceof GameController) {
+            this.gameController = (GameController) listener;
+        }
     }
 
     public void gameOver() {
-        System.out.println("=== GAME OVER ===");
         if (slideTimeline != null) slideTimeline.stop();
         isGameOver.set(true);
         menuGroup.setVisible(true);
@@ -1178,17 +1217,16 @@ public class GuiController implements Initializable {
         SoundManager.playGameOverSound();
         SoundManager.stopBackgroundMusic();
 
-        // FIX: Show game over panel
+        // Show game over panel
         if (gameOverPanel != null) {
+            gameOverPanel.setMessage("GAME OVER");
             gameOverPanel.setVisible(true);
             gameOverPanel.setManaged(true);
-            // You can also set a custom message if your GameOverPanel supports it
-            // gameOverPanel.setMessage("GAME OVER");
         }
 
         if (pauseOverlay != null) pauseOverlay.setVisible(false);
 
-        // NEW: Clean up boss mode
+        // Clean up boss mode
         deactivateBossMode();
     }
 
@@ -1279,7 +1317,7 @@ public class GuiController implements Initializable {
     public void playMoveSound() { SoundManager.playMoveSound(); }
 
     /**
-     * NEW: Enhanced level up effect
+     * Enhanced level up effect
      */
     public void playEnhancedLevelUpEffect() {
         playLevelUpSound();
@@ -1313,7 +1351,7 @@ public class GuiController implements Initializable {
     }
 
     /**
-     * NEW: Show level up notification
+     * Show level up notification
      */
     private void showLevelUpNotification() {
         Text levelUpText = new Text("LEVEL UP!");
@@ -1346,6 +1384,27 @@ public class GuiController implements Initializable {
 
     public void playLevelUpSound() { SoundManager.playLevelUpSound(); }
 
+    // NEW: Play victory sound
+    public void playVictorySound() {
+        // Play a combination of sounds for victory
+        SoundManager.playLevelUpSound();
+
+        // Add a special victory sound effect
+        try {
+            // Use a different sound from SoundManager if available
+            SoundManager.playSound(SoundManager.SOUND_POWER_UP); // Use power-up sound as victory
+        } catch (Exception e) {
+            System.out.println("Using fallback victory sound");
+        }
+    }
+
+    // NEW: Play boss level sound
+    public void playBossLevelSound() {
+        // Play an intense sound for boss level
+        SoundManager.playSound(SoundManager.SOUND_POWER_UP);
+        SoundManager.playSound(SoundManager.SOUND_LEVEL_UP);
+    }
+
     public void onSoundSettingsChanged() { updateSoundDisplay(); }
 
     // NEW: Cleanup method - call on game over or exit
@@ -1357,15 +1416,22 @@ public class GuiController implements Initializable {
     }
 
     /**
-     * NEW: Public method for GameController to trigger boss level
+     * Public method for GameController to trigger boss level
      */
     public void setBossLevel(int level) {
-        Platform.runLater(() -> checkBossLevel(level));
+        Platform.runLater(() -> {
+            if (level == 3 && !isBossLevel) {
+                activateBossMode();
+            } else if (level != 3 && isBossLevel) {
+                deactivateBossMode();
+            }
+        });
     }
 
     // Getters
     public boolean isPaused() { return isPause.get(); }
     public boolean isGameOver() { return isGameOver.get(); }
+    public boolean isVictory() { return isVictory.get(); }
     public InputEventListener.SlidingState getSlidingState() { return slidingState; }
     public double getCellWidth() { return cellWidth; }
     public double getCellHeight() { return cellHeight; }
@@ -1375,10 +1441,10 @@ public class GuiController implements Initializable {
     public int getGridRows() { return GRID_ROWS; }
     public int getGridCols() { return GRID_COLS; }
     public boolean isAnimatingLineClear() { return isAnimatingLineClear; }
-
-    // NEW: Boss level getters
     public boolean isBossLevel() { return isBossLevel; }
     public int getCurrentLevel() { return currentLevel; }
+    public int getTotalLinesCleared() { return totalLinesCleared; }
+    public int getVictoryLinesRequired() { return VICTORY_LINES; }
 
     /**
      * Play line clear animation - compatibility method for GameController

@@ -6,6 +6,7 @@ import javafx.scene.paint.Color;
  * ViewData stores the shape and position of the current Tetris brick,
  * including its ghost landing Y position and locked status.
  * All coordinates are in VISUAL space (0-19 rows, 0-9 columns)
+ *
  */
 public final class ViewData {
 

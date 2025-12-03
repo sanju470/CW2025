@@ -10,13 +10,14 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.util.Duration;
 
-import java.util.List;
 import java.util.Random;
 
 /**
  * GameController: Handles game logic, falling, user input, and board updates.
- * ADDED: 3-level system with boss mode
+ * ADDED: 3-level system with boss mode and victory condition
  * FIXED: Smoother falling speeds
+ * FIXED: Boss mode timing and glitches
+ * ADDED: Victory sequence with YOU WIN panel
  */
 public class GameController implements InputEventListener {
 
@@ -30,6 +31,7 @@ public class GameController implements InputEventListener {
     // Game state properties
     private final BooleanProperty isPause = new SimpleBooleanProperty(false);
     private final BooleanProperty isGameOver = new SimpleBooleanProperty(false);
+    private final BooleanProperty isGameWon = new SimpleBooleanProperty(false); // NEW: Victory state
 
     // Game stats properties
     private final IntegerProperty level = new SimpleIntegerProperty(1);
@@ -38,7 +40,15 @@ public class GameController implements InputEventListener {
 
     // ==================== NEW: Level System Variables ====================
     private int linesClearedTotal = 0;
-    private final int[] linesNeeded = {0, 10, 15}; // Level 1 needs 10 lines, Level 2 needs 15 more
+    // Use explicit cumulative thresholds for clarity:
+    // index 0 unused, index 1 = lines required to reach Level 2 (10 total),
+    // index 2 = lines required to reach Level 3 (25 total)
+    private final int[] linesNeeded = {0, 10, 25};
+
+    // NEW: Boss defeat conditions
+    private int bossLinesToDefeat = 10; // Need to clear 10 lines in boss mode to win
+    private int bossLinesCleared = 0;   // Lines cleared during boss mode
+
     private Timeline bossAttack; // Boss mode garbage line timeline
     private boolean isBossMode = false;
     private final Random random = new Random();
@@ -80,7 +90,8 @@ public class GameController implements InputEventListener {
         initFallingTimeline();
 
         System.out.println("=== GAME CONTROLLER INITIALIZED ===");
-        System.out.println("Level System: 10 lines → Level 2, 25 total lines → Level 3 (BOSS)");
+        System.out.println("Level System: " + linesNeeded[1] + " lines → Level 2, " + linesNeeded[2] + " total lines → Level 3 (BOSS)");
+        System.out.println("Boss Victory: Clear " + bossLinesToDefeat + " lines in boss mode to win!");
         System.out.println("Level 1 Speed: " + BASE_FALL_SPEED_LEVEL_1 + "ms");
         System.out.println("Level 2 Speed: " + BASE_FALL_SPEED_LEVEL_2 + "ms");
         System.out.println("Level 3 Speed: " + BASE_FALL_SPEED_LEVEL_3 + "ms");
@@ -94,10 +105,12 @@ public class GameController implements InputEventListener {
         level.set(1);
         lines.set(0);
         linesClearedTotal = 0;
+        bossLinesCleared = 0; // NEW: Reset boss progress
         scoreValue.set(0);
         score.reset();
         isPause.set(false);
         isGameOver.set(false);
+        isGameWon.set(false); // NEW: Reset victory state
         isAnimatingLineClear = false;
         isBossMode = false;
 
@@ -121,7 +134,7 @@ public class GameController implements InputEventListener {
     }
 
     public void togglePause() {
-        if (isGameOver.get()) return;
+        if (isGameOver.get() || isGameWon.get()) return; // NEW: Don't pause if game is won
         isPause.set(!isPause.get());
         if (isPause.get()) {
             if (fallTimeline != null) fallTimeline.pause();
@@ -135,7 +148,7 @@ public class GameController implements InputEventListener {
     }
 
     public void resumeGame() {
-        if (!isGameOver.get()) togglePause();
+        if (!isGameOver.get() && !isGameWon.get()) togglePause(); // NEW: Check victory state
     }
 
     public void gameOver() {
@@ -143,6 +156,76 @@ public class GameController implements InputEventListener {
         isGameOver.set(true);
         if (fallTimeline != null) fallTimeline.stop();
         if (bossAttack != null) bossAttack.stop();
+    }
+
+    /**
+     * NEW: Victory sequence
+     */
+    public void gameWon() {
+        System.out.println("=== VICTORY! BOSS DEFEATED! ===");
+        isGameWon.set(true);
+
+        // Stop all timers
+        if (fallTimeline != null) fallTimeline.stop();
+        if (bossAttack != null) bossAttack.stop();
+
+        // Play victory sound
+        playVictorySound();
+
+        // Display YOU WIN panel
+        displayYouWinPanel();
+
+        // Disable game controls
+        disableGameControls();
+    }
+
+    /**
+     * NEW: Play victory sound
+     */
+    private void playVictorySound() {
+        Platform.runLater(() -> {
+            // Try to play victory sound through GUI controller
+            try {
+                viewGuiController.getClass().getMethod("playVictorySound")
+                        .invoke(viewGuiController);
+                System.out.println("Playing victory sound");
+            } catch (Exception e) {
+                // Method doesn't exist, just log
+                System.out.println("No victory sound method available");
+            }
+        });
+    }
+
+    /**
+     * NEW: Display YOU WIN panel
+     */
+    private void displayYouWinPanel() {
+        Platform.runLater(() -> {
+            // Try to display victory panel through GUI controller
+            try {
+                viewGuiController.getClass().getMethod("showVictoryPanel")
+                        .invoke(viewGuiController);
+                System.out.println("Displaying YOU WIN panel");
+            } catch (Exception e) {
+                // Method doesn't exist, use alternative or show in console
+                System.out.println("=====================================");
+                System.out.println("            YOU WIN!");
+                System.out.println("   BOSS DEFEATED! CONGRATULATIONS!");
+                System.out.println("   Final Score: " + score.getScore());
+                System.out.println("   Lines Cleared: " + linesClearedTotal);
+                System.out.println("=====================================");
+            }
+        });
+    }
+
+    /**
+     * NEW: Disable game controls
+     */
+    private void disableGameControls() {
+        // Game controls are automatically disabled because:
+        // 1. isGameWon.set(true) will prevent input handling
+        // 2. Timers are stopped
+        System.out.println("Game controls disabled - VICTORY!");
     }
 
     public void newGame() {
@@ -157,6 +240,11 @@ public class GameController implements InputEventListener {
         return isGameOver.get();
     }
 
+    // NEW: Check if game is won
+    public boolean isGameWon() {
+        return isGameWon.get();
+    }
+
     private void activatePowerUp() {
         viewGuiController.showPowerUpActivated();
         score.addBonus(50);
@@ -168,7 +256,7 @@ public class GameController implements InputEventListener {
         fallTimeline = new Timeline(new KeyFrame(
                 Duration.millis(BASE_FALL_SPEED_LEVEL_1),
                 e -> {
-                    if (!isPause.get() && !isGameOver.get() && !isAnimatingLineClear) {
+                    if (!isPause.get() && !isGameOver.get() && !isGameWon.get() && !isAnimatingLineClear) {
                         handleAutoFall();
                     }
                 }
@@ -205,12 +293,12 @@ public class GameController implements InputEventListener {
             fallTimeline.getKeyFrames().add(new KeyFrame(
                     Duration.millis(speed),
                     e -> {
-                        if (!isPause.get() && !isGameOver.get() && !isAnimatingLineClear) {
+                        if (!isPause.get() && !isGameOver.get() && !isGameWon.get() && !isAnimatingLineClear) {
                             handleAutoFall();
                         }
                     }
             ));
-            if (!isPause.get() && !isGameOver.get() && !isAnimatingLineClear) {
+            if (!isPause.get() && !isGameOver.get() && !isGameWon.get() && !isAnimatingLineClear) {
                 fallTimeline.play();
             }
         }
@@ -237,12 +325,25 @@ public class GameController implements InputEventListener {
         lines.set(lines.get() + cleared);
         linesClearedTotal += cleared;
 
+        // NEW: If in boss mode, track boss defeat progress
+        if (isBossMode) {
+            bossLinesCleared += cleared;
+            System.out.println("Boss progress: " + bossLinesCleared + "/" + bossLinesToDefeat + " lines cleared");
+
+            // Check victory condition
+            if (bossLinesCleared >= bossLinesToDefeat) {
+                // VICTORY! Boss defeated!
+                gameWon();
+                return; // Stop further processing
+            }
+        }
+
         // Update score using the Score class
         score.addLines(cleared);
         int newScore = score.getScore();
         scoreValue.set(newScore);
 
-        // NEW: Check for level progression
+        // NEW: Check for level progression (only if not in boss mode)
         updateLevel();
     }
 
@@ -252,25 +353,44 @@ public class GameController implements InputEventListener {
     private void updateLevel() {
         if (isBossMode) return; // Already in boss level
 
-        int newLevel = level.get();
+        int currentLevel = level.get();
 
-        // Level progression rules:
-        // Level 1 → Level 2: 10 lines
-        // Level 2 → Level 3: 15 more lines (25 total)
-        if (newLevel == 1 && linesClearedTotal >= linesNeeded[1]) {
-            newLevel = 2;
-            level.set(newLevel);
+        // Level progression rules (cumulative thresholds):
+        // Level 1 → Level 2 when total lines >= linesNeeded[1] (10)
+        // Level 2 → Level 3 (Boss) when total lines >= linesNeeded[2] (25)
+        if (currentLevel == 1 && linesClearedTotal >= linesNeeded[1]) {
+            level.set(2);
             updateFallSpeed();
             System.out.println("=== LEVEL UP! Now Level 2 (Faster: " + BASE_FALL_SPEED_LEVEL_2 + "ms) ===");
         }
-        else if (newLevel == 2 && linesClearedTotal >= linesNeeded[2]) {
-            newLevel = 3;
-            level.set(newLevel);
+        else if (currentLevel == 2 && linesClearedTotal >= linesNeeded[2]) {
+            level.set(3);
             isBossMode = true;
+            bossLinesCleared = 0; // Reset boss progress counter
             updateFallSpeed();
             startBossMode();
             System.out.println("=== BOSS LEVEL ACTIVATED! Level 3 (Fastest: " + BASE_FALL_SPEED_LEVEL_3 + "ms) ===");
+            System.out.println("=== DEFEAT BOSS by clearing " + bossLinesToDefeat + " lines! ===");
         }
+    }
+
+    /**
+     * NEW: Notify GUI controller about boss mode activation
+     * This helps synchronize visual effects with game logic
+     */
+    public void notifyBossModeActivation() {
+        Platform.runLater(() -> {
+            if (viewGuiController != null) {
+                // Try to call setBossLevel if it exists
+                try {
+                    viewGuiController.getClass().getMethod("setBossLevel", int.class)
+                            .invoke(viewGuiController, 3);
+                } catch (Exception e) {
+                    // Method doesn't exist, use alternative approach
+                    System.out.println("GUI controller doesn't have setBossLevel method");
+                }
+            }
+        });
     }
 
     /**
@@ -279,18 +399,34 @@ public class GameController implements InputEventListener {
     private void startBossMode() {
         System.out.println("=== STARTING BOSS MODE ===");
 
-        // Every 10 seconds, add a garbage line
+        // Notify GUI about boss mode
+        notifyBossModeActivation();
+
+        // Every 10 seconds, add a garbage line (but skip if animating or paused)
         bossAttack = new Timeline(new KeyFrame(
                 Duration.seconds(10),
                 e -> {
-                    if (!isPause.get() && !isGameOver.get()) {
-                        System.out.println("=== BOSS ATTACK: Adding garbage line ===");
-                        board.addGarbageLine();
-
-                        // Refresh view
-                        viewGuiController.refreshGameBackground(board.getVisibleBoardMatrix());
-                        viewGuiController.refreshBrick(board.getViewData());
+                    // Do a quick state check first
+                    if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) {
+                        System.out.println("Boss attack skipped (paused/gameover/victory/animating).");
+                        return;
                     }
+
+                    System.out.println("=== BOSS ATTACK: Adding garbage line ===");
+
+                    // Ensure board mutation + GUI refresh happen on JavaFX thread
+                    Platform.runLater(() -> {
+                        try {
+                            board.addGarbageLine();
+
+                            // Refresh view safely
+                            viewGuiController.refreshGameBackground(board.getVisibleBoardMatrix());
+                            viewGuiController.refreshBrick(board.getViewData());
+                        } catch (Exception ex) {
+                            System.err.println("Error during boss attack: " + ex);
+                            // We don't rethrow — just log so boss attack doesn't crash the app
+                        }
+                    });
                 }
         ));
         bossAttack.setCycleCount(Timeline.INDEFINITE);
@@ -355,7 +491,7 @@ public class GameController implements InputEventListener {
      */
     @Override
     public DownData onDownEvent(MoveEvent event) {
-        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
+        if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) {
             return null;
         }
 
@@ -371,7 +507,7 @@ public class GameController implements InputEventListener {
      * FIXED: Proper sequence for down movement and row clearing
      */
     private DownData processDownMovement(EventSource source) {
-        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
+        if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) {
             return null;
         }
 
@@ -406,6 +542,11 @@ public class GameController implements InputEventListener {
 
                 // Update game stats
                 onLinesCleared(clearRow.getLinesRemoved());
+
+                // Check if victory was achieved
+                if (isGameWon.get()) {
+                    return null; // Game is won, stop processing
+                }
 
                 // Start animation
                 isAnimatingLineClear = true;
@@ -481,7 +622,7 @@ public class GameController implements InputEventListener {
 
         // Resume game
         isAnimatingLineClear = false;
-        if (!isPause.get() && !isGameOver.get()) {
+        if (!isPause.get() && !isGameOver.get() && !isGameWon.get()) {
             if (fallTimeline != null) {
                 fallTimeline.play();
             }
@@ -496,7 +637,7 @@ public class GameController implements InputEventListener {
 
     @Override
     public ViewData onLeftEvent(MoveEvent event) {
-        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
+        if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) {
             return board.getViewData();
         }
         if (board.moveBrickLeft()) {
@@ -509,7 +650,7 @@ public class GameController implements InputEventListener {
 
     @Override
     public ViewData onRightEvent(MoveEvent event) {
-        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
+        if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) {
             return board.getViewData();
         }
         if (board.moveBrickRight()) {
@@ -522,7 +663,7 @@ public class GameController implements InputEventListener {
 
     @Override
     public ViewData onRotateEvent(MoveEvent event) {
-        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) {
+        if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) {
             return board.getViewData();
         }
         BrickRotator brick = board.getCurrentBrick();
@@ -550,7 +691,7 @@ public class GameController implements InputEventListener {
 
     @Override
     public ViewData spawnNextPiece() {
-        if (isGameOver.get()) {
+        if (isGameOver.get() || isGameWon.get()) {
             return null;
         }
 
@@ -568,7 +709,7 @@ public class GameController implements InputEventListener {
     }
 
     public void handleSliding(boolean moveLeftPressed, boolean moveRightPressed) {
-        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) return;
+        if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) return;
 
         slideDelay += 100;
         if (moveLeftPressed && slideDelay >= INITIAL_DELAY) {
@@ -642,7 +783,7 @@ public class GameController implements InputEventListener {
      * Hard drop implementation with proper sequence
      */
     private void hardDrop() {
-        if (isPause.get() || isGameOver.get() || isAnimatingLineClear) return;
+        if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) return;
 
         System.out.println("=== HARD DROP INITIATED ===");
 
@@ -674,6 +815,11 @@ public class GameController implements InputEventListener {
 
                 // Update stats
                 onLinesCleared(clearRow.getLinesRemoved());
+
+                // Check if victory was achieved
+                if (isGameWon.get()) {
+                    return; // Game is won, stop processing
+                }
 
                 // Start animation
                 isAnimatingLineClear = true;
@@ -717,11 +863,15 @@ public class GameController implements InputEventListener {
     public void debugBoardState() {
         System.out.println("=== GAME CONTROLLER BOARD STATE ===");
         System.out.println("Game State - Paused: " + isPause.get() + ", Game Over: " + isGameOver.get() +
-                ", Animating: " + isAnimatingLineClear + ", Boss Mode: " + isBossMode);
+                ", Game Won: " + isGameWon.get() + ", Animating: " + isAnimatingLineClear +
+                ", Boss Mode: " + isBossMode);
         System.out.println("Stats - Level: " + level.get() + ", Lines: " + lines.get() +
                 ", Total Lines: " + linesClearedTotal + ", Score: " + scoreValue.get());
-        System.out.println("Level Progress - Lines to Level 2: " + Math.max(0, 10 - linesClearedTotal) +
-                ", Lines to Level 3: " + Math.max(0, 25 - linesClearedTotal));
+        if (isBossMode) {
+            System.out.println("Boss Progress: " + bossLinesCleared + "/" + bossLinesToDefeat + " lines cleared");
+        }
+        System.out.println("Level Progress - Lines to Level 2: " + Math.max(0, linesNeeded[1] - linesClearedTotal) +
+                ", Lines to Level 3: " + Math.max(0, linesNeeded[2] - linesClearedTotal));
 
         int[][] visibleMatrix = board.getVisibleBoardMatrix();
         if (visibleMatrix != null) {
@@ -775,6 +925,7 @@ public class GameController implements InputEventListener {
 
     public BooleanProperty isPauseProperty() { return isPause; }
     public BooleanProperty isGameOverProperty() { return isGameOver; }
+    public BooleanProperty isGameWonProperty() { return isGameWon; } // NEW: Victory property
     public IntegerProperty levelProperty() { return level; }
     public IntegerProperty linesProperty() { return lines; }
     public IntegerProperty scoreProperty() { return scoreValue; }
@@ -811,5 +962,27 @@ public class GameController implements InputEventListener {
             case 3: return BASE_FALL_SPEED_LEVEL_3;
             default: return BASE_FALL_SPEED_LEVEL_3;
         }
+    }
+
+    /**
+     * NEW: Get boss defeat progress
+     */
+    public int getBossLinesCleared() {
+        return bossLinesCleared;
+    }
+
+    /**
+     * NEW: Get boss lines to defeat
+     */
+    public int getBossLinesToDefeat() {
+        return bossLinesToDefeat;
+    }
+
+    /**
+     * NEW: Get boss progress percentage (0-100)
+     */
+    public int getBossProgressPercentage() {
+        if (bossLinesToDefeat == 0) return 0;
+        return Math.min(100, (bossLinesCleared * 100) / bossLinesToDefeat);
     }
 }
