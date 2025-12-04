@@ -8,6 +8,30 @@
 <?import javafx.scene.text.*?>
 <?import javafx.scene.shape.Rectangle?>
 
+<!--
+    Main game window FXML layout for Tetris application.
+
+    This file defines the complete visual structure of the Tetris game interface,
+    including the game board, side panel with game information, menu system,
+    and overlay elements. The layout uses a modern, layered approach with
+    subtle visual effects and responsive design.
+
+    Layout Structure:
+    - Main game board (left side)
+    - Information panel (right side)
+    - Menu overlay (center)
+    - Notification/Game over overlay (center)
+    - Particle system overlay (full screen for visual effects)
+
+    The design uses JavaFX CSS styling defined in window_style.css for
+    consistent visual appearance and maintainability.
+
+    Controller: com.comp2042.GuiController
+    Stylesheet: window_style.css
+
+    @author COMP2042 Team
+    @version 1.0
+-->
 <Pane fx:controller="com.comp2042.GuiController"
       xmlns:fx="http://javafx.com/fxml"
       prefWidth="500" prefHeight="650"
@@ -15,38 +39,38 @@
       stylesheets="@window_style.css">
 
     <!-- ======================================================
-         BACKGROUND GRADIENT OVERLAY FOR DEPTH
+         SUBTLE BACKGROUND GRADIENT
+         Creates a visual backdrop that enhances the game's
+         appearance without distracting from gameplay elements.
     ====================================================== -->
     <Rectangle width="500" height="650" mouseTransparent="true" styleClass="gradient-overlay"/>
 
     <!-- ======================================================
-         PARTICLE SYSTEM CONTAINER (Stars)
-    ====================================================== -->
-    <Pane fx:id="particleContainer"
-          prefWidth="500" prefHeight="650"
-          mouseTransparent="true"
-          pickOnBounds="false"
-          style="-fx-background-color: transparent;">
-    </Pane>
-
-    <!-- ======================================================
-         MAIN GAME BOARD - OPTIMIZED LAYERED RENDERING
+         MAIN GAME BOARD
+         The primary gameplay area where Tetris pieces are
+         displayed and manipulated. Uses a layered approach
+         for proper visual stacking of game elements.
     ====================================================== -->
     <Group fx:id="gameBoard" layoutX="50" layoutY="25" visible="false" styleClass="gameBoard">
 
-        <!-- Game border -->
-        <Rectangle width="300" height="600" fill="transparent" stroke="#ffffff" strokeWidth="2"/>
+        <!-- Game border - Provides a visual frame around the game area -->
+        <Rectangle width="300" height="600" fill="transparent" stroke="#4a9eff" strokeWidth="2"/>
 
-        <!-- Game container with clipping -->
+        <!-- Game container - Main panel for all game visual elements -->
         <Pane fx:id="gameContainer"
               prefWidth="300" prefHeight="600"
-              style="-fx-background-color: rgba(0,0,0,0.8);">
+              style="-fx-background-color: rgba(15,20,35,0.95);">
 
+            <!-- Clip area ensures visual elements don't overflow the game boundary -->
             <clip>
                 <Rectangle width="300" height="600"/>
             </clip>
 
-            <!-- LAYER 1: BACKGROUND (Locked pieces) -->
+            <!--
+                LAYER 1: BACKGROUND (Locked pieces)
+                Contains all pieces that have been locked into place on the board.
+                This layer forms the permanent game state.
+            -->
             <Pane fx:id="gamePanel"
                   layoutX="0" layoutY="0"
                   prefWidth="300" prefHeight="600"
@@ -56,7 +80,12 @@
                   pickOnBounds="false">
             </Pane>
 
-            <!-- LAYER 2: GHOST PIECE (Semi-transparent preview) -->
+            <!--
+                LAYER 2: GHOST PIECE
+                Displays a semi-transparent preview of where the current
+                piece would land if dropped immediately. This layer helps
+                players plan their moves.
+            -->
             <Pane fx:id="ghostPanel"
                   layoutX="0" layoutY="0"
                   prefWidth="300" prefHeight="600"
@@ -66,7 +95,12 @@
                   pickOnBounds="false">
             </Pane>
 
-            <!-- LAYER 3: MOVING BRICK (Current piece) -->
+            <!--
+                LAYER 3: MOVING BRICK
+                Contains the currently active falling piece that the
+                player can control. This layer is above the ghost layer
+                for visual clarity.
+            -->
             <Pane fx:id="brickPanel"
                   layoutX="0" layoutY="0"
                   prefWidth="300" prefHeight="600"
@@ -80,112 +114,160 @@
     </Group>
 
     <!-- ======================================================
-         SIDE PANEL - Next Piece & Stats
+         RIGHT SIDE PANEL - Game Information and Controls
+         Contains game state information, next piece preview,
+         and audio controls. Positioned for optimal visibility
+         without interfering with gameplay.
     ====================================================== -->
     <VBox fx:id="nextPieceContainer"
-          layoutX="370" layoutY="25"
-          spacing="18" alignment="TOP_CENTER"
-          prefWidth="110" maxWidth="110">
+          layoutX="375" layoutY="80"
+          spacing="20" alignment="TOP_CENTER"
+          prefWidth="105">
 
-        <!-- Next Piece Label with enhanced styling -->
-        <Label text="NEXT" styleClass="nextPieceLabel"/>
+        <!--
+            Next Piece Card
+            Displays a preview of the next Tetris piece that will appear.
+            Helps players plan their moves ahead of time.
+        -->
+        <VBox spacing="12" alignment="CENTER" styleClass="next-card">
+            <Label text="Next" styleClass="card-title"/>
+            <Pane fx:id="nextPiecePanel"
+                  prefWidth="70" prefHeight="70"
+                  styleClass="next-piece-display">
+            </Pane>
+            <!-- Placeholder for additional preview elements if needed -->
+            <VBox spacing="6" alignment="CENTER">
 
-        <!-- Next piece panel with glass effect -->
-        <Pane fx:id="nextPiecePanel"
-              prefWidth="80" prefHeight="80"
-              styleClass="nextPiecePanel">
-        </Pane>
-
-        <!-- STATS PANEL - Enhanced glass morphism -->
-        <VBox fx:id="statsPanel" spacing="10" alignment="CENTER" prefWidth="110"
-              styleClass="statsPanel">
-
-            <Label text="STATS" styleClass="statsTitle"/>
-            <Separator style="-fx-padding: 4;"/>
-
-            <GridPane hgap="10" vgap="8" alignment="CENTER">
-                <Label text="LEVEL" styleClass="statsLabel"
-                       GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                <Label fx:id="levelLabelInternal" text="1" styleClass="statsValue"
-                       GridPane.rowIndex="0" GridPane.columnIndex="1"/>
-
-                <Label text="LINES" styleClass="statsLabel"
-                       GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-                <Label fx:id="linesLabel" text="0" styleClass="statsValue"
-                       GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-
-                <Label text="SCORE" styleClass="statsLabel"
-                       GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                <Label fx:id="scoreLabelInternal" text="0" styleClass="statsValue"
-                       GridPane.rowIndex="2" GridPane.columnIndex="1"/>
-            </GridPane>
+            </VBox>
         </VBox>
 
-        <!-- SOUND CONTROLS - Enhanced styling -->
-        <VBox fx:id="soundPanel" spacing="8" alignment="CENTER" prefWidth="110">
+        <!--
+            Level Card
+            Displays the current game level, which affects game speed
+            and scoring multipliers.
+        -->
+        <VBox spacing="8" alignment="CENTER" styleClass="level-card">
+            <Label text="Level" styleClass="card-title"/>
+            <Label fx:id="levelLabelInternal" text="1" styleClass="level-number"/>
+        </VBox>
 
-            <Label text="SOUND"
-                   style="-fx-font-family: 'Orbitron'; -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #ffaa00;"/>
-            <Separator style="-fx-padding: 2;"/>
-
-            <VBox spacing="5" alignment="CENTER">
-                <Label text="Master"
-                       style="-fx-text-fill: #cccccc; -fx-font-size: 11px; -fx-font-weight: bold;"/>
-                <ToggleButton fx:id="soundToggleButton" text="ON"
-                              style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 22;"/>
+        <!--
+            Stats Card - Lines & Score
+            Shows current game statistics including lines cleared
+            and total score. Provides immediate feedback on player
+            performance.
+        -->
+        <VBox fx:id="statsPanel" spacing="10" alignment="CENTER" styleClass="stats-card">
+            <Label text="Stats" styleClass="card-title-small"/>
+            <VBox spacing="6" alignment="CENTER">
+                <HBox spacing="8" alignment="CENTER">
+                    <Label text="Lines:" styleClass="stat-label"/>
+                    <Label fx:id="linesLabel" text="0" styleClass="stat-value-small"/>
+                </HBox>
+                <HBox spacing="8" alignment="CENTER">
+                    <Label text="Score:" styleClass="stat-label"/>
+                    <Label fx:id="scoreLabelInternal" text="0" styleClass="stat-value-small"/>
+                </HBox>
             </VBox>
+        </VBox>
 
-            <VBox spacing="5" alignment="CENTER">
-                <Label text="Music"
-                       style="-fx-text-fill: #cccccc; -fx-font-size: 11px; -fx-font-weight: bold;"/>
-                <ToggleButton fx:id="musicToggleButton" text="ON"
-                              style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 22;"/>
-            </VBox>
-
-            <VBox spacing="5" alignment="CENTER">
-                <Label text="Effects"
-                       style="-fx-text-fill: #cccccc; -fx-font-size: 11px; -fx-font-weight: bold;"/>
-                <ToggleButton fx:id="soundsToggleButton" text="ON"
-                              style="-fx-font-size: 11px; -fx-pref-width: 60; -fx-pref-height: 22;"/>
-            </VBox>
+        <!--
+            Sound Controls Card
+            Provides quick access to audio settings with toggle buttons
+            for music and sound effects. Uses icon-based buttons for
+            intuitive control.
+        -->
+        <VBox fx:id="soundPanel" spacing="8" alignment="CENTER" styleClass="sound-card">
+            <Label text="Audio" styleClass="card-title-small"/>
+            <HBox spacing="6" alignment="CENTER">
+                <!-- Master audio toggle -->
+                <ToggleButton fx:id="soundToggleButton" text="🎵" styleClass="sound-icon-btn"/>
+                <!-- Music toggle -->
+                <ToggleButton fx:id="musicToggleButton" text="🎶" styleClass="sound-icon-btn"/>
+                <!-- Sound effects toggle -->
+                <ToggleButton fx:id="soundsToggleButton" text="🔔" styleClass="sound-icon-btn"/>
+            </HBox>
         </VBox>
     </VBox>
 
     <!-- ======================================================
-         NOTIFICATIONS & GAME OVER
+         PARTICLE SYSTEM CONTAINER - ADDED
+         Container for the particle system visual effects.
+         This pane will hold star particles, boss mode effects,
+         and victory celebration particles.
+         Positioned to cover the entire window area.
+    ====================================================== -->
+    <Pane fx:id="particleContainer"
+          layoutX="0" layoutY="0"
+          prefWidth="500" prefHeight="650"
+          style="-fx-background-color: transparent;"
+          pickOnBounds="false"
+          mouseTransparent="true">
+        <!--
+            Note: This container is intentionally transparent and mouse-transparent
+            so it doesn't interfere with gameplay or user interactions.
+            The ParticleSystem class will dynamically add particle nodes to this container.
+        -->
+    </Pane>
+
+    <!-- ======================================================
+         NOTIFICATIONS & GAME OVER OVERLAY
+         Provides visual feedback for game events and displays
+         the game over screen when appropriate. This overlay
+         appears on top of the game board and particle system.
     ====================================================== -->
     <Group fx:id="groupNotification" layoutX="50" layoutY="25"
            pickOnBounds="false" mouseTransparent="true">
         <VBox alignment="CENTER" prefWidth="300" prefHeight="600"
               pickOnBounds="false" mouseTransparent="true">
+            <!--
+                GameOverPanel Component
+                Custom JavaFX component that displays game over information
+                including final score and options for restarting or quitting.
+            -->
             <GameOverPanel fx:id="gameOverPanel" visible="false"/>
         </VBox>
     </Group>
 
     <!-- ======================================================
-         MENU OVERLAY - Enhanced Premium Design
+         MENU OVERLAY
+         Main menu interface displayed when the game starts or
+         when paused. Provides access to game functions and
+         displays control information.
+         Positioned above the particle system and game board.
     ====================================================== -->
     <Group fx:id="menuGroup" layoutX="50" layoutY="25" visible="true">
-        <VBox alignment="CENTER" spacing="25" prefWidth="300" prefHeight="600"
-              style="-fx-background-color: rgba(0,0,0,0.95); -fx-border-color: rgba(0,255,255,0.6); -fx-border-width: 3; -fx-border-radius: 12; -fx-background-radius: 12;">
+        <VBox alignment="CENTER" spacing="30" prefWidth="300" prefHeight="600"
+              styleClass="menu-container">
 
-            <!-- Enhanced title with gradient and glow -->
-            <Label text="TETRIS" styleClass="menu-title"
-                   style="-fx-font-size: 64px; -fx-font-weight: 900;"/>
+            <!-- Game Title Section -->
+            <VBox alignment="CENTER" spacing="8">
+                <Label text="TR" styleClass="menu-title"/>
+                <Rectangle width="150" height="3" styleClass="title-underline"/>
+            </VBox>
 
-            <Separator style="-fx-padding: 15; -fx-background-color: rgba(0,255,255,0.5);"/>
+            <!-- Menu Buttons Section -->
+            <VBox spacing="15" alignment="CENTER">
+                <!-- Start a new game -->
+                <Button fx:id="startButton" text="START GAME" styleClass="menu-button"/>
+                <!-- Resume from pause state -->
+                <Button fx:id="resumeButton" text="RESUME" styleClass="menu-button"/>
+                <!-- Exit the application -->
+                <Button fx:id="quitButton" text="QUIT" styleClass="menu-button"/>
+            </VBox>
 
-            <!-- Enhanced buttons -->
-            <Button fx:id="startButton" text="START GAME"
-                    prefWidth="220" prefHeight="55"/>
-            <Button fx:id="resumeButton" text="RESUME"
-                    prefWidth="220" prefHeight="55"/>
-            <Button fx:id="quitButton" text="QUIT"
-                    prefWidth="220" prefHeight="55"/>
-
-            <!-- Version/Credits (optional) -->
-            <Label text="v2.0 | PREMIUM EDITION"
-                   style="-fx-text-fill: rgba(0,255,255,0.5); -fx-font-size: 10px; -fx-padding: 20 0 0 0;"/>
+            <!-- Controls Information Section -->
+            <VBox spacing="8" alignment="CENTER" styleClass="controls-info">
+                <Label text="CONTROLS" styleClass="controls-title"/>
+                <VBox spacing="4" alignment="CENTER_LEFT">
+                    <!-- Movement and rotation controls -->
+                    <Label text="← → Move  |  ↓ Soft Drop  |  ↑/X Rotate" styleClass="control-text"/>
+                    <!-- Additional rotation and dropping controls -->
+                    <Label text="Z Counter-rotate  |  SPACE Hard Drop" styleClass="control-text"/>
+                    <!-- Game control keys -->
+                    <Label text="P Pause  |  N New Game  |  ESC Quit" styleClass="control-text"/>
+                </VBox>
+            </VBox>
         </VBox>
     </Group>
 </Pane>

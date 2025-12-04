@@ -5,39 +5,66 @@ import javafx.scene.paint.Color;
 /**
  * ViewData stores the shape and position of the current Tetris brick,
  * including its ghost landing Y position and locked status.
- * All coordinates are in VISUAL space (0-19 rows, 0-9 columns)
  *
+ * <p>This class encapsulates all the data needed to render a Tetris brick
+ * on the game board, including visual coordinates, shape data, color
+ * information, and ghost piece positioning. All coordinates are in
+ * VISUAL space (0-19 rows, 0-9 columns).</p>
+ *
+ * <p>Key features include:</p>
+ * <ul>
+ *   <li>Visual coordinate storage (transformed from logical coordinates)</li>
+ *   <li>Ghost piece positioning for drop preview</li>
+ *   <li>Color mapping for different brick types</li>
+ *   <li>Locked status tracking</li>
+ *   <li>Backward compatibility with legacy code</li>
+ * </ul>
+ *
+ * <p>This class works in conjunction with the GuiController to ensure
+ * consistent color mapping between logical brick types and visual
+ * representation.</p>
+ *
+ * @author COMP2042 Team
+ * @version 1.0
+ * @see GuiController
+ * @see SimpleBoard
  */
 public final class ViewData {
 
-    // Brick matrix
+    /** The shape matrix of the brick (2D array of type IDs) */
     private final int[][] shape;
 
-    // Brick position (VISUAL coordinates)
+    /** Brick X position on the board in VISUAL coordinates (0-9 columns) */
     private final int x;
+
+    /** Brick Y position on the board in VISUAL coordinates (0-19 rows) */
     private final int y;
 
-    // Ghost landing Y (VISUAL coordinates)
+    /** Ghost brick Y position in VISUAL coordinates (0-19 rows) */
     private final int ghostY;
 
-    // Locked status
+    /** Flag indicating whether the brick is locked into place */
     private final boolean isLocked;
 
-    // Brick type (optional for GUI color mapping)
+    /** Brick type identifier (0-7) used for color mapping */
     private final int brickType;
 
     /**
-     * Full constructor with ghostY and locked status.
-     * All coordinates are in VISUAL space
+     * Full constructor with all brick data including ghost position and locked status.
+     * All coordinates should be in VISUAL space (0-19 rows, 0-9 columns).
      *
-     * @param shape     the brick shape data
-     * @param x         brick x-position on board (VISUAL: 0-9)
-     * @param y         brick y-position on board (VISUAL: 0-19)
-     * @param ghostY    ghost brick y-position (VISUAL: 0-19)
-     * @param brickType brick type ID
-     * @param isLocked  if the brick is locked into place
+     * @param shape     the brick shape data as a 2D array of type IDs
+     * @param x         brick X-position on board (VISUAL: 0-9 columns)
+     * @param y         brick Y-position on board (VISUAL: 0-19 rows)
+     * @param ghostY    ghost brick Y-position (VISUAL: 0-19 rows)
+     * @param brickType brick type identifier (0-7)
+     * @param isLocked  true if the brick is locked into place, false otherwise
+     * @throws NullPointerException if shape is null
      */
     public ViewData(int[][] shape, int x, int y, int ghostY, int brickType, boolean isLocked) {
+        if (shape == null) {
+            throw new NullPointerException("Shape array cannot be null");
+        }
         this.shape = shape;
         this.x = x;
         this.y = y;
@@ -47,48 +74,85 @@ public final class ViewData {
     }
 
     /**
-     * Constructor without ghostY (assumes ghostY = y) and not locked.
-     * Useful for backward compatibility.
+     * Constructor without ghostY (assumes ghostY = y) and default locked status (false).
+     * Provided for backward compatibility with legacy code.
      *
-     * @param shape brick shape data
-     * @param x     brick x-position (VISUAL)
-     * @param y     brick y-position (VISUAL)
+     * @param shape brick shape data as a 2D array of type IDs
+     * @param x     brick X-position in VISUAL coordinates
+     * @param y     brick Y-position in VISUAL coordinates
+     * @throws NullPointerException if shape is null
      */
     public ViewData(int[][] shape, int x, int y) {
         this(shape, x, y, y, 0, false);
     }
 
-    /** Preferred getter for brick shape */
+    /**
+     * Gets the brick shape matrix.
+     * This is the preferred getter for new code.
+     *
+     * @return the brick shape data as a 2D array of type IDs
+     */
     public int[][] getShape() {
         return shape;
     }
 
-    /** Legacy getter for existing GuiController */
+    /**
+     * Legacy getter for existing GuiController compatibility.
+     * Returns the same data as getShape().
+     *
+     * @return the brick shape data as a 2D array of type IDs
+     */
     public int[][] getBrickData() {
         return shape;
     }
 
-    /** Brick X position on the board (VISUAL: 0-9) */
+    /**
+     * Gets the brick X position on the board.
+     * Coordinates are in VISUAL space (0-9 columns).
+     *
+     * @return brick X-position (0-9)
+     */
     public int getX() {
         return x;
     }
 
-    /** Brick Y position on the board (VISUAL: 0-19) */
+    /**
+     * Gets the brick Y position on the board.
+     * Coordinates are in VISUAL space (0-19 rows).
+     *
+     * @return brick Y-position (0-19)
+     */
     public int getY() {
         return y;
     }
 
-    /** Ghost landing Y (VISUAL: 0-19) */
+    /**
+     * Gets the ghost brick Y position.
+     * This represents where the brick would land if dropped immediately.
+     * Coordinates are in VISUAL space (0-19 rows).
+     *
+     * @return ghost brick Y-position (0-19)
+     */
     public int getGhostY() {
         return ghostY;
     }
 
-    /** Locked status */
+    /**
+     * Checks whether the brick is locked into place.
+     * A locked brick cannot be moved or rotated further.
+     *
+     * @return true if the brick is locked, false otherwise
+     */
     public boolean isLocked() {
         return isLocked;
     }
 
-    /** Brick type getter */
+    /**
+     * Gets the brick type identifier.
+     * Used for color mapping and brick identification.
+     *
+     * @return brick type identifier (0-7)
+     */
     public int getBrickType() {
         return brickType;
     }
@@ -98,12 +162,25 @@ public final class ViewData {
     // ============================
 
     /**
-     * Maps brick type ID to JavaFX Color.
-     * ENHANCED: Better color contrast and visibility
-     * MUST MATCH GuiController.getBrickColorForCell() exactly!
+     * Maps brick type ID to JavaFX Color with enhanced contrast and visibility.
+     * This method MUST match GuiController.getBrickColorForCell() exactly
+     * to ensure consistent visual representation.
+     *
+     * <p>Color mapping:</p>
+     * <ul>
+     *   <li>0: Empty cell - dark background for contrast</li>
+     *   <li>1: I-piece - Bright Cyan</li>
+     *   <li>2: J-piece - Bright Blue</li>
+     *   <li>3: L-piece - Bright Orange</li>
+     *   <li>4: O-piece - Bright Yellow</li>
+     *   <li>5: S-piece - Bright Green</li>
+     *   <li>6: T-piece - Bright Purple</li>
+     *   <li>7: Z-piece - Bright Red</li>
+     * </ul>
      *
      * @param typeId the brick type identifier (0-7)
      * @return corresponding JavaFX Color
+     * @see GuiController#getBrickColorForCell(int)
      */
     public static Color getFillColor(int typeId) {
         switch (typeId) {
@@ -132,6 +209,8 @@ public final class ViewData {
 
     /**
      * Gets the ghost color (semi-transparent version) for this brick.
+     * Creates a partially transparent version of the brick color for
+     * ghost piece representation.
      *
      * @return semi-transparent JavaFX Color for ghost representation
      */
@@ -143,6 +222,8 @@ public final class ViewData {
 
     /**
      * Gets the stroke color for this brick.
+     * Creates a darker version of the brick color suitable for outlines
+     * and borders.
      *
      * @return stroke Color for brick outline
      */

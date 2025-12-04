@@ -5,52 +5,106 @@ import javafx.beans.property.SimpleIntegerProperty;
 import java.util.List;
 
 /**
- * Score system for Tetris.
+ * Handles the scoring, level progression, and line-clearing logic
+ * for a Tetris game implementation.
  *
- * Features:
- *  - JavaFX property bindings
- *  - Classic NES Tetris scoring rules
- *  - Automatic line → level progression
- *  - Level is clamped between 1 and MAX_LEVEL
- *  - Supports hard/soft drop scoring
- *  - Provides drop delay per level for Timeline speed adjustment
- *  - Complete line clearing logic with animations
+ * <p>Features:</p>
+ * <ul>
+ *     <li>Full JavaFX property bindings for score, level, and lines</li>
+ *     <li>Implements classic NES Tetris scoring values</li>
+ *     <li>Automatic level progression (10 lines per level)</li>
+ *     <li>Back-to-back Tetris bonus scoring</li>
+ *     <li>Soft-drop and hard-drop scoring</li>
+ *     <li>Drop delay formulas (NES gravity and simplified model)</li>
+ *     <li>Stores last cleared rows for visual animations</li>
+ *     <li>Supports combo or multi-clear bonuses</li>
+ * </ul>
  */
 public final class Score {
 
-    // Classic NES Tetris scoring constants
+    // -------------------------------------------------------------------------
+    // Scoring constants (NES Tetris rules)
+    // -------------------------------------------------------------------------
+
+    /** Score for clearing a single line. */
     private static final int SINGLE = 40;
+
+    /** Score for clearing two lines. */
     private static final int DOUBLE = 100;
+
+    /** Score for clearing three lines. */
     private static final int TRIPLE = 300;
+
+    /** Score for clearing four lines (Tetris). */
     private static final int TETRIS = 1200;
 
-    // Level cap
+    /** Maximum level that can be reached. */
     private static final int MAX_LEVEL = 15;
 
-    // JavaFX bound properties
+    // -------------------------------------------------------------------------
+    // Properties
+    // -------------------------------------------------------------------------
+
+    /** Total accumulated score. */
     private final IntegerProperty score = new SimpleIntegerProperty(0);
+
+    /** Current level of the player. */
     private final IntegerProperty level = new SimpleIntegerProperty(1);
+
+    /** Total number of cleared lines. */
     private final IntegerProperty lines = new SimpleIntegerProperty(0);
 
-    // Line clearing state
+    // -------------------------------------------------------------------------
+    // State tracking
+    // -------------------------------------------------------------------------
+
+    /** Stores the indexes of the most recently cleared rows for animations. */
     private List<Integer> lastClearedRows;
+
+    /** Whether the previous clear was a Tetris (for back-to-back logic). */
     private boolean wasTetris = false;
 
-    // -----------------------------------------------------------
+    // -------------------------------------------------------------------------
     // Property accessors
-    // -----------------------------------------------------------
+    // -------------------------------------------------------------------------
+
+    /**
+     * @return JavaFX property representing the current score
+     */
     public IntegerProperty scoreProperty() { return score; }
+
+    /**
+     * @return JavaFX property representing the current level
+     */
     public IntegerProperty levelProperty() { return level; }
+
+    /**
+     * @return JavaFX property representing total cleared lines
+     */
     public IntegerProperty linesProperty() { return lines; }
 
+    /**
+     * @return numeric score value
+     */
     public int getScore() { return score.get(); }
+
+    /**
+     * @return numeric level value
+     */
     public int getLevel() { return level.get(); }
+
+    /**
+     * @return numeric total lines cleared
+     */
     public int getLines() { return lines.get(); }
 
-    // -----------------------------------------------------------
+    // -------------------------------------------------------------------------
     // Reset
-    // -----------------------------------------------------------
-    /** Resets score, level, and lines for a new game. */
+    // -------------------------------------------------------------------------
+
+    /**
+     * Resets score, level, lines, and internal tracking for a new game.
+     */
     public void reset() {
         score.set(0);
         level.set(1);
@@ -59,43 +113,72 @@ public final class Score {
         wasTetris = false;
     }
 
-    // -----------------------------------------------------------
-    // Generic score increment
-    // -----------------------------------------------------------
-    /** Adds a generic score amount. */
+    // -------------------------------------------------------------------------
+    // Generic scoring
+    // -------------------------------------------------------------------------
+
+    /**
+     * Adds a flat score value to the total score.
+     *
+     * @param value score to add (must be positive)
+     */
     public void add(int value) {
         if (value > 0) score.set(score.get() + value);
     }
 
-    /** Award soft-drop score (1 point per tile). */
+    /**
+     * Awards points for soft dropping.
+     * NES standard: 1 point per tile moved down manually.
+     *
+     * @param steps number of downward steps
+     */
     public void addSoftDrop(int steps) {
         if (steps > 0) score.set(score.get() + steps);
     }
 
-    /** Award hard-drop score (2 points per tile). */
+    /**
+     * Awards points for hard dropping.
+     * NES standard: 2 points per tile instantly dropped.
+     *
+     * @param steps number of tiles moved by hard drop
+     */
     public void addHardDrop(int steps) {
         if (steps > 0) score.set(score.get() + steps * 2);
     }
 
-    /** Award a generic bonus (combos, back-to-back, power-ups). */
+    /**
+     * Adds a bonus score (combos, back-to-back, power-ups).
+     *
+     * @param bonus bonus amount
+     */
     public void addBonus(int bonus) {
         if (bonus > 0) score.set(score.get() + bonus);
     }
 
-    // -----------------------------------------------------------
-    // Line clear scoring - COMPLETE LOGIC
-    // -----------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // Line clearing (scoring + level updates)
+    // -------------------------------------------------------------------------
+
     /**
-     * Applies NES Tetris scoring rules for clearing 1-4 lines.
-     * Includes back-to-back Tetris bonus logic.
+     * Applies NES Tetris scoring rules based on how many lines were cleared.
+     *
+     * <p>Scoring formula:</p>
+     * <pre>
+     * single = 40 × level
+     * double = 100 × level
+     * triple = 300 × level
+     * tetris = 1200 × level
+     *
+     * Back-to-back Tetris: +50% score bonus.
+     * </pre>
+     *
+     * @param cleared number of lines cleared (1–4)
      */
     public void addLines(int cleared) {
         if (cleared <= 0) return;
 
-        // Increment total lines
         lines.set(lines.get() + cleared);
 
-        // Determine base score
         int baseScore = switch (cleared) {
             case 1 -> SINGLE;
             case 2 -> DOUBLE;
@@ -104,15 +187,13 @@ public final class Score {
             default -> 0;
         };
 
-        // Apply level multiplier
         int gained = baseScore * level.get();
 
-        // Back-to-back Tetris bonus (50% increase)
+        // Bonus for consecutive Tetrises
         if (cleared == 4 && wasTetris) {
-            gained += gained / 2; // 50% bonus
+            gained += gained / 2; // +50%
         }
 
-        // Update Tetris state for next calculation
         wasTetris = (cleared == 4);
 
         score.set(score.get() + gained);
@@ -120,7 +201,15 @@ public final class Score {
     }
 
     /**
-     * Process line clears with row information for animations
+     * Handles full line-clearing state, including:
+     * <ul>
+     *     <li>Storing cleared row indexes</li>
+     *     <li>Applying scoring</li>
+     *     <li>Combo/multi-clear bonus scoring</li>
+     * </ul>
+     *
+     * @param clearedRows list of cleared row indexes
+     * @param boardMatrix board matrix (optional, for animation or logic)
      */
     public void processLineClears(List<Integer> clearedRows, int[][] boardMatrix) {
         if (clearedRows == null || clearedRows.isEmpty()) return;
@@ -128,43 +217,47 @@ public final class Score {
         lastClearedRows = clearedRows;
         addLines(clearedRows.size());
 
-        // Additional bonus for multiple line clears in succession
+        // Multi-line clear bonus (≥3 lines)
         if (clearedRows.size() >= 3) {
             addBonus(clearedRows.size() * 50 * level.get());
         }
     }
 
     /**
-     * Get the last cleared rows for animation purposes
+     * @return list of the last cleared row indexes (for animations)
      */
     public List<Integer> getLastClearedRows() {
         return lastClearedRows;
     }
 
-    // -----------------------------------------------------------
+    // -------------------------------------------------------------------------
     // Level logic
-    // -----------------------------------------------------------
-    /** Updates level based on lines cleared (10 lines per level). */
+    // -------------------------------------------------------------------------
+
+    /**
+     * Updates the player's level.
+     * <p>10 lines → +1 level.</p>
+     * Ensures level remains within range [1, MAX_LEVEL].
+     */
     private void updateLevel() {
         int newLevel = (lines.get() / 10) + 1;
 
-        // Clamp between 1 and MAX_LEVEL
         if (newLevel > MAX_LEVEL) newLevel = MAX_LEVEL;
         if (newLevel < 1) newLevel = 1;
 
         level.set(newLevel);
     }
 
-    // -----------------------------------------------------------
-    // Drop speed for Timeline
-    // -----------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // Drop speed calculations
+    // -------------------------------------------------------------------------
+
     /**
-     * Returns drop delay in milliseconds based on current level.
-     * Higher levels → faster drop.
-     * Uses classic NES Tetris gravity formula.
+     * Returns drop delay in milliseconds based on NES gravity tables.
+     *
+     * @return milliseconds between automatic downward movement
      */
     public long getDropDelayMillis() {
-        // NES Tetris gravity: frames per grid cell
         int[] nesFrames = {
                 48, 43, 38, 33, 28, 23, 18, 13, 8, 6,
                 5, 5, 5, 4, 4, 4, 3, 3, 3, 2,
@@ -174,48 +267,64 @@ public final class Score {
         int levelIndex = Math.min(level.get() - 1, nesFrames.length - 1);
         int frames = nesFrames[levelIndex];
 
-        // Convert frames to milliseconds (assuming 60 FPS)
-        return (long) (frames * (1000.0 / 60.0));
+        return (long) (frames * (1000.0 / 60.0)); // 60 FPS → ms
     }
 
     /**
-     * Alternative simplified drop delay for easier tuning
+     * A simplified drop-speed model that is easier to tweak.
+     *
+     * @return ms delay between automatic drops
      */
     public long getSimpleDropDelayMillis() {
-        // Level 1 = 800ms, decreasing to 100ms at level 15
         return Math.max(100, 800 - (level.get() - 1) * 50);
     }
 
-    // -----------------------------------------------------------
-    // Game state queries
-    // -----------------------------------------------------------
-    /** Check if player has reached maximum level */
+    // -------------------------------------------------------------------------
+    // Progress / statistics
+    // -------------------------------------------------------------------------
+
+    /**
+     * @return true if the player has reached the maximum level
+     */
     public boolean isMaxLevel() {
         return level.get() >= MAX_LEVEL;
     }
 
-    /** Get progress to next level (0.0 to 1.0) */
+    /**
+     * Returns progress toward the next level.
+     *
+     * @return value from 0.0 to 1.0
+     */
     public double getLevelProgress() {
         int linesInLevel = lines.get() % 10;
         return linesInLevel / 10.0;
     }
 
-    /** Get lines needed for next level */
+    /**
+     * @return number of lines needed to reach the next level
+     */
     public int getLinesToNextLevel() {
         return 10 - (lines.get() % 10);
     }
 
-    // -----------------------------------------------------------
-    // Statistics
-    // -----------------------------------------------------------
-    /** Calculate lines per minute (LPM) based on game duration */
+    /**
+     * Computes Lines Per Minute (LPM).
+     *
+     * @param gameDurationMillis total game duration in ms
+     * @return lines per minute
+     */
     public double calculateLPM(long gameDurationMillis) {
         if (gameDurationMillis <= 0) return 0.0;
         double minutes = gameDurationMillis / 60000.0;
         return lines.get() / minutes;
     }
 
-    /** Calculate score per minute (SPM) based on game duration */
+    /**
+     * Computes Score Per Minute (SPM).
+     *
+     * @param gameDurationMillis total game duration in ms
+     * @return score per minute
+     */
     public double calculateSPM(long gameDurationMillis) {
         if (gameDurationMillis <= 0) return 0.0;
         double minutes = gameDurationMillis / 60000.0;

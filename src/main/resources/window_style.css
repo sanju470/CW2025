@@ -1,11 +1,39 @@
-/* ============================================================
-   ENHANCED TETRIS UI - PREMIUM NEON DESIGN
-   Features: boss level, particles, gradients (without label glow)
-============================================================ */
+/*
+    TETRIS GAME STYLESHEET - Space Theme with Purple Background
+
+    This stylesheet defines the complete visual appearance of the Tetris game
+    application. It implements a space-themed design with vibrant colors,
+    modern gradients, and responsive visual effects.
+
+    Features:
+    - Space background with purple gradient overlay
+    - Layered game board with rounded corners and shadows
+    - Vibrant color-coded side panels for game information
+    - Animated sound control buttons with multiple styles
+    - Responsive menu system with hover effects
+    - Boss level visual enhancements
+    - Particle system for visual effects (stars, explosions, celebrations)
+
+    Color Scheme:
+    - Primary: Purple (#3d2b5f) for game board
+    - Accent: Cyan/Turquoise (#00d4aa) for buttons and highlights
+    - Information: Various gradients for side panels
+    - Effects: Shadows and glows for depth
+
+    Fonts:
+    - Primary: Arial and Arial Black for readability
+    - Special: Orbitron for futuristic stats display
+
+    @author COMP2042 Team
+    @version 1.0
+    @since 2024
+*/
 
 /* ============================================================
-   ROOT BACKGROUND WITH GRADIENT OVERLAY
-============================================================ */
+   ROOT BACKGROUND - Space Image
+   Sets the main application window background to a space-themed
+   image with gradient overlay for depth and visual interest.
+   ============================================================ */
 .root {
     -fx-background-image: url("space_background.png");
     -fx-background-repeat: no-repeat;
@@ -13,391 +41,501 @@
     -fx-background-position: center;
 }
 
-/* Gradient overlay for depth */
+/*
+   Gradient Overlay
+   Adds a subtle purple gradient overlay on top of the background
+   image to enhance the space theme and provide visual depth.
+*/
 .gradient-overlay {
     -fx-fill: linear-gradient(from 0% 0% to 100% 100%,
-        rgba(0,0,0,0.5),
-        rgba(0,0,0,0.2),
+        rgba(50,20,80,0.2),
         transparent);
 }
 
 /* ============================================================
-   GAME BOARD - 2-LAYER NEON GLOW SYSTEM
-============================================================ */
+   GAME BOARD - Deep Purple with Rounded Corners
+   Defines the main gameplay area with a distinctive purple
+   color scheme, rounded corners, and prominent drop shadow.
+   ============================================================ */
 .gameBoard {
+    -fx-background-color: #3d2b5f;
+    -fx-border-color: #4a3570;
     -fx-border-width: 8px;
-    -fx-border-radius: 12px;
-    -fx-background-color: rgba(0,0,0,0.3);
-    -fx-border-color: linear-gradient(to bottom,
-        #00ffcc, #00ffcc 20%, #00aa99 50%, #00ffcc 80%);
-    /* ENHANCED: 2-layer glow effect */
-    -fx-effect: dropshadow(gaussian, #00ffcc, 20, 0.8, 0, 0),
-                innershadow(gaussian, #00ffff, 10, 0.6, 0, 0);
-    -fx-pref-width: 300px;
-    -fx-pref-height: 600px;
+    -fx-border-radius: 20px;
+    -fx-background-radius: 20px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 25, 0.6, 0, 8);
+}
+
+/* Game container inside the board */
+#gameContainer {
+    -fx-background-color: #3d2b5f;
+}
+
+/*
+   Boss Level Enhancement
+   When boss mode is active, enhances the game board appearance
+   with brighter border colors and more intense shadows to
+   indicate increased difficulty.
+*/
+.gameBoard.boss-level {
+    -fx-border-color: #5a4080 !important;
+    -fx-effect: dropshadow(gaussian, rgba(90,64,128,0.6), 30, 0.7, 0, 8) !important;
 }
 
 /* ============================================================
-   BOSS LEVEL MODE - RED NEON GLOW (Level 3+)
-============================================================ */
-.gameBoard.boss-level {
-    -fx-border-color: linear-gradient(to bottom,
-        #ff0044, #ff0044 20%, #cc0033 50%, #ff0044 80%) !important;
-    /* ENHANCED: Intense red 2-layer glow */
-    -fx-effect: dropshadow(gaussian, #ff0044, 25, 0.95, 0, 0),
-                innershadow(gaussian, #ff6688, 12, 0.8, 0, 0) !important;
-}
-
-/* Boss level pulsing animation */
-@keyframes boss-pulse {
-    0%, 100% {
-        -fx-border-width: 8px;
-    }
-    50% {
-        -fx-border-width: 10px;
-    }
-}
-
-.gameBoard.boss-level {
-    -fx-animation: boss-pulse 1.5s infinite;
-}
-
-/* ============================================================
-   TRANSPARENT GAME PANELS
-============================================================ */
+   GAME PANELS
+   Styles for the layered panels within the game board that
+   display locked pieces, ghost pieces, and active pieces.
+   ============================================================ */
 #gamePanel, #brickPanel, #ghostPanel {
     -fx-background-color: transparent;
 }
 
 /* ============================================================
-   MOVING BRICKS WITH ENHANCED GLOW
-============================================================ */
+   BRICKS - Vibrant Solid Colors
+   Styles for the various types of bricks displayed in the game,
+   including regular bricks, ghost bricks, and power-up bricks.
+   ============================================================ */
+
+/* Regular game bricks */
 .brick {
-    -fx-background-color: linear-gradient(to bottom right, #00ffcc, #009988);
-    -fx-border-color: white;
+    -fx-background-color: #00d4aa;
+    -fx-border-color: rgba(255,255,255,0.2);
     -fx-border-width: 1px;
-    -fx-border-radius: 5px;
-    -fx-effect: dropshadow(gaussian, #00ffcc, 10, 0.6, 0, 0);
-}
-
-/* ============================================================
-   GHOST BRICKS - IMPROVED VISIBILITY
-============================================================ */
-.ghostBrick {
-    -fx-background-color: rgba(255,255,255,0.2);
-    -fx-border-color: rgba(255,255,255,0.35);
-    -fx-border-width: 1.5px;
-    -fx-border-radius: 5px;
-    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.3), 5, 0.5, 0, 0);
-}
-
-/* ============================================================
-   POWER-UP BRICKS WITH ENHANCED ANIMATION
-============================================================ */
-.power-up-brick {
-    -fx-background-color: gold;
-    -fx-border-color: orange;
-    -fx-border-width: 2px;
-    -fx-border-radius: 5px;
-    -fx-effect: dropshadow(gaussian, gold, 20, 0.8, 0, 0);
-}
-
-@keyframes pulse {
-    0% { -fx-scale-x: 1; -fx-scale-y: 1; }
-    50% { -fx-scale-x: 1.1; -fx-scale-y: 1.1; }
-    100% { -fx-scale-x: 1; -fx-scale-y: 1; }
-}
-
-/* ============================================================
-   NEXT PIECE PANEL - GLASS MORPHISM EFFECT
-============================================================ */
-#nextPiecePanel {
-    -fx-background-color: rgba(30, 30, 50, 0.6);
-    -fx-border-radius: 12px;
-    -fx-border-width: 2px;
-    -fx-border-color: rgba(0, 255, 204, 0.5);
-    /* ENHANCED: Purple accent glow */
-    -fx-effect: dropshadow(gaussian, rgba(204, 0, 255, 0.4), 12, 0.7, 0, 0),
-                innershadow(gaussian, rgba(0, 255, 255, 0.2), 8, 0.5, 0, 0);
-}
-
-/* ============================================================
-   NEXT PIECE LABEL - SIMPLE STYLING (NO GLOW)
-============================================================ */
-.nextPieceLabel {
-    -fx-font-family: "Orbitron";
-    -fx-font-size: 18px;
-    -fx-font-weight: 900;
-    -fx-text-fill: #00ffff;
-}
-
-/* ============================================================
-   SCORE DISPLAY - SIMPLE STYLING (NO GLOW)
-============================================================ */
-.scoreClass {
-    -fx-font-family: "Let's go Digital";
-    -fx-font-size: 38px;
-    -fx-text-fill: #00ffcc;
-}
-
-/* ============================================================
-   GAME OVER PANEL - SIMPLE STYLING
-============================================================ */
-.gameOverStyle {
-    -fx-font-family: "Let's go Digital";
-    -fx-font-size: 32px;
-    -fx-text-fill: #ff0055;
-    -fx-background-color: rgba(0,0,0,0.85);
-    -fx-background-radius: 10;
-    -fx-padding: 20;
-}
-
-/* ============================================================
-   MENU TITLE - PREMIUM NEON GRADIENT
-============================================================ */
-.menu-title {
-    -fx-font-size: 64px;
-    -fx-font-weight: 900;
-    -fx-text-fill: linear-gradient(from 0% 0% to 100% 100%,
-        #00ffff, #00ccff, #cc00ff);
-    /* ENHANCED: Multi-layer neon glow */
-    -fx-effect: dropshadow(gaussian, #00ffff, 15, 0.9, 0, 0),
-                dropshadow(gaussian, #cc00ff, 25, 0.7, 0, 0),
-                innershadow(gaussian, #ffffff, 5, 0.5, 0, 0);
-}
-
-/* Title pulse animation */
-@keyframes title-pulse {
-    0%, 100% {
-        -fx-scale-x: 1;
-        -fx-scale-y: 1;
-    }
-    50% {
-        -fx-scale-x: 1.05;
-        -fx-scale-y: 1.05;
-    }
-}
-
-.menu-title {
-    -fx-animation: title-pulse 3s infinite;
-}
-
-/* ============================================================
-   MENU BUTTONS - ENHANCED HOVER EFFECTS
-============================================================ */
-#menuGroup Button {
-    -fx-background-color: rgba(17, 17, 17, 0.9);
-    -fx-text-fill: #00ffcc;
-    -fx-font-family: "Let's go Digital";
-    -fx-font-size: 22px;
-    -fx-font-weight: bold;
-    -fx-border-radius: 10px;
-    -fx-background-radius: 10px;
-    -fx-border-color: #00ffcc;
-    -fx-border-width: 2px;
-    -fx-effect: dropshadow(gaussian, #00ffcc, 8, 0.7, 0, 0);
-    -fx-padding: 12 25 12 25;
-    -fx-cursor: hand;
-}
-
-#menuGroup Button:hover {
-    -fx-background-color: linear-gradient(to bottom right, #00ffcc, #00aa99);
-    -fx-text-fill: #000000;
-    -fx-scale-x: 1.08;
-    -fx-scale-y: 1.08;
-    /* ENHANCED: Intense hover glow */
-    -fx-effect: dropshadow(gaussian, #00ffcc, 25, 0.95, 0, 0),
-                innershadow(gaussian, #00ffff, 10, 0.8, 0, 0);
-}
-
-#menuGroup Button:pressed {
-    -fx-scale-x: 0.95;
-    -fx-scale-y: 0.95;
-}
-
-/* ============================================================
-   BONUS / POWER-UP TEXT - SIMPLE STYLING
-============================================================ */
-.bonusStyle {
-    -fx-font-size: 42px;
-    -fx-font-weight: 900;
-    -fx-text-fill: gold;
-}
-
-/* ============================================================
-   STATS PANEL - GLASS MORPHISM WITH BLUR
-============================================================ */
-.statsPanel {
-    -fx-background-color: rgba(20, 20, 35, 0.7);
-    -fx-padding: 14 20 14 20;
-    -fx-background-radius: 12;
-    -fx-border-radius: 12;
-    -fx-border-color: rgba(0,255,255,0.5);
-    -fx-border-width: 2;
-    /* ENHANCED: Purple accent glow */
-    -fx-effect: dropshadow(gaussian, rgba(0, 255, 255, 0.5), 10, 0.6, 0, 0),
-                innershadow(gaussian, rgba(204, 0, 255, 0.2), 8, 0.4, 0, 0);
-}
-
-/* Stats title - SIMPLE STYLING */
-.statsTitle {
-    -fx-font-family: "Orbitron";
-    -fx-font-size: 12px;
-    -fx-font-weight: 900;
-    -fx-text-fill: #00ffff;
-}
-
-/* Left labels - SIMPLE STYLING */
-.statsLabel {
-    -fx-font-family: "Orbitron";
-    -fx-font-size: 10px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #00e0cc;
-}
-
-/* Right values - SIMPLE STYLING */
-.statsValue {
-    -fx-font-family: "Orbitron";
-    -fx-font-size: 24px;
-    -fx-font-weight: 900;
-    -fx-text-fill: white;
-}
-
-/* ============================================================
-   SOUND CONTROLS PANEL - ENHANCED STYLING
-============================================================ */
-#soundPanel {
-    -fx-background-color: rgba(30, 30, 40, 0.7);
-    -fx-background-radius: 10;
-    -fx-border-radius: 10;
-    -fx-border-color: rgba(255, 170, 0, 0.6);
-    -fx-border-width: 2;
-    -fx-effect: dropshadow(gaussian, rgba(255, 170, 0, 0.4), 8, 0.6, 0, 0);
-}
-
-#soundPanel > Label {
-    -fx-font-family: "Orbitron";
-    -fx-font-size: 14px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #ffaa00;
-}
-
-#soundPanel:hover {
-    -fx-border-color: rgba(255, 200, 0, 0.9);
-    -fx-effect: dropshadow(gaussian, rgba(255, 200, 0, 0.6), 12, 0.8, 0, 0);
-}
-
-/* ============================================================
-   PARTICLE SYSTEM - FLOATING STARS
-============================================================ */
-.star-particle {
-    -fx-background-color: white;
-    -fx-background-radius: 50%;
-    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.8), 8, 0.7, 0, 0);
-}
-
-.star-particle-small {
-    -fx-pref-width: 2px;
-    -fx-pref-height: 2px;
-}
-
-.star-particle-medium {
-    -fx-pref-width: 3px;
-    -fx-pref-height: 3px;
-}
-
-.star-particle-large {
-    -fx-pref-width: 4px;
-    -fx-pref-height: 4px;
-}
-
-/* Particle floating animation */
-@keyframes particle-float {
-    0% {
-        -fx-translate-y: 0;
-        -fx-opacity: 0.3;
-    }
-    50% {
-        -fx-opacity: 0.8;
-    }
-    100% {
-        -fx-translate-y: -50;
-        -fx-opacity: 0.3;
-    }
-}
-
-/* ============================================================
-   SEPARATOR ENHANCEMENTS
-============================================================ */
-Separator {
-    -fx-background-color: rgba(0, 255, 255, 0.3);
-}
-
-/* ============================================================
-   SCROLLBAR STYLING (if needed)
-============================================================ */
-.scroll-bar {
-    -fx-background-color: transparent;
-}
-
-.scroll-bar .thumb {
-    -fx-background-color: rgba(0, 255, 204, 0.5);
-    -fx-background-radius: 5px;
-}
-
-.scroll-bar .thumb:hover {
-    -fx-background-color: rgba(0, 255, 204, 0.8);
-}
-
-/* ============================================================
-   LEVEL TRANSITION FLASH
-============================================================ */
-@keyframes level-transition {
-    0% { -fx-opacity: 1; }
-    50% { -fx-opacity: 0.3; }
-    100% { -fx-opacity: 1; }
-}
-
-.level-transition {
-    -fx-animation: level-transition 0.5s;
-}
-
-/* ============================================================
-   RESPONSIVE HOVER STATES
-============================================================ */
-.hoverable:hover {
-    -fx-scale-x: 1.02;
-    -fx-scale-y: 1.02;
-    -fx-cursor: hand;
-}
-
-/* ============================================================
-   CUSTOM TOGGLE BUTTON STATES
-============================================================ */
-ToggleButton {
-    -fx-font-weight: bold;
     -fx-border-radius: 4px;
     -fx-background-radius: 4px;
 }
 
-ToggleButton:selected {
-    -fx-background-color: #00cc00;
-    -fx-text-fill: white;
-    -fx-border-color: #00ff00;
+/* Ghost bricks (preview of where piece will land) */
+.ghostBrick {
+    -fx-background-color: rgba(255,255,255,0.1);
+    -fx-border-color: rgba(255,255,255,0.25);
+    -fx-border-width: 1px;
+    -fx-border-style: dashed;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
 }
 
-ToggleButton:selected:hover {
-    -fx-background-color: #00ff00;
+/* Power-up bricks (special game elements) */
+.power-up-brick {
+    -fx-background-color: #ffcc00;
+    -fx-border-color: rgba(255,255,255,0.3);
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
 }
 
 /* ============================================================
-   BOSS LEVEL BACKGROUND FLASH
-============================================================ */
-@keyframes boss-background-flash {
-    0%, 100% { -fx-background-color: rgba(0,0,0,0.8); }
-    50% { -fx-background-color: rgba(40,0,0,0.9); }
+   PARTICLE SYSTEM STYLES
+   Visual styling for the particle system that creates
+   background star effects, boss mode pulses, and victory
+   celebration animations.
+   ============================================================ */
+
+/* Base particle style - White stars for normal mode */
+.star-particle {
+    -fx-fill: white;
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.5), 4, 0.5, 0, 0);
 }
 
-#gameContainer.boss-mode {
-    -fx-animation: boss-background-flash 2s infinite;
+/* Small particles - Dimmer effect for small stars */
+.star-particle-small {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.4), 3, 0.4, 0, 0);
+}
+
+/* Medium particles - Balanced brightness for medium stars */
+.star-particle-medium {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.6), 5, 0.6, 0, 0);
+}
+
+/* Large particles - Brighter effect for large stars */
+.star-particle-large {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.7), 7, 0.7, 0, 0);
+}
+
+/*
+   Boss Mode Particle Style
+   Red glowing particles for boss level with enhanced
+   visual intensity to indicate increased difficulty.
+*/
+.star-particle.boss-mode {
+    -fx-fill: #ff0044;
+    -fx-effect: dropshadow(gaussian, rgba(255,0,68,0.7), 8, 0.7, 0, 0);
+}
+
+/*
+   Victory Mode Particle Style
+   Enhanced glowing particles for victory celebrations
+   with maximum brightness and spread for festive effect.
+*/
+.star-particle.victory-mode {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.8), 10, 0.8, 0, 0);
+}
+
+/*
+   Glowing effect for boss mode particles
+   Additional inner glow effect for boss particles to
+   create a pulsating, energetic appearance.
+*/
+.star-particle.boss-mode.glow {
+    -fx-effect: dropshadow(gaussian, rgba(255,0,68,0.9), 12, 0.8, 0, 0),
+                innershadow(gaussian, rgba(255,100,100,0.6), 5, 0.5, 0, 0);
+}
+
+/*
+   Rainbow effect for victory particles
+   Maximum intensity effect for victory celebrations
+   with wide glow radius for dramatic visual impact.
+*/
+.star-particle.victory-mode.rainbow {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,1.0), 15, 1.0, 0, 0);
+}
+
+/* ============================================================
+   SIDE CARDS - Compact & Well-Positioned
+   Styles for the information panels on the right side of the
+   screen that display game state information.
+   ============================================================ */
+
+/*
+   NEXT CARD - Cyan/Turquoise Gradient
+   Displays the next Tetris piece that will appear in the game.
+   Uses a vibrant cyan gradient for visual prominence.
+*/
+.next-card {
+    -fx-background-color: linear-gradient(to bottom, #00d4aa, #00e5bf);
+    -fx-background-radius: 18px;
+    -fx-padding: 16 18 16 18;
+    -fx-effect: dropshadow(gaussian, rgba(0,212,170,0.5), 16, 0.6, 0, 5);
+    -fx-min-width: 105px;
+    -fx-max-width: 105px;
+}
+
+/* Container for the next piece preview */
+.next-piece-display {
+    -fx-background-color: rgba(255,255,255,0.25);
+    -fx-background-radius: 10px;
+}
+
+/* Individual preview piece elements */
+.preview-piece {
+    -fx-fill: rgba(255,255,255,0.35);
+    -fx-arc-width: 5;
+    -fx-arc-height: 5;
+}
+
+/*
+   LEVEL CARD - Cyan Gradient
+   Displays the current game level with large, bold typography
+   for easy visibility during gameplay.
+*/
+.level-card {
+    -fx-background-color: linear-gradient(to bottom, #00d4aa, #00e5bf);
+    -fx-background-radius: 18px;
+    -fx-padding: 18 20 18 20;
+    -fx-effect: dropshadow(gaussian, rgba(0,212,170,0.5), 16, 0.6, 0, 5);
+    -fx-min-width: 105px;
+    -fx-max-width: 105px;
+}
+
+.level-number {
+    -fx-font-family: "Arial Black", sans-serif;
+    -fx-font-size: 42px;
+    -fx-font-weight: 900;
+    -fx-text-fill: white;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 4, 0.5, 0, 2);
+}
+
+/*
+   STATS CARD - Green Hologram Theme
+   Displays game statistics (lines cleared and score) with a
+   futuristic hologram-style appearance using green accents.
+*/
+.stats-card {
+    -fx-background-color: linear-gradient(to bottom,
+        rgba(0,50,30,0.85),
+        rgba(0,35,20,0.9));
+    -fx-border-color: #00ff88;
+    -fx-border-width: 2px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 12 14 12 14;
+    -fx-effect: dropshadow(gaussian, rgba(0,255,136,0.4), 15, 0.6, 0, 0);
+    -fx-min-width: 105px;
+    -fx-max-width: 105px;
+}
+
+/* Label for statistics (Lines:, Score:) */
+.stat-label {
+    -fx-font-family: "Orbitron", "Arial", sans-serif;
+    -fx-font-size: 10px;
+    -fx-font-weight: normal;
+    -fx-text-fill: rgba(0,255,136,0.8);
+    -fx-min-width: 40px;
+}
+
+/* Value display for statistics */
+.stat-value-small {
+    -fx-font-family: "Orbitron", "Arial Black", sans-serif;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #00ff88;
+    -fx-effect: dropshadow(gaussian, rgba(0,255,136,0.5), 5, 0.6, 0, 0);
+}
+
+/*
+   SOUND CARD - Orange/Purple Gradient
+   Contains audio control buttons with an orange gradient
+   background that stands out from other information panels.
+*/
+.sound-card {
+    -fx-background-color: linear-gradient(to bottom, #ff8c00, #ff6b35);
+    -fx-background-radius: 18px;
+    -fx-padding: 12 14 12 14;
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.5), 16, 0.6, 0, 5);
+    -fx-min-width: 105px;
+    -fx-max-width: 105px;
+    -fx-border-color: rgba(255,255,255,0.2);
+    -fx-border-width: 1px;
+    -fx-border-radius: 18px;
+}
+
+/*
+   Card Title Styles
+   Consistent typography for panel titles across all information
+   cards with varying sizes for different emphasis levels.
+*/
+.card-title {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.card-title-small {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+/* ============================================================
+   SOUND CONTROLS - Enhanced Styles
+   Interactive toggle buttons for controlling audio settings
+   with multiple visual styles and hover effects.
+   ============================================================ */
+
+/* Base sound control button style */
+.sound-icon-btn {
+    -fx-background-color: rgba(255,255,255,0.3);
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-border-color: rgba(255,255,255,0.2);
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-pref-width: 32px;
+    -fx-pref-height: 32px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.3), 6, 0.5, 0, 0);
+}
+
+/* Selected state (when audio is enabled) */
+.sound-icon-btn:selected {
+    -fx-background-color: rgba(255,255,255,0.5);
+    -fx-border-color: rgba(255,255,255,0.4);
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.6), 10, 0.6, 0, 0);
+}
+
+/* Hover state for interactive feedback */
+.sound-icon-btn:hover {
+    -fx-background-color: rgba(255,255,255,0.4);
+    -fx-scale-x: 1.08;
+    -fx-scale-y: 1.08;
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.4), 8, 0.6, 0, 0);
+}
+
+/*
+   Alternative Style: Glass Effect
+   Creates a translucent glass-like appearance for sound buttons
+   with subtle inner shadows for depth.
+*/
+.sound-icon-btn.glass-style {
+    -fx-background-color: rgba(255,255,255,0.15);
+    -fx-border-color: rgba(255,255,255,0.3);
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-pref-width: 34px;
+    -fx-pref-height: 34px;
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.2), 8, 0.5, 0, 0),
+                innershadow(gaussian, rgba(255,255,255,0.3), 4, 0.3, 0, 1);
+}
+
+/*
+   Alternative Style: Neon Glow
+   Creates a vibrant neon effect with orange/yellow colors and
+   prominent glowing shadows for high visibility.
+*/
+.sound-icon-btn.neon-style {
+    -fx-background-color: rgba(255,140,0,0.2);
+    -fx-text-fill: #ffcc00;
+    -fx-border-color: #ff8c00;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.6), 10, 0.7, 0, 0),
+                innershadow(gaussian, rgba(255,204,0,0.3), 5, 0.5, 0, 0);
+}
+
+/* ============================================================
+   MENU CONTAINER - Purple/Blue Theme
+   Styles for the main menu overlay that appears at game start
+   and when the game is paused.
+   ============================================================ */
+.menu-container {
+    -fx-background-color: rgba(61,43,95,0.98);
+    -fx-border-color: #5a4080;
+    -fx-border-width: 8px;
+    -fx-border-radius: 20px;
+    -fx-background-radius: 20px;
+    -fx-padding: 40 30 40 30;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 25, 0.6, 0, 8);
+}
+
+/* ============================================================
+   MENU TITLE - Vibrant Gradient
+   Styling for the main game title in the menu with a colorful
+   gradient and shadow effects for visual impact.
+   ============================================================ */
+.menu-title {
+    -fx-font-family: "Arial Black", sans-serif;
+    -fx-font-size: 56px;
+    -fx-font-weight: 900;
+    -fx-text-fill: linear-gradient(to right, #00d4aa, #00e5bf, #4dd4ff);
+    -fx-letter-spacing: 3px;
+    -fx-effect: dropshadow(gaussian, rgba(0,212,170,0.5), 10, 0.6, 0, 3);
+}
+
+.title-underline {
+    -fx-fill: linear-gradient(to right, transparent, #00d4aa, transparent);
+}
+
+/* ============================================================
+   MENU BUTTONS - Colorful Vibrant Style
+   Interactive buttons for menu navigation with hover effects,
+   transitions, and consistent visual styling.
+   ============================================================ */
+.menu-button {
+    -fx-background-color: rgba(0,212,170,0.9);
+    -fx-text-fill: white;
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-pref-width: 200px;
+    -fx-pref-height: 50px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 8, 0.4, 0, 3);
+}
+
+/* Hover state with scaling and enhanced shadow */
+.menu-button:hover {
+    -fx-background-color: rgba(0,229,191,1);
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+    -fx-effect: dropshadow(gaussian, rgba(0,212,170,0.6), 12, 0.6, 0, 4);
+}
+
+/* Pressed state with color change and slight scaling */
+.menu-button:pressed {
+    -fx-background-color: rgba(0,180,145,1);
+    -fx-scale-x: 0.98;
+    -fx-scale-y: 0.98;
+}
+
+/* ============================================================
+   CONTROLS INFO - Simplified
+   Panel displaying game control information with subtle
+   background and readable typography.
+   ============================================================ */
+.controls-info {
+    -fx-background-color: rgba(0,0,0,0.3);
+    -fx-border-color: rgba(255,255,255,0.1);
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-padding: 15;
+    -fx-max-width: 260px;
+}
+
+/* Title for controls section */
+.controls-title {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #00d4aa;
+    -fx-letter-spacing: 1.5px;
+}
+
+/* Individual control description text */
+.control-text {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 9px;
+    -fx-text-fill: rgba(255,255,255,0.7);
+    -fx-line-spacing: 2px;
+}
+
+/* ============================================================
+   GAME OVER STYLES
+   Visual styling for game over notification and score display
+   with attention-grabbing colors and effects.
+   ============================================================ */
+.gameOverStyle {
+    -fx-font-family: "Arial Black", sans-serif;
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ff4466;
+    -fx-background-color: rgba(15,20,35,0.95);
+    -fx-border-color: #ff4466;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 25;
+    -fx-effect: dropshadow(gaussian, rgba(255,68,102,0.5), 15, 0.7, 0, 0);
+}
+
+/* ============================================================
+   SCORE DISPLAY
+   Large, prominent score display with blue accent color and
+   subtle shadow for depth.
+   ============================================================ */
+.scoreClass {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #4a9eff;
+    -fx-effect: dropshadow(gaussian, rgba(74,158,255,0.5), 5, 0.6, 0, 0);
+
+}
+
+/* ============================================================
+   BONUS TEXT
+   Special styling for bonus notifications and special events
+   with golden yellow color and prominent shadow effects.
+   ============================================================ */
+.bonusStyle {
+    -fx-font-size: 36px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffd700;
+    -fx-effect: dropshadow(gaussian, rgba(255,215,0,0.6), 10, 0.7, 0, 0);
+}
+
+/* ============================================================
+   SEPARATORS
+   Simple styling for visual separators between UI elements
+   with subtle blue accent color.
+   ============================================================ */
+Separator {
+    -fx-background-color: rgba(74,158,255,0.2);
 }

@@ -2,6 +2,7 @@ package com.comp2042;
 
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -10,55 +11,126 @@ import com.comp2042.logic.bricks.BrickRotator;
 
 /**
  * SimpleBoard: Represents the Tetris board and manages pieces, collisions, and row clearing.
- * ADDED: Garbage line functionality for boss mode
+ * This class handles the core game logic including piece movement, rotation, collision detection,
+ * row clearing, and garbage line functionality for boss mode.
+ *
+ * <p>The board consists of a grid with hidden rows at the top to allow pieces to spawn
+ * above the visible area. The class maintains the game state, score, and provides
+ * various operations for game control.</p>
+ *
+ * @author COMP2042 Team
+ * @version 1.0
+ * @see Board
+ * @see BrickRotator
+ * @see Score
  */
 public class SimpleBoard implements Board {
 
+    /** Default number of visible rows in the Tetris board */
     public static final int DEFAULT_ROWS = 20;
-    public static final int DEFAULT_COLS = 10;
-    public static final int HIDDEN_ROWS = 4; // Rows hidden above the visible board
 
+    /** Default number of columns in the Tetris board */
+    public static final int DEFAULT_COLS = 10;
+
+    /** Number of hidden rows above the visible board for piece spawning */
+    public static final int HIDDEN_ROWS = 4;
+
+    /** Number of visible rows in the board */
     private final int rows;
+
+    /** Number of columns in the board */
     private final int cols;
 
-    /** Each cell stores occupancy and typeId for landed pieces */
+    /**
+     * Represents a single cell in the Tetris board grid.
+     * Each cell stores whether it's occupied and the type of brick it contains.
+     */
     public static class Cell {
+        /** Flag indicating whether the cell is occupied by a brick */
         public boolean occupied = false;
-        public int typeId = 0; // This stores the brick type for color mapping
 
+        /** Type ID of the brick in this cell (1-7 for regular bricks, 8 for garbage) */
+        public int typeId = 0;
+
+        /**
+         * Default constructor creates an empty cell.
+         */
         public Cell() {}
 
+        /**
+         * Creates a cell with specified occupancy and type.
+         *
+         * @param occupied true if the cell is occupied, false otherwise
+         * @param typeId the type ID of the brick in this cell
+         */
         public Cell(boolean occupied, int typeId) {
             this.occupied = occupied;
             this.typeId = typeId;
         }
 
+        /**
+         * Creates a deep copy of this cell.
+         *
+         * @return a new Cell instance with the same properties as this cell
+         */
         public Cell copy() {
             return new Cell(occupied, typeId);
         }
+
+        /**
+         * Returns a string representation of the cell.
+         *
+         * @return "X" if occupied with the typeId, "." if empty
+         */
+        @Override
+        public String toString() {
+            return occupied ? String.valueOf(typeId) : ".";
+        }
     }
 
+    /** 2D array representing the game board grid including hidden rows */
     private Cell[][] grid;
+
+    /** The currently active falling brick */
     private BrickRotator currentBrick;
+
+    /** The next brick to be spawned */
     private BrickRotator nextBrick;
+
+    /** Current position offset of the falling brick */
     private Point currentOffset;
 
+    /** Score manager for tracking points and lines cleared */
     private final Score score;
+
+    /** Random number generator for brick selection and hole placement */
     private final Random random;
 
+    /** Flag indicating whether the game is currently active */
     private boolean gameActive = true;
 
     // -------------------------------
     // Constructors
     // -------------------------------
+
+    /**
+     * Default constructor creates a board with default dimensions (20x10).
+     */
     public SimpleBoard() {
         this(DEFAULT_ROWS, DEFAULT_COLS);
     }
 
+    /**
+     * Creates a board with specified dimensions.
+     *
+     * @param rows number of visible rows in the board
+     * @param cols number of columns in the board
+     */
     public SimpleBoard(int rows, int cols) {
         this.rows = rows;
         this.cols = cols;
 
+        // Initialize grid with hidden rows
         grid = new Cell[rows + HIDDEN_ROWS][cols];
         for (int r = 0; r < grid.length; r++) {
             for (int c = 0; c < cols; c++) {
@@ -69,6 +141,7 @@ public class SimpleBoard implements Board {
         random = new Random();
         score = new Score();
 
+        // Create initial bricks
         nextBrick = createRandomBrickRotator();
         spawnNextBrick();
     }
@@ -78,8 +151,11 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Get the current board matrix for rendering
-     * Returns a 2D array where 0 = empty, 1-7 = brick types, 8 = garbage block
+     * Gets the current board matrix for rendering.
+     * Returns a 2D array where 0 = empty, 1-7 = brick types, 8 = garbage block.
+     * Includes both visible and hidden rows.
+     *
+     * @return 2D array representation of the entire board
      */
     @Override
     public int[][] getBoardMatrix() {
@@ -95,8 +171,10 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Get the visible board matrix (excluding hidden rows)
-     * This returns a 20x10 matrix where index [0][0] corresponds to the TOP VISIBLE ROW
+     * Gets the visible board matrix (excluding hidden rows).
+     * This returns a 20x10 matrix where index [0][0] corresponds to the TOP VISIBLE ROW.
+     *
+     * @return 2D array representation of only the visible portion of the board
      */
     public int[][] getVisibleBoardMatrix() {
         int visibleRows = DEFAULT_ROWS; // Always 20 visible rows
@@ -117,7 +195,9 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Get board width (columns)
+     * Gets the board width (number of columns).
+     *
+     * @return number of columns in the board
      */
     @Override
     public int getWidth() {
@@ -125,7 +205,9 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Get board height (visible rows)
+     * Gets the board height (number of visible rows).
+     *
+     * @return number of visible rows in the board
      */
     @Override
     public int getHeight() {
@@ -133,24 +215,38 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Check if a specific cell is empty
+     * Checks if a specific cell in the visible board is empty.
+     *
+     * @param row visual row index (0-19)
+     * @param col column index (0-9)
+     * @return true if the cell is empty, false if occupied or out of bounds
      */
     @Override
     public boolean isCellEmpty(int row, int col) {
-        int realRow = row + HIDDEN_ROWS;
-        return !grid[realRow][col].occupied;
+        if (row < 0 || row >= rows || col < 0 || col >= cols) {
+            return false; // Out of bounds cells are not empty
+        }
+        int logicalRow = row + HIDDEN_ROWS;
+        return !grid[logicalRow][col].occupied;
     }
 
     /**
-     * Check if brick can move
+     * Checks if the current brick can move in the specified direction.
+     *
+     * @param brick the brick to check movement for
+     * @param dx horizontal movement delta
+     * @param dy vertical movement delta
+     * @return true if the brick can move without collision, false otherwise
      */
     @Override
     public boolean canMove(BrickRotator brick, int dx, int dy) {
+        if (brick == null) return false;
         return !isColliding(currentOffset.x + dx, currentOffset.y + dy, brick.getCurrentShape());
     }
 
     /**
-     * Clear method responsibility - only merge, no timing
+     * Merges the current brick to the background (locks it in place).
+     * This is part of the piece locking process.
      */
     @Override
     public void mergeBrickToBackground() {
@@ -158,7 +254,9 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Clear method responsibility - only spawn, no timing
+     * Creates and spawns a new brick.
+     *
+     * @return true if the brick was successfully spawned, false if spawning caused game over
      */
     @Override
     public boolean createNewBrick() {
@@ -166,18 +264,40 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Add brick to board
+     * Adds a brick directly to the board in its current position.
+     * Updates the board state matrix accordingly.
+     *
+     * @param brick the brick to add to the board
+     * @throws IllegalArgumentException if brick is null
      */
     @Override
     public void addBrickToBoard(BrickRotator brick) {
-        // This method is for external brick addition
-        // For normal gameplay, use mergeBrickToBackground()
-        lockPiece();
+        if (brick == null) {
+            throw new IllegalArgumentException("Cannot add a null brick to the board.");
+        }
+
+        int[][] shape = brick.getCurrentShape();
+        // Place brick at the current offset position
+        for (int r = 0; r < shape.length; r++) {
+            for (int c = 0; c < shape[r].length; c++) {
+                if (shape[r][c] != 0) {
+                    int logicalRow = currentOffset.y + r;
+                    int logicalCol = currentOffset.x + c;
+
+                    if (inBounds(logicalCol, logicalRow)) {
+                        grid[logicalRow][logicalCol].occupied = true;
+                        grid[logicalRow][logicalCol].typeId = brick.getBrickType();
+                    }
+                }
+            }
+        }
     }
 
     /**
-     * FIXED: Check for full lines and clear them
-     * Returns information about cleared rows
+     * Clears any completed rows from the board.
+     * Returns information about the cleared rows including before/after state.
+     *
+     * @return ClearRow object containing details about the row clearing operation
      */
     @Override
     public ClearRow clearRows() {
@@ -219,7 +339,9 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Get score
+     * Gets the current score object.
+     *
+     * @return Score object containing current score and statistics
      */
     @Override
     public Score getScore() {
@@ -227,7 +349,7 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Start new game
+     * Starts a new game by resetting the board, score, and bricks.
      */
     @Override
     public void newGame() {
@@ -245,8 +367,10 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Get view data for current brick with VISUAL coordinates
-     * The Y coordinate returned here should be in VISUAL space (0-19)
+     * Gets view data for the current brick with VISUAL coordinates.
+     * The Y coordinate returned here is in VISUAL space (0-19).
+     *
+     * @return ViewData object containing brick information for rendering
      */
     @Override
     public ViewData getViewData() {
@@ -267,7 +391,9 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Get view data for next brick
+     * Gets view data for the next brick.
+     *
+     * @return ViewData object containing next brick information for rendering
      */
     @Override
     public ViewData getNextBrickViewData() {
@@ -284,8 +410,9 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Add a garbage line from the bottom (boss attack)
-     * Creates a line with one random hole
+     * Adds a garbage line from the bottom (boss attack).
+     * Creates a line with one random hole and shifts the entire board up.
+     * Adjusts the current brick position to compensate for the rising board.
      */
     public void addGarbageLine() {
         System.out.println("=== ADDING GARBAGE LINE ===");
@@ -327,7 +454,8 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Adjust current brick position when board rises
+     * Adjusts current brick position when board rises due to garbage line.
+     * Moves the brick up by one row to compensate for the rising board.
      */
     private void adjustBrickForRisingBoard() {
         if (currentBrick == null) return;
@@ -356,7 +484,10 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Hard drop implementation without timing logic
+     * Performs a hard drop of the current brick.
+     * Drops the brick immediately to the lowest possible position without collision.
+     *
+     * @return true if the brick was dropped any distance, false otherwise
      */
     public boolean hardDrop() {
         if (!gameActive) return false;
@@ -376,7 +507,9 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Update board matrix from external source (for synchronization)
+     * Updates the board matrix from an external source (for synchronization).
+     *
+     * @param newMatrix the new board matrix to apply
      */
     public void updateBoardMatrix(int[][] newMatrix) {
         if (newMatrix == null || newMatrix.length != grid.length) {
@@ -397,7 +530,7 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Clear the entire board matrix
+     * Clears the entire board matrix (sets all cells to empty).
      */
     public void clearBoardMatrix() {
         for (int r = 0; r < grid.length; r++) {
@@ -411,7 +544,9 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Get board statistics
+     * Gets board statistics including occupancy and height information.
+     *
+     * @return BoardStats object containing various board statistics
      */
     public BoardStats getBoardStats() {
         int occupiedCells = 0;
@@ -434,7 +569,9 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Create random brick with type ID consistency
+     * Creates a random brick rotator with consistent type IDs.
+     *
+     * @return new BrickRotator instance with random shape and type
      */
     private BrickRotator createRandomBrickRotator() {
         List<List<int[][]>> allShapes = new ArrayList<>();
@@ -506,10 +643,26 @@ public class SimpleBoard implements Board {
     // ============================
     // Collision & Bounds
     // ============================
+
+    /**
+     * Checks if a coordinate is within the bounds of the board.
+     *
+     * @param x column coordinate
+     * @param y row coordinate
+     * @return true if the coordinate is within bounds, false otherwise
+     */
     private boolean inBounds(int x, int y) {
         return x >= 0 && x < cols && y >= 0 && y < grid.length;
     }
 
+    /**
+     * Checks if a brick shape would collide at the specified position.
+     *
+     * @param x horizontal position
+     * @param y vertical position
+     * @param shape brick shape matrix to check
+     * @return true if the shape would collide with board boundaries or occupied cells
+     */
     private boolean isColliding(int x, int y, int[][] shape) {
         if (shape == null) return false;
 
@@ -532,7 +685,10 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * CRITICAL FIX: Enhanced moveBrickDown that locks piece immediately when it can't move
+     * Moves the current brick down by one cell.
+     * If the brick cannot move down, it is locked in place.
+     *
+     * @return true if the brick was moved, false if it was locked
      */
     @Override
     public boolean moveBrickDown() {
@@ -549,6 +705,11 @@ public class SimpleBoard implements Board {
         }
     }
 
+    /**
+     * Moves the current brick left by one cell.
+     *
+     * @return true if the brick was moved, false if movement would cause collision
+     */
     @Override
     public boolean moveBrickLeft() {
         if (!gameActive) return false;
@@ -559,6 +720,11 @@ public class SimpleBoard implements Board {
         return false;
     }
 
+    /**
+     * Moves the current brick right by one cell.
+     *
+     * @return true if the brick was moved, false if movement would cause collision
+     */
     @Override
     public boolean moveBrickRight() {
         if (!gameActive) return false;
@@ -574,7 +740,13 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Complete wall kick offsets for all piece types
+     * Gets wall kick offsets for rotation attempts.
+     * Different brick types have different wall kick tables.
+     *
+     * @param brickType type of the brick (1-7)
+     * @param from current rotation index
+     * @param to target rotation index
+     * @return 2D array of [x, y] offset pairs to try
      */
     private int[][] getWallKicks(int brickType, int from, int to) {
         // Enhanced kicks for I piece
@@ -601,6 +773,12 @@ public class SimpleBoard implements Board {
         };
     }
 
+    /**
+     * Rotates the current brick counter-clockwise (left).
+     * Uses wall kicks to attempt rotation even near walls.
+     *
+     * @return true if rotation was successful, false otherwise
+     */
     @Override
     public boolean rotateLeftBrick() {
         if (!gameActive) return false;
@@ -611,7 +789,10 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Rotate brick right (clockwise) - additional method not in interface
+     * Rotates the current brick clockwise (right).
+     * Uses wall kicks to attempt rotation even near walls.
+     *
+     * @return true if rotation was successful, false otherwise
      */
     public boolean rotateRightBrick() {
         if (!gameActive) return false;
@@ -622,7 +803,11 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Unified rotation attempt with wall kicks
+     * Attempts to rotate the brick with wall kick offsets.
+     *
+     * @param from current rotation index
+     * @param to target rotation index
+     * @return true if rotation was successful with any kick offset, false otherwise
      */
     private boolean attemptRotationWithKicks(int from, int to) {
         int[][] rotated = currentBrick.getShape(to);
@@ -648,7 +833,9 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Spawn point definition with proper documentation
+     * Spawns the next brick and prepares a new next brick.
+     *
+     * @return true if the brick was successfully spawned, false if spawning caused game over
      */
     private boolean spawnNextBrick() {
         currentBrick = nextBrick;
@@ -678,6 +865,12 @@ public class SimpleBoard implements Board {
     // ============================
     // Ghost / View
     // ============================
+
+    /**
+     * Calculates the ghost position (where the brick would land if dropped).
+     *
+     * @return logical Y coordinate of the ghost position
+     */
     private int calculateGhostY() {
         int gy = currentOffset.y;
         while (!isColliding(currentOffset.x, gy + 1, currentBrick.getCurrentShape())) {
@@ -691,7 +884,8 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Lock the current piece onto the board
+     * Locks the current piece onto the board.
+     * This method places the brick's cells into the grid as occupied cells.
      * FIXED: Removed spawnNextBrick() call to fix row clearing timing
      */
     private void lockPiece() {
@@ -730,8 +924,9 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Check for full rows in the entire board (including hidden rows)
-     * Returns list of logical row indices that are full (0-23)
+     * Checks for full rows in the entire board (including hidden rows).
+     *
+     * @return list of logical row indices that are completely filled (0-23)
      */
     public List<Integer> checkFullLines() {
         List<Integer> fullLines = new ArrayList<>();
@@ -751,9 +946,10 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * CRITICAL FIX: Delete a specific row and shift all rows above it down
-     * Fixed array index out of bounds issue
-     * @param rowIndex Logical row index to delete (0-23 for 20+4 hidden rows)
+     * Deletes a specific row and shifts all rows above it down.
+     * Fixed array index out of bounds issue.
+     *
+     * @param rowIndex logical row index to delete (0-23 for 20+4 hidden rows)
      */
     public void deleteLine(int rowIndex) {
         // Validate row index
@@ -784,7 +980,10 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Check if a specific row is completely filled
+     * Checks if a specific row is completely filled.
+     *
+     * @param row logical row index to check
+     * @return true if every cell in the row is occupied, false otherwise
      */
     private boolean isRowFull(int row) {
         for (int c = 0; c < cols; c++) {
@@ -798,31 +997,52 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Get total board height including hidden rows
+     * Gets total board height including hidden rows.
+     *
+     * @return total number of rows in the grid (visible + hidden)
      */
     public int getTotalHeight() {
         return grid.length;
     }
 
     /**
-     * Get number of hidden rows
+     * Gets number of hidden rows.
+     *
+     * @return HIDDEN_ROWS constant value
      */
     public static int getHiddenRows() {
         return HIDDEN_ROWS;
     }
 
     /**
-     * Check if the current brick can move in the specified direction
+     * Checks if the current brick can move in the specified direction.
+     *
+     * @param dx horizontal movement delta
+     * @param dy vertical movement delta
+     * @return true if the brick can move without collision, false otherwise
      */
     public boolean canMove(int dx, int dy) {
         return !isColliding(currentOffset.x + dx, currentOffset.y + dy, currentBrick.getCurrentShape());
     }
 
+    /**
+     * Gets the current falling brick.
+     *
+     * @return current BrickRotator instance
+     */
     public BrickRotator getCurrentBrick() { return currentBrick; }
+
+    /**
+     * Gets the current brick offset position.
+     *
+     * @return new Point instance with current brick position
+     */
     public Point getCurrentBrickOffset() { return new Point(currentOffset); }
 
     /**
-     * Check if game is over (spawn collision)
+     * Checks if the game is over (spawn collision occurred).
+     *
+     * @return true if game over condition is met, false otherwise
      */
     public boolean isGameOver() {
         return !gameActive;
@@ -833,14 +1053,30 @@ public class SimpleBoard implements Board {
     // ============================
 
     /**
-     * Inner class to represent board statistics
+     * Inner class to represent board statistics.
+     * Provides information about board occupancy and height.
      */
     public static class BoardStats {
+        /** Number of occupied cells in the board */
         private final int occupiedCells;
+
+        /** Highest row index that contains an occupied cell */
         private final int highestRow;
+
+        /** Total number of rows in the board (including hidden rows) */
         private final int totalRows;
+
+        /** Total number of columns in the board */
         private final int totalCols;
 
+        /**
+         * Creates a new BoardStats instance.
+         *
+         * @param occupiedCells number of occupied cells
+         * @param highestRow highest row with occupied cells
+         * @param totalRows total number of rows
+         * @param totalCols total number of columns
+         */
         public BoardStats(int occupiedCells, int highestRow, int totalRows, int totalCols) {
             this.occupiedCells = occupiedCells;
             this.highestRow = highestRow;
@@ -848,14 +1084,32 @@ public class SimpleBoard implements Board {
             this.totalCols = totalCols;
         }
 
+        /** @return number of occupied cells */
         public int getOccupiedCells() { return occupiedCells; }
+
+        /** @return highest row with occupied cells */
         public int getHighestRow() { return highestRow; }
+
+        /** @return total number of rows */
         public int getTotalRows() { return totalRows; }
+
+        /** @return total number of columns */
         public int getTotalCols() { return totalCols; }
+
+        /**
+         * Calculates occupancy percentage.
+         *
+         * @return percentage of cells that are occupied (0.0 to 100.0)
+         */
         public double getOccupancyPercentage() {
             return (double) occupiedCells / (totalRows * totalCols) * 100.0;
         }
 
+        /**
+         * Returns a string representation of the board statistics.
+         *
+         * @return formatted string with board statistics
+         */
         @Override
         public String toString() {
             return String.format("BoardStats{occupied=%d/%d (%.1f%%), highestRow=%d}",
@@ -864,7 +1118,9 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Get detailed board information
+     * Gets detailed board information as a formatted string.
+     *
+     * @return string containing board dimensions and statistics
      */
     public String getBoardInfo() {
         BoardStats stats = getBoardStats();
@@ -874,8 +1130,12 @@ public class SimpleBoard implements Board {
         );
     }
 
+    // ============================
+    // TEST METHODS
+    // ============================
+
     /**
-     * Test method to verify coordinate system is working
+     * Tests the coordinate system to verify logical vs visual row mapping.
      */
     public void testCoordinateSystem() {
         System.out.println("=== COORDINATE SYSTEM TEST ===");
@@ -911,7 +1171,7 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Test row clearing functionality
+     * Tests row clearing functionality.
      */
     public void testRowClearing() {
         System.out.println("=== ROW CLEARING TEST ===");
@@ -942,7 +1202,7 @@ public class SimpleBoard implements Board {
     }
 
     /**
-     * Test garbage line functionality
+     * Tests garbage line functionality.
      */
     public void testGarbageLine() {
         System.out.println("=== GARBAGE LINE TEST ===");
@@ -974,5 +1234,188 @@ public class SimpleBoard implements Board {
         System.out.println("Garbage blocks (type 8) found: " + garbageBlocksCount);
 
         System.out.println("=== END GARBAGE LINE TEST ===");
+    }
+
+    /**
+     * Prints the current board state for debugging purposes.
+     */
+    public void printBoardState() {
+        System.out.println("=== BOARD STATE ===");
+        for (int r = 0; r < grid.length; r++) {
+            System.out.printf("%2d: ", r);
+            for (int c = 0; c < cols; c++) {
+                System.out.print(grid[r][c] + " ");
+            }
+            System.out.println();
+        }
+        System.out.println("==================");
+    }
+
+    /**
+     * Tests clearing multiple rows simultaneously.
+     */
+    public void testMultiRowClearing() {
+        System.out.println("=== MULTI ROW CLEARING TEST ===");
+
+        // Ensure multiple rows are filled
+        for (int fillRow = grid.length - 1; fillRow >= grid.length - 3; fillRow--) {
+            for (int c = 0; c < cols; c++) {
+                grid[fillRow][c].occupied = true;
+                grid[fillRow][c].typeId = 2; // Arbitrary type
+            }
+        }
+
+        System.out.println("Rows before clearing:");
+        printBoardState();
+
+        // Clear rows
+        ClearRow result = clearRows();
+
+        System.out.println("Lines cleared: " + result.getLinesRemoved());
+        System.out.println("Score bonus: " + result.getScoreBonus());
+
+        System.out.println("Rows after clearing:");
+        printBoardState();
+
+        System.out.println("=== END TEST ===");
+    }
+
+    /**
+     * Tests out-of-bounds behavior for brick placement.
+     */
+    public void testOutOfBounds() {
+        System.out.println("=== OUT OF BOUNDS TEST ===");
+
+        // Test 1: Check bounds validation
+        System.out.println("Testing bounds validation:");
+        System.out.println("isCellEmpty(-1, 0): " + isCellEmpty(-1, 0));
+        System.out.println("isCellEmpty(20, 0): " + isCellEmpty(20, 0));
+        System.out.println("isCellEmpty(0, -1): " + isCellEmpty(0, -1));
+        System.out.println("isCellEmpty(0, 10): " + isCellEmpty(0, 10));
+
+        // Test 2: Attempt to place brick at out-of-bounds position
+        BrickRotator testBrick = createRandomBrickRotator();
+        Point originalOffset = currentOffset;
+
+        // Try to move brick to invalid position
+        currentOffset = new Point(-5, -5);
+        System.out.println("Brick at (-5, -5) colliding: " +
+                isColliding(currentOffset.x, currentOffset.y, testBrick.getCurrentShape()));
+
+        // Reset offset
+        currentOffset = originalOffset;
+        System.out.println("=== END OUT OF BOUNDS TEST ===");
+    }
+
+    /**
+     * Tests brick rotations with collision detection.
+     */
+    public void testRotations() {
+        System.out.println("=== ROTATION TEST ===");
+
+        // Get current brick state
+        BrickRotator brick = getCurrentBrick();
+        int originalRotation = brick.getCurrentShapeIndex();
+
+        System.out.println("Original rotation index: " + originalRotation);
+        System.out.println("Total orientations: " + brick.getTotalOrientations());
+
+        // Test rotate left
+        boolean rotatedLeft = rotateLeftBrick();
+        System.out.println("Rotated left: " + rotatedLeft +
+                ", new index: " + brick.getCurrentShapeIndex());
+
+        // Test rotate right
+        boolean rotatedRight = rotateRightBrick();
+        System.out.println("Rotated right: " + rotatedRight +
+                ", new index: " + brick.getCurrentShapeIndex());
+
+        // Test wall kicks by trying to rotate when against wall
+        System.out.println("=== WALL KICK TEST ===");
+
+        // Move brick to left wall
+        while (moveBrickLeft()) {
+            // Keep moving left until at wall
+        }
+
+        System.out.println("Brick at left wall, attempting rotation...");
+        boolean rotationAtWall = rotateLeftBrick();
+        System.out.println("Rotation at wall successful: " + rotationAtWall);
+
+        System.out.println("=== END ROTATION TEST ===");
+    }
+
+    /**
+     * Tests ghost piece calculation.
+     */
+    public void testGhostPiece() {
+        System.out.println("=== GHOST PIECE TEST ===");
+
+        // Clear some space for testing
+        for (int r = grid.length - 5; r < grid.length; r++) {
+            for (int c = 0; c < cols; c++) {
+                grid[r][c].occupied = false;
+                grid[r][c].typeId = 0;
+            }
+        }
+
+        // Calculate ghost position
+        int ghostY = calculateGhostY();
+        int visualGhostY = ghostY - HIDDEN_ROWS;
+
+        System.out.println("Current brick Y: " + currentOffset.y);
+        System.out.println("Ghost Y (logical): " + ghostY);
+        System.out.println("Ghost Y (visual): " + visualGhostY);
+        System.out.println("Distance to ghost: " + (ghostY - currentOffset.y));
+
+        // Create a floor and recalculate
+        for (int c = 0; c < cols; c++) {
+            grid[grid.length - 1][c].occupied = true;
+            grid[grid.length - 1][c].typeId = 9;
+        }
+
+        int ghostYWithFloor = calculateGhostY();
+        System.out.println("Ghost Y with floor: " + ghostYWithFloor);
+
+        // Clear the floor
+        for (int c = 0; c < cols; c++) {
+            grid[grid.length - 1][c].occupied = false;
+            grid[grid.length - 1][c].typeId = 0;
+        }
+
+        System.out.println("=== END GHOST PIECE TEST ===");
+    }
+
+    /**
+     * Runs all test methods in sequence for comprehensive testing.
+     */
+    public void runAllTests() {
+        System.out.println("\n" + "=".repeat(50));
+        System.out.println("RUNNING ALL SIMPLEBOARD TESTS");
+        System.out.println("=".repeat(50) + "\n");
+
+        testCoordinateSystem();
+        System.out.println();
+
+        testOutOfBounds();
+        System.out.println();
+
+        testRotations();
+        System.out.println();
+
+        testGhostPiece();
+        System.out.println();
+
+        testRowClearing();
+        System.out.println();
+
+        testMultiRowClearing();
+        System.out.println();
+
+        testGarbageLine();
+
+        System.out.println("\n" + "=".repeat(50));
+        System.out.println("ALL TESTS COMPLETED");
+        System.out.println("=".repeat(50));
     }
 }

@@ -5,81 +5,200 @@ import javafx.scene.input.KeyEvent;
 
 /**
  * Interface to handle game input events and manage game flow.
- * All user input should be forwarded to the implementing GameController,
- * which will handle movement, rotation, and piece locking safely.
- * Now includes key handling logic for better separation of concerns.
+ *
+ * <p>This interface defines the contract for processing user input in a Tetris-like game.
+ * All user input should be forwarded to the implementing class (typically {@link GameController}),
+ * which will handle movement, rotation, and piece locking safely.</p>
+ *
+ * <p><strong>Key Features:</strong></p>
+ * <ul>
+ *   <li>Core game action methods for piece movement and rotation</li>
+ *   <li>Integrated key handling logic with default implementations</li>
+ *   <li>Sliding movement system with configurable timing constants</li>
+ *   <li>Sound control integration via keyboard shortcuts</li>
+ *   <li>Thread-safe input processing patterns</li>
+ * </ul>
+ *
+ * <p><strong>Design Pattern:</strong> This interface uses the Event Listener pattern
+ * to decouple input processing from the GUI, allowing different controllers to
+ * implement the game logic while maintaining consistent input handling.</p>
+ *
+ * <p><strong>Timing Constants:</strong> All timing values are in milliseconds and
+ * control the responsiveness of sliding movement and drop speeds.</p>
+ *
+ * @see GameController
+ * @see GuiController
+ * @see MoveEvent
+ * @see DownData
+ * @see ViewData
+ * @since 2024
  */
 public interface InputEventListener {
+
     // ============================
-    // Sliding Timing Constants - MOVED HERE
+    // Sliding Timing Constants
     // ============================
-    int SLIDE_INITIAL_DELAY = 200;   // ms before sliding starts
-    int SLIDE_REPEAT_DELAY = 50;     // ms between slide movements
-    int SLIDE_TIMELINE_INTERVAL = 16; // ms for timeline updates (~60fps)
-    long HARD_DROP_DELAY = 0;        // ms delay for hard drop (instant)
-    long SOFT_DROP_INTERVAL = 50;    // ms between soft drop movements
+
+    /**
+     * Initial delay before sliding movement starts when a key is held down.
+     * Value: 200 milliseconds.
+     * This prevents accidental movement when keys are briefly pressed.
+     */
+    int SLIDE_INITIAL_DELAY = 200;
+
+    /**
+     * Interval between repeated movements during sliding.
+     * Value: 50 milliseconds (20 movements per second).
+     * Controls how fast pieces move when arrow keys are held down.
+     */
+    int SLIDE_REPEAT_DELAY = 50;
+
+    /**
+     * Update interval for the sliding timeline.
+     * Value: 16 milliseconds (~60 frames per second).
+     * Controls how frequently the sliding state is checked.
+     */
+    int SLIDE_TIMELINE_INTERVAL = 16;
+
+    /**
+     * Delay for hard drop actions.
+     * Value: 0 milliseconds (instant).
+     * Hard drop moves the piece to the bottom immediately.
+     */
+    long HARD_DROP_DELAY = 0;
+
+    /**
+     * Interval between soft drop movements.
+     * Value: 50 milliseconds.
+     * Controls the speed of downward movement when DOWN key is held.
+     */
+    long SOFT_DROP_INTERVAL = 50;
+
+    // ============================
+    // Core Game Action Methods
+    // ============================
 
     /**
      * Called when the DOWN key is pressed or when auto-drop triggers.
-     * Should move the current piece down if possible or lock it if it cannot move.
      *
-     * @param event MoveEvent containing the source of the event
-     * @return DownData containing the updated view data, cleared rows, and board matrix
+     * <p>Should move the current piece down one row if possible. If the piece
+     * cannot move further (has landed), it should be locked in place and
+     * any completed rows should be cleared.</p>
+     *
+     * @param event {@link MoveEvent} containing the source of the event (USER or AUTO)
+     * @return {@link DownData} containing the updated view data, cleared rows,
+     *         and board matrix after the movement
+     * @throws IllegalStateException if called when game is not in a valid state
+     *                               (e.g., game over, paused, animating)
      */
     DownData onDownEvent(MoveEvent event);
 
     /**
      * Called when the LEFT key is pressed.
-     * Should move the current piece left if the move is valid.
      *
-     * @param event MoveEvent containing the source of the event
-     * @return ViewData of the current piece after the move
+     * <p>Should move the current piece left one column if the move is valid
+     * (not blocked by board boundaries or existing pieces).</p>
+     *
+     * @param event {@link MoveEvent} containing the source of the event
+     * @return {@link ViewData} of the current piece after the move,
+     *         or current position if movement was blocked
      */
     ViewData onLeftEvent(MoveEvent event);
 
     /**
      * Called when the RIGHT key is pressed.
-     * Should move the current piece right if the move is valid.
      *
-     * @param event MoveEvent containing the source of the event
-     * @return ViewData of the current piece after the move
+     * <p>Should move the current piece right one column if the move is valid
+     * (not blocked by board boundaries or existing pieces).</p>
+     *
+     * @param event {@link MoveEvent} containing the source of the event
+     * @return {@link ViewData} of the current piece after the move,
+     *         or current position if movement was blocked
      */
     ViewData onRightEvent(MoveEvent event);
 
     /**
      * Called when the ROTATE key is pressed.
-     * Should rotate the current piece if the rotation is valid.
      *
-     * @param event MoveEvent containing the source of the event
-     * @return ViewData of the current piece after rotation
+     * <p>Should rotate the current piece if the rotation is valid, applying
+     * wall kicks if necessary. The rotation direction is determined by
+     * the {@link EventType} in the {@link MoveEvent}.</p>
+     *
+     * @param event {@link MoveEvent} containing the source of the event
+     *              and rotation direction (ROTATE, ROTATE_LEFT, or ROTATE_RIGHT)
+     * @return {@link ViewData} of the current piece after rotation,
+     *         or current orientation if rotation was blocked
      */
     ViewData onRotateEvent(MoveEvent event);
 
     /**
      * Called to start a new game.
-     * Should reset the board and spawn the first piece.
+     *
+     * <p>Should reset the game state, including:
+     * <ul>
+     *   <li>Clearing the board</li>
+     *   <li>Resetting score and level</li>
+     *   <li>Spawning the first piece</li>
+     *   <li>Initializing any timers or game state variables</li>
+     * </ul></p>
      */
     void createNewGame();
 
     /**
      * Called to spawn the next piece after the current one locks.
-     * The implementing class should ensure the piece is valid and updates the view.
      *
-     * @return ViewData of the new piece
+     * <p>The implementing class should:
+     * <ol>
+     *   <li>Generate the next piece from the piece sequence</li>
+     *   <li>Check if there's space for the new piece (game over condition)</li>
+     *   <li>Position the piece at the top center of the board</li>
+     *   <li>Update the next piece preview</li>
+     * </ol></p>
+     *
+     * @return {@link ViewData} of the new piece,
+     *         or null if game over (no space for new piece)
      */
     ViewData spawnNextPiece();
 
     // ============================
-    // Key Handling Logic
+    // Key Handling Logic (Default Methods)
     // ============================
 
     /**
-     * Handles key pressed events and delegates to appropriate methods
+     * Handles key pressed events and delegates to appropriate methods.
      *
-     * @param event The key event to handle
+     * <p>This default implementation provides comprehensive key handling including:
+     * <ul>
+     *   <li>Global commands (P for pause, N for new game)</li>
+     *   <li>Sound controls (M for mute, [] for volume)</li>
+     *   <li>Game movement (arrow keys, WASD)</li>
+     *   <li>Rotation (UP, W, SHIFT, Z)</li>
+     *   <li>Special actions (SPACE for hard drop, C for hold, R for restart)</li>
+     * </ul></p>
+     *
+     * <p><strong>Key Bindings:</strong></p>
+     * <table border="1">
+     *   <tr><th>Key</th><th>Action</th><th>Alternate Keys</th></tr>
+     *   <tr><td>LEFT / A</td><td>Move left</td><td></td></tr>
+     *   <tr><td>RIGHT / D</td><td>Move right</td><td></td></tr>
+     *   <tr><td>UP / W / SHIFT</td><td>Rotate clockwise</td><td></td></tr>
+     *   <tr><td>DOWN / S</td><td>Soft drop</td><td></td></tr>
+     *   <tr><td>SPACE</td><td>Hard drop</td><td></td></tr>
+     *   <tr><td>Z</td><td>Rotate counter-clockwise</td><td></td></tr>
+     *   <tr><td>C</td><td>Hold piece</td><td></td></tr>
+     *   <tr><td>R</td><td>Restart game</td><td></td></tr>
+     *   <tr><td>P</td><td>Pause/resume</td><td></td></tr>
+     *   <tr><td>N</td><td>New game</td><td></td></tr>
+     *   <tr><td>M</td><td>Toggle mute</td><td></td></tr>
+     *   <tr><td>[ / -</td><td>Decrease volume</td><td></td></tr>
+     *   <tr><td>] / =</td><td>Increase volume</td><td></td></tr>
+     * </table>
+     *
+     * @param event The key event to handle. If null, method returns early.
      * @param isPaused Whether the game is currently paused
      * @param isGameOver Whether the game is over
-     * @param guiController Reference to GUI controller for UI operations
+     * @param guiController Reference to GUI controller for UI operations.
+     *                      May be null, but some features require it.
      */
     default void handleKeyPressed(KeyEvent event, boolean isPaused, boolean isGameOver, GuiController guiController) {
         if (event == null) return;
@@ -190,10 +309,13 @@ public interface InputEventListener {
     }
 
     /**
-     * Handles key released events for sliding movement
+     * Handles key released events for sliding movement.
      *
-     * @param event The key event to handle
-     * @param slidingState Sliding state to update
+     * <p>Updates the sliding state when movement keys are released,
+     * stopping continuous sliding movement for the corresponding direction.</p>
+     *
+     * @param event The key event to handle. If null, method returns early.
+     * @param slidingState {@link SlidingState} to update. If null, method returns early.
      */
     default void handleKeyReleased(KeyEvent event, SlidingState slidingState) {
         if (event == null || slidingState == null) return;
@@ -207,12 +329,27 @@ public interface InputEventListener {
     }
 
     /**
-     * Handles sliding movement for continuous key presses using the timing constants
+     * Handles sliding movement for continuous key presses using the timing constants.
      *
-     * @param slidingState Current sliding state
-     * @param isPaused Whether the game is paused
-     * @param isGameOver Whether the game is over
-     * @param guiController Reference to GUI controller
+     * <p>This method implements the sliding movement logic where holding a key
+     * causes continuous movement after an initial delay. It checks the sliding
+     * state and triggers movements at appropriate intervals defined by the
+     * timing constants ({@link #SLIDE_INITIAL_DELAY}, {@link #SLIDE_REPEAT_DELAY},
+     * {@link #SOFT_DROP_INTERVAL}).</p>
+     *
+     * <p><strong>Sliding Behavior:</strong></p>
+     * <ul>
+     *   <li>Initial delay: {@value #SLIDE_INITIAL_DELAY}ms before first repeat</li>
+     *   <li>Repeat interval: {@value #SLIDE_REPEAT_DELAY}ms between movements</li>
+     *   <li>Soft drop interval: {@value #SOFT_DROP_INTERVAL}ms between downward moves</li>
+     *   <li>Sound optimization: Move sounds play only every 3rd slide to reduce spam</li>
+     * </ul>
+     *
+     * @param slidingState Current sliding state containing timing information
+     * @param isPaused Whether the game is paused (if true, method returns early)
+     * @param isGameOver Whether the game is over (if true, method returns early)
+     * @param guiController Reference to GUI controller for UI updates.
+     *                      Required for sound playback and visual updates.
      */
     default void handleSlidingMovement(SlidingState slidingState, boolean isPaused, boolean isGameOver, GuiController guiController) {
         if (isPaused || isGameOver || slidingState == null) return;
@@ -271,7 +408,22 @@ public interface InputEventListener {
     }
 
     /**
-     * Handles hard drop - moves piece down until it locks using HARD_DROP_DELAY
+     * Handles hard drop - moves piece down until it locks.
+     *
+     * <p>Implements the hard drop (SPACE key) functionality which moves the
+     * current piece instantly to the bottom of the board. The piece is moved
+     * repeatedly downward until it can no longer move (locks in place).</p>
+     *
+     * <p><strong>Safety Features:</strong></p>
+     * <ul>
+     *   <li>Maximum drop attempts: 20 (prevents infinite loops)</li>
+     *   <li>Small delay between drops: {@value #HARD_DROP_DELAY}ms</li>
+     *   <li>Sound feedback when completed</li>
+     *   <li>Debug logging for troubleshooting</li>
+     * </ul>
+     *
+     * @param guiController Reference to GUI controller for visual updates.
+     *                      If null, method returns early.
      */
     private void handleHardDrop(GuiController guiController) {
         if (guiController == null) return;
@@ -310,7 +462,17 @@ public interface InputEventListener {
     }
 
     /**
-     * Handles hold piece functionality (to be implemented by concrete classes)
+     * Handles hold piece functionality.
+     *
+     * <p>Placeholder method for implementing hold piece functionality.
+     * In Tetris, the hold feature allows players to store the current piece
+     * and swap it with a held piece later.</p>
+     *
+     * <p><strong>Note:</strong> This is a default implementation that only
+     * plays a sound. Concrete implementations should override this method
+     * to provide actual hold functionality.</p>
+     *
+     * @param guiController Reference to GUI controller for visual feedback
      */
     private void handleHoldPiece(GuiController guiController) {
         // This would be implemented by the concrete class
@@ -324,7 +486,13 @@ public interface InputEventListener {
     }
 
     /**
-     * Toggle sound mute/unmute
+     * Toggles sound mute/unmute state.
+     *
+     * <p>Controls the global sound state via {@link SoundManager}. When unmuting,
+     * also starts background music. When muting, stops background music.</p>
+     *
+     * @param guiController Reference to GUI controller for potential visual feedback.
+     *                      May be null.
      */
     private void toggleSoundMute(GuiController guiController) {
         boolean currentlyEnabled = SoundManager.isSoundsEnabled();
@@ -348,7 +516,14 @@ public interface InputEventListener {
     }
 
     /**
-     * Decrease volume
+     * Decreases volume for both music and sound effects.
+     *
+     * <p>Reduces volume by 10% (0.1) for both music and sound effects,
+     * with a minimum volume of 0.0. If sound is currently muted, unmutes
+     * it first before decreasing volume.</p>
+     *
+     * @param guiController Reference to GUI controller for potential visual feedback.
+     *                      May be null.
      */
     private void decreaseVolume(GuiController guiController) {
         if (!SoundManager.isSoundsEnabled()) {
@@ -379,7 +554,14 @@ public interface InputEventListener {
     }
 
     /**
-     * Increase volume
+     * Increases volume for both music and sound effects.
+     *
+     * <p>Increases volume by 10% (0.1) for both music and sound effects,
+     * with a maximum volume of 1.0. If sound is currently muted, unmutes
+     * it first before increasing volume.</p>
+     *
+     * @param guiController Reference to GUI controller for potential visual feedback.
+     *                      May be null.
      */
     private void increaseVolume(GuiController guiController) {
         if (!SoundManager.isSoundsEnabled()) {
@@ -410,7 +592,14 @@ public interface InputEventListener {
     }
 
     /**
-     * Get current music volume (placeholder - you might want to store this elsewhere)
+     * Gets the current music volume level.
+     *
+     * <p><strong>Note:</strong> This is a placeholder implementation.
+     * In a production environment, the volume should be stored persistently
+     * (e.g., in a configuration file or application preferences).</p>
+     *
+     * @return Current music volume (0.0 to 1.0). Returns 0.5 when sound is enabled,
+     *         0.0 when sound is disabled.
      */
     private double getCurrentMusicVolume() {
         // In a real implementation, you might store this in a configuration file
@@ -420,7 +609,14 @@ public interface InputEventListener {
     }
 
     /**
-     * Get current sound volume (placeholder - you might want to store this elsewhere)
+     * Gets the current sound effects volume level.
+     *
+     * <p><strong>Note:</strong> This is a placeholder implementation.
+     * In a production environment, the volume should be stored persistently
+     * (e.g., in a configuration file or application preferences).</p>
+     *
+     * @return Current sound effects volume (0.0 to 1.0). Returns 0.7 when sound is enabled,
+     *         0.0 when sound is disabled.
      */
     private double getCurrentSoundVolume() {
         // In a real implementation, you might store this in a configuration file
@@ -434,23 +630,62 @@ public interface InputEventListener {
     // ============================
 
     /**
-     * Inner class to manage sliding movement state using the timing constants
+     * Inner class to manage sliding movement state using the timing constants.
+     *
+     * <p>This class tracks the state of continuous key presses for sliding movement,
+     * including timing information for when keys were pressed and when the last
+     * movement occurred. It uses the timing constants defined in the outer interface
+     * to control movement responsiveness.</p>
+     *
+     * <p><strong>Thread Safety:</strong> Instances of this class are not thread-safe
+     * and should only be accessed from the JavaFX Application Thread.</p>
+     *
+     * @see #SLIDE_INITIAL_DELAY
+     * @see #SLIDE_REPEAT_DELAY
+     * @see #SOFT_DROP_INTERVAL
      */
     class SlidingState {
+        /** Flag indicating left arrow key is being held for sliding movement */
         public boolean leftSliding = false;
+
+        /** Flag indicating right arrow key is being held for sliding movement */
         public boolean rightSliding = false;
+
+        /** Flag indicating down arrow key is being held for soft drop */
         public boolean downSliding = false;
+
+        /** Timestamp when left sliding started (System.currentTimeMillis()) */
         public long leftSlideStartTime = 0;
+
+        /** Timestamp when right sliding started (System.currentTimeMillis()) */
         public long rightSlideStartTime = 0;
+
+        /** Timestamp when down sliding started (System.currentTimeMillis()) */
         public long downSlideStartTime = 0;
+
+        /** Timestamp of the last left sliding movement */
         public long lastLeftSlideTime = 0;
+
+        /** Timestamp of the last right sliding movement */
         public long lastRightSlideTime = 0;
+
+        /** Timestamp of the last down sliding movement */
         public long lastDownSlideTime = 0;
 
+        /**
+         * Constructs a new SlidingState with all fields initialized to default values.
+         * Uses the timing constants defined in the outer interface.
+         */
         public SlidingState() {
             // Uses the constants defined in the interface
         }
 
+        /**
+         * Resets all sliding state to initial values.
+         *
+         * <p>Sets all sliding flags to false and resets all timestamps to 0.
+         * Useful when game state changes (pause, game over, new game).</p>
+         */
         public void reset() {
             leftSliding = false;
             rightSliding = false;
@@ -463,58 +698,132 @@ public interface InputEventListener {
             lastDownSlideTime = 0;
         }
 
+        /**
+         * Starts left sliding movement tracking.
+         *
+         * <p>Sets the left sliding flag and records the current time as the
+         * start time and last movement time.</p>
+         */
         public void startLeftSlide() {
             leftSliding = true;
             leftSlideStartTime = System.currentTimeMillis();
             lastLeftSlideTime = leftSlideStartTime;
         }
 
+        /**
+         * Starts right sliding movement tracking.
+         *
+         * <p>Sets the right sliding flag and records the current time as the
+         * start time and last movement time.</p>
+         */
         public void startRightSlide() {
             rightSliding = true;
             rightSlideStartTime = System.currentTimeMillis();
             lastRightSlideTime = rightSlideStartTime;
         }
 
+        /**
+         * Starts down sliding (soft drop) movement tracking.
+         *
+         * <p>Sets the down sliding flag and records the current time as the
+         * start time and last movement time.</p>
+         */
         public void startDownSlide() {
             downSliding = true;
             downSlideStartTime = System.currentTimeMillis();
             lastDownSlideTime = downSlideStartTime;
         }
 
+        /**
+         * Stops left sliding movement tracking.
+         *
+         * <p>Clears the left sliding flag and resets associated timestamps.</p>
+         */
         public void stopLeftSlide() {
             leftSliding = false;
             leftSlideStartTime = 0;
             lastLeftSlideTime = 0;
         }
 
+        /**
+         * Stops right sliding movement tracking.
+         *
+         * <p>Clears the right sliding flag and resets associated timestamps.</p>
+         */
         public void stopRightSlide() {
             rightSliding = false;
             rightSlideStartTime = 0;
             lastRightSlideTime = 0;
         }
 
+        /**
+         * Stops down sliding movement tracking.
+         *
+         * <p>Clears the down sliding flag and resets associated timestamps.</p>
+         */
         public void stopDownSlide() {
             downSliding = false;
             downSlideStartTime = 0;
             lastDownSlideTime = 0;
         }
 
-        // Getters for the timing constants
+        /**
+         * Gets the initial delay constant for sliding movement.
+         *
+         * @return {@value #SLIDE_INITIAL_DELAY} milliseconds
+         * @see #SLIDE_INITIAL_DELAY
+         */
         public int getInitialDelay() { return SLIDE_INITIAL_DELAY; }
+
+        /**
+         * Gets the repeat interval constant for sliding movement.
+         *
+         * @return {@value #SLIDE_REPEAT_DELAY} milliseconds
+         * @see #SLIDE_REPEAT_DELAY
+         */
         public int getRepeatInterval() { return SLIDE_REPEAT_DELAY; }
+
+        /**
+         * Gets the timeline update interval constant.
+         *
+         * @return {@value #SLIDE_TIMELINE_INTERVAL} milliseconds
+         * @see #SLIDE_TIMELINE_INTERVAL
+         */
         public int getTimelineInterval() { return SLIDE_TIMELINE_INTERVAL; }
+
+        /**
+         * Gets the hard drop delay constant.
+         *
+         * @return {@value #HARD_DROP_DELAY} milliseconds
+         * @see #HARD_DROP_DELAY
+         */
         public long getHardDropDelay() { return HARD_DROP_DELAY; }
+
+        /**
+         * Gets the soft drop interval constant.
+         *
+         * @return {@value #SOFT_DROP_INTERVAL} milliseconds
+         * @see #SOFT_DROP_INTERVAL
+         */
         public long getSoftDropInterval() { return SOFT_DROP_INTERVAL; }
 
         /**
-         * Check if any sliding movement is active
+         * Checks if any sliding movement is currently active.
+         *
+         * @return true if left, right, or down sliding is active, false otherwise
          */
         public boolean isAnySlidingActive() {
             return leftSliding || rightSliding || downSliding;
         }
 
         /**
-         * Get active sliding directions for debugging
+         * Gets a string representation of active sliding directions.
+         *
+         * <p>Useful for debugging and logging which directions are currently
+         * being held for sliding movement.</p>
+         *
+         * @return String containing "LEFT", "RIGHT", and/or "DOWN" separated by spaces,
+         *         or empty string if no sliding is active
          */
         public String getActiveSlidingDirections() {
             StringBuilder sb = new StringBuilder();
@@ -525,11 +834,16 @@ public interface InputEventListener {
         }
 
         // ===========================================
-        // ADDED MISSING METHODS FOR COMPILATION
+        // Added Missing Methods for Compilation
         // ===========================================
 
         /**
-         * Set left movement pressed state
+         * Sets the left movement pressed state.
+         *
+         * <p>Convenience method that calls {@link #startLeftSlide()} when pressed is true,
+         * or {@link #stopLeftSlide()} when pressed is false.</p>
+         *
+         * @param pressed true to start left sliding, false to stop it
          */
         public void setMoveLeftPressed(boolean pressed) {
             if (pressed) {
@@ -540,7 +854,12 @@ public interface InputEventListener {
         }
 
         /**
-         * Set right movement pressed state
+         * Sets the right movement pressed state.
+         *
+         * <p>Convenience method that calls {@link #startRightSlide()} when pressed is true,
+         * or {@link #stopRightSlide()} when pressed is false.</p>
+         *
+         * @param pressed true to start right sliding, false to stop it
          */
         public void setMoveRightPressed(boolean pressed) {
             if (pressed) {
@@ -551,7 +870,12 @@ public interface InputEventListener {
         }
 
         /**
-         * Set down movement pressed state
+         * Sets the down movement pressed state.
+         *
+         * <p>Convenience method that calls {@link #startDownSlide()} when pressed is true,
+         * or {@link #stopDownSlide()} when pressed is false.</p>
+         *
+         * @param pressed true to start down sliding (soft drop), false to stop it
          */
         public void setMoveDownPressed(boolean pressed) {
             if (pressed) {
@@ -562,21 +886,27 @@ public interface InputEventListener {
         }
 
         /**
-         * Check if left movement is pressed
+         * Checks if left movement is currently pressed (sliding active).
+         *
+         * @return true if left sliding is active, false otherwise
          */
         public boolean isMoveLeftPressed() {
             return leftSliding;
         }
 
         /**
-         * Check if right movement is pressed
+         * Checks if right movement is currently pressed (sliding active).
+         *
+         * @return true if right sliding is active, false otherwise
          */
         public boolean isMoveRightPressed() {
             return rightSliding;
         }
 
         /**
-         * Check if down movement is pressed
+         * Checks if down movement is currently pressed (soft drop active).
+         *
+         * @return true if down sliding is active, false otherwise
          */
         public boolean isMoveDownPressed() {
             return downSliding;
@@ -584,14 +914,22 @@ public interface InputEventListener {
     }
 
     /**
-     * Utility method to get default sliding state with timing constants
+     * Creates a default sliding state instance.
+     *
+     * <p>Factory method that returns a new {@link SlidingState} instance
+     * with all fields initialized to default values.</p>
+     *
+     * @return A new SlidingState instance ready for use
      */
     static SlidingState createDefaultSlidingState() {
         return new SlidingState();
     }
 
     /**
-     * Utility method to log sliding timing information for debugging
+     * Logs sliding timing information for debugging purposes.
+     *
+     * <p>Prints all timing constants to System.out in a formatted table.
+     * Useful for verifying timing values during development and debugging.</p>
      */
     static void logSlidingTimingInfo() {
         System.out.println("=== Sliding Timing Constants ===");
