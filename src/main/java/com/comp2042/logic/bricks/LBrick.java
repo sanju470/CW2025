@@ -5,16 +5,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Represents the "L" Tetris brick (orange).
+ * Concrete implementation of the L-shaped Tetris brick (tetromino).
+ * The L-brick is an L-shaped piece that mirrors the J-brick, with 4 rotation states.
+ * Standard color: Orange.
  */
 public class LBrick extends Brick {
 
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
+    /**
+     * Constructs an L-brick at the specified starting position.
+     * Initializes all four rotation states of the L-shaped tetromino.
+     * Uses value 3 in matrices to represent L-brick type.
+     *
+     * @param startX The starting X-coordinate on the game grid
+     * @param startY The starting Y-coordinate on the game grid
+     */
     public LBrick(int startX, int startY) {
-        super(startX, startY, BrickType.L); // Pass the BrickType.L to the superclass
+        super(startX, startY, BrickType.L);
 
-        // Rotation 0
+        // State 0: L pointing left (┌ shape)
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {0, 3, 3, 3},
@@ -22,7 +32,7 @@ public class LBrick extends Brick {
                 {0, 0, 0, 0}
         });
 
-        // Rotation 1
+        // State 1: L pointing up (┐ shape)
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {0, 3, 3, 0},
@@ -30,7 +40,7 @@ public class LBrick extends Brick {
                 {0, 0, 3, 0}
         });
 
-        // Rotation 2
+        // State 2: L pointing right (┘ shape)
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {0, 0, 3, 0},
@@ -38,7 +48,7 @@ public class LBrick extends Brick {
                 {0, 0, 0, 0}
         });
 
-        // Rotation 3
+        // State 3: L pointing down (└ shape)
         brickMatrix.add(new int[][]{
                 {0, 3, 0, 0},
                 {0, 3, 0, 0},
@@ -47,9 +57,14 @@ public class LBrick extends Brick {
         });
     }
 
+    /**
+     * Gets a deep copy of all rotation matrices for the L-brick.
+     * Each matrix represents one rotation state (0=empty, 3=filled for L-brick).
+     *
+     * @return List containing four 4x4 matrices representing all orientations
+     */
     @Override
     public List<int[][]> getShapeMatrix() {
-        // Return a deep copy to avoid external modification
         List<int[][]> copy = new ArrayList<>();
         for (int[][] matrix : brickMatrix) {
             int[][] newMatrix = new int[matrix.length][matrix[0].length];
@@ -61,6 +76,12 @@ public class LBrick extends Brick {
         return copy;
     }
 
+    /**
+     * Gets the color of the L-brick.
+     * Overrides the base method to ensure orange color.
+     *
+     * @return Orange color for the L-brick
+     */
     @Override
     public Color getColor() {
         return Color.ORANGE;

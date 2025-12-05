@@ -9,194 +9,77 @@ import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.util.Duration;
-
 import java.util.Random;
 
 /**
- * Main game controller that manages all game logic for a Tetris-like game.
- *
- * <p>This class implements the {@link InputEventListener} interface to handle
- * user input and coordinates with the {@link GuiController} for visual updates.
- * It manages the complete game lifecycle from initialization to victory/defeat.</p>
- *
- * <p><strong>Core Responsibilities:</strong></p>
- * <ul>
- *   <li>Game state management (paused, game over, victory)</li>
- *   <li>Brick movement and rotation logic</li>
- *   <li>Line clearing and scoring system</li>
- *   <li>3-level progression system with boss mode</li>
- *   <li>User input handling and keyboard shortcuts</li>
- *   <li>Visual effects coordination with GUI controller</li>
- *   <li>Sound effect coordination</li>
- *   <li>Game timing and animation scheduling</li>
- * </ul>
- *
- * <p><strong>Enhanced Features:</strong></p>
- * <ul>
- *   <li>3-level system with boss mode and victory condition</li>
- *   <li>Smoother falling speeds for better gameplay feel</li>
- *   <li>Fixed boss mode timing and glitches</li>
- *   <li>Victory sequence with "YOU WIN" panel</li>
- *   <li>Keyboard shortcuts (N/n = New Game, P/p = Pause/Resume)</li>
- *   <li>Proper animation timing and sequencing</li>
- *   <li>Comprehensive debugging and state verification</li>
- * </ul>
- *
- * <p><strong>Game Progression:</strong></p>
- * <ol>
- *   <li><strong>Level 1:</strong> Normal gameplay, 500ms fall speed</li>
- *   <li><strong>Level 2:</strong> Faster gameplay, 350ms fall speed (unlocks at 10 lines)</li>
- *   <li><strong>Level 3 (Boss Mode):</strong> Fastest gameplay, 200ms fall speed + garbage lines (unlocks at 25 lines)</li>
- *   <li><strong>Victory:</strong> Clear 10 lines in boss mode to win</li>
- * </ol>
- *
- * <p><strong>Thread Safety:</strong> This class manages JavaFX timelines and
- * must coordinate UI updates on the JavaFX Application Thread using
- * {@link Platform#runLater(Runnable)}.</p>
- *
- * <p><strong>See Also:</strong></p>
- * <ul>
- *   <li>{@link SimpleBoard} - Underlying game board implementation</li>
- *   <li>{@link GuiController} - Visual interface controller</li>
- *   <li>{@link Score} - Score tracking system</li>
- *   <li>{@link InputEventListener} - Input handling interface</li>
- * </ul>
- *
- * @version 1.0
- * @since 2024
+ * Main game controller that orchestrates all Tetris game logic.
+ * Handles game state, player input, scoring, level progression, and boss battles.
+ * Implements the InputEventListener interface for user input handling.
  */
 public class GameController implements InputEventListener {
 
-    // ==================== GAME COMPONENTS ====================
-
-    /** The underlying game board that manages brick positions and board state */
     private final SimpleBoard board = new SimpleBoard();
-
-    /** The GUI controller for visual updates and user interaction */
     private final GuiController viewGuiController;
-
-    /** Score tracking system */
     private final Score score = new Score();
 
+    // Game state properties (observable for UI binding)
+    private final BooleanProperty isPause = new SimpleBooleanProperty(false);
+    private final BooleanProperty isGameOver = new SimpleBooleanProperty(false);
+    private final BooleanProperty isGameWon = new SimpleBooleanProperty(false);
+
+    private final IntegerProperty level = new SimpleIntegerProperty(1);
+    private final IntegerProperty lines = new SimpleIntegerProperty(0);
+    private final IntegerProperty scoreValue = new SimpleIntegerProperty(0);
+
+    private int linesClearedTotal = 0;
+    private final int[] linesNeeded = {0, 10, 25};
+    private int bossLinesToDefeat = 10;
+    private int bossLinesCleared = 0;
+    private Timeline bossAttack;
+    private boolean isBossMode = false;
+    private final Random random = new Random();
+
+    // Input handling for sliding movement
+    private int slideDelay = 0;
+    private static final int INITIAL_DELAY = 200;
+    private static final int REPEAT_INTERVAL = 50;
+
+    // Game timing
+    private Timeline fallTimeline;
+    private static final int BASE_FALL_SPEED_LEVEL_1 = 500;
+    private static final int BASE_FALL_SPEED_LEVEL_2 = 350;
+    private static final int BASE_FALL_SPEED_LEVEL_3 = 200;
+
+    private boolean isAnimatingLineClear = false;
+
     /**
-     * Returns the current score object.
+     * Gets the score object.
      *
-     * @return The {@link Score} object tracking game points
+     * @return The Score object for the current game
      */
     public Score getScore() { return score; }
 
-    // ==================== GAME STATE PROPERTIES ====================
-
-    /** Property tracking whether the game is currently paused */
-    private final BooleanProperty isPause = new SimpleBooleanProperty(false);
-
-    /** Property tracking whether the game is over (defeat condition) */
-    private final BooleanProperty isGameOver = new SimpleBooleanProperty(false);
-
-    /** Property tracking whether the game has been won (victory condition) */
-    private final BooleanProperty isGameWon = new SimpleBooleanProperty(false);
-
-    // ==================== GAME STATISTICS PROPERTIES ====================
-
-    /** Property tracking the current level (1-3) */
-    private final IntegerProperty level = new SimpleIntegerProperty(1);
-
-    /** Property tracking total lines cleared in current game */
-    private final IntegerProperty lines = new SimpleIntegerProperty(0);
-
-    /** Property tracking the current score value */
-    private final IntegerProperty scoreValue = new SimpleIntegerProperty(0);
-
-    // ==================== LEVEL SYSTEM VARIABLES ====================
-
-    /** Cumulative total of lines cleared across all levels */
-    private int linesClearedTotal = 0;
-
     /**
-     * Line count thresholds for level progression.
-     * Index 0: unused, Index 1: lines to reach Level 2 (10), Index 2: lines to reach Level 3 (25)
-     */
-    private final int[] linesNeeded = {0, 10, 25};
-
-    /** Lines required to defeat boss in Level 3 */
-    private int bossLinesToDefeat = 10;
-
-    /** Lines cleared during boss mode (Level 3) */
-    private int bossLinesCleared = 0;
-
-    /** Timeline for boss mode garbage line attacks */
-    private Timeline bossAttack;
-
-    /** Flag indicating if boss mode is currently active */
-    private boolean isBossMode = false;
-
-    /** Random number generator for boss attacks and other random events */
-    private final Random random = new Random();
-
-    // ==================== SLIDING CONTROL ====================
-
-    /** Delay counter for sliding movement (holding arrow keys) */
-    private int slideDelay = 0;
-
-    /** Initial delay before sliding movement starts repeating (milliseconds) */
-    private static final int INITIAL_DELAY = 200;
-
-    /** Interval between repeated movements during sliding (milliseconds) */
-    private static final int REPEAT_INTERVAL = 50;
-
-    // ==================== TIMING CONTROL ====================
-
-    /** Primary timeline for automatic brick falling */
-    private Timeline fallTimeline;
-
-    /** Fall speed for Level 1 (milliseconds per automatic drop) */
-    private static final int BASE_FALL_SPEED_LEVEL_1 = 500;
-
-    /** Fall speed for Level 2 (milliseconds per automatic drop) */
-    private static final int BASE_FALL_SPEED_LEVEL_2 = 350;
-
-    /** Fall speed for Level 3/Boss Mode (milliseconds per automatic drop) */
-    private static final int BASE_FALL_SPEED_LEVEL_3 = 200;
-
-    // ==================== ANIMATION STATE ====================
-
-    /** Flag indicating if line clear animation is currently playing */
-    private boolean isAnimatingLineClear = false;
-
-    // ==================== CONSTRUCTOR ====================
-
-    /**
-     * Constructs a new GameController and initializes the game.
+     * Constructs a GameController with the specified GUI controller.
+     * Initializes game state, sets up event listeners, and starts the game.
      *
-     * <p>Performs the following initialization steps:</p>
-     * <ol>
-     *   <li>Sets up the GUI controller connection</li>
-     *   <li>Initializes the game board</li>
-     *   <li>Binds properties to the GUI</li>
-     *   <li>Sets up falling timeline</li>
-     *   <li>Logs initialization information</li>
-     * </ol>
-     *
-     * @param controller The GUI controller to coordinate with for visual updates.
-     *                   Must not be null.
-     * @throws NullPointerException if controller is null
+     * @param controller The GUI controller for rendering and user interaction
      */
     public GameController(GuiController controller) {
         this.viewGuiController = controller;
         viewGuiController.setEventListener(this);
 
-        // Bind properties between controller and view
         viewGuiController.setGameController(this);
 
         board.newGame();
 
-        // Use visible board matrix for rendering
         viewGuiController.initGameView(
                 board.getVisibleBoardMatrix(),
                 board.getViewData(),
                 board.getNextBrickViewData()
         );
 
+        // Bind observable properties to GUI
         viewGuiController.bindScore(scoreValue);
         viewGuiController.bindLevel(level);
         viewGuiController.bindLines(lines);
@@ -212,26 +95,13 @@ public class GameController implements InputEventListener {
         debugBoardState();
     }
 
-    // ==================== GAME LIFE CYCLE METHODS ====================
-
     /**
-     * Starts a new game, resetting all game state and statistics.
-     *
-     * <p>This method is called from the GUI when starting a new game
-     * or via the N/n keyboard shortcut. It performs a complete reset:</p>
-     * <ul>
-     *   <li>Resets all game state properties</li>
-     *   <li>Clears boss mode progress</li>
-     *   <li>Stops and cleans up any active timers</li>
-     *   <li>Initializes a new game board</li>
-     *   <li>Updates fall speed for Level 1</li>
-     *   <li>Refreshes the GUI with initial state</li>
-     * </ul>
+     * Starts a new game with initial state.
+     * Resets all scores, levels, and game state flags.
      */
     public void startGame() {
         System.out.println("=== STARTING NEW GAME ===");
 
-        // Reset game state
         level.set(1);
         lines.set(0);
         linesClearedTotal = 0;
@@ -244,7 +114,6 @@ public class GameController implements InputEventListener {
         isAnimatingLineClear = false;
         isBossMode = false;
 
-        // Stop any boss attacks
         if (bossAttack != null) {
             bossAttack.stop();
             bossAttack = null;
@@ -265,20 +134,7 @@ public class GameController implements InputEventListener {
 
     /**
      * Toggles the pause state of the game.
-     *
-     * <p>When paused:</p>
-     * <ul>
-     *   <li>All active timers are stopped (falling timeline, boss attacks)</li>
-     *   <li>User input for game actions is disabled</li>
-     * </ul>
-     *
-     * <p>When resumed:</p>
-     * <ul>
-     *   <li>Timers are restarted if not animating</li>
-     *   <li>Game controls are re-enabled</li>
-     * </ul>
-     *
-     * <p><strong>Note:</strong> Cannot pause when game is over or won.</p>
+     * Pauses/resumes game timers and animations.
      */
     public void togglePause() {
         if (isGameOver.get() || isGameWon.get()) return;
@@ -295,10 +151,8 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles the P/p keyboard shortcut for pause/resume.
-     *
-     * <p>Called by the GUI controller when the P key is pressed.
-     * Does nothing if game is over or won.</p>
+     * Handles pause key press event.
+     * Only works if game is not over or won.
      */
     public void handlePauseKey() {
         if (isGameOver.get() || isGameWon.get()) return;
@@ -306,34 +160,24 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles the N/n keyboard shortcut for starting a new game.
-     *
-     * <p>Called by the GUI controller when the N key is pressed.
-     * Immediately starts a new game without confirmation.</p>
+     * Handles new game key press event.
+     * Starts a fresh game regardless of current state.
      */
     public void handleNewGameKey() {
         startGame();
     }
 
     /**
-     * Resumes the game from a paused state.
-     *
-     * <p>Simply calls {@link #togglePause()} if the game is not over or won.
-     * This is a convenience method for UI controls.</p>
+     * Resumes a paused game.
+     * Does nothing if game is over or won.
      */
     public void resumeGame() {
         if (!isGameOver.get() && !isGameWon.get()) togglePause();
     }
 
     /**
-     * Quits the game and exits the application.
-     *
-     * <p>Performs cleanup of resources before exiting:</p>
-     * <ul>
-     *   <li>Stops all active timers</li>
-     *   <li>Stops background music</li>
-     *   <li>Exits the application</li>
-     * </ul>
+     * Quits the game application.
+     * Cleans up resources and exits.
      */
     public void quitGame() {
         cleanup();
@@ -342,17 +186,8 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles the game over sequence (defeat condition).
-     *
-     * <p>Performs the following actions:</p>
-     * <ul>
-     *   <li>Sets the game over state property</li>
-     *   <li>Stops all active timers</li>
-     *   <li>Logs the game over event</li>
-     * </ul>
-     *
-     * <p><strong>Note:</strong> The GUI controller is responsible for
-     * displaying the game over screen.</p>
+     * Ends the game in a loss state.
+     * Stops all timers and sets game over flag.
      */
     public void gameOver() {
         System.out.println("=== GAME OVER ===");
@@ -362,40 +197,25 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles the victory sequence when the boss is defeated.
-     *
-     * <p>Performs the following actions:</p>
-     * <ul>
-     *   <li>Sets the victory state property</li>
-     *   <li>Stops all active timers</li>
-     *   <li>Plays victory sound sequence</li>
-     *   <li>Displays victory panel</li>
-     *   <li>Disables game controls</li>
-     * </ul>
+     * Ends the game in a victory state.
+     * Stops all timers, plays victory sequence, and shows win panel.
      */
     public void gameWon() {
         System.out.println("=== VICTORY! BOSS DEFEATED! ===");
         isGameWon.set(true);
 
-        // Stop all timers
         if (fallTimeline != null) fallTimeline.stop();
         if (bossAttack != null) bossAttack.stop();
 
-        // Play victory sound
         playVictorySound();
 
-        // Display YOU WIN panel
         displayYouWinPanel();
 
-        // Disable game controls
         disableGameControls();
     }
 
     /**
-     * Plays the victory sound sequence.
-     *
-     * <p>Uses {@link SoundManager} to play victory sounds on the
-     * JavaFX application thread.</p>
+     * Plays the victory sound sequence on the JavaFX application thread.
      */
     private void playVictorySound() {
         Platform.runLater(() -> {
@@ -404,10 +224,7 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Displays the "YOU WIN" victory panel.
-     *
-     * <p>Calls the GUI controller to show the victory panel with
-     * appropriate styling. Executes on JavaFX Application Thread.</p>
+     * Displays the victory panel on the JavaFX application thread.
      */
     private void displayYouWinPanel() {
         Platform.runLater(() -> {
@@ -418,22 +235,13 @@ public class GameController implements InputEventListener {
 
     /**
      * Disables game controls after victory.
-     *
-     * <p>Game controls are automatically disabled because:</p>
-     * <ol>
-     *   <li>{@code isGameWon} is set to true, which prevents input handling</li>
-     *   <li>All timers are stopped</li>
-     * </ol>
      */
     private void disableGameControls() {
         System.out.println("Game controls disabled - VICTORY!");
     }
 
     /**
-     * Cleans up resources when the game ends or application exits.
-     *
-     * <p>Stops all animation timers and cleans up sound resources.
-     * Should be called before application exit.</p>
+     * Cleans up game resources (timers, sounds).
      */
     public void cleanup() {
         if (fallTimeline != null) {
@@ -446,48 +254,41 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Alias for {@link #startGame()} for compatibility with interfaces.
+     * Starts a new game (alias for startGame).
      */
     public void newGame() {
         startGame();
     }
 
-    // ==================== STATE QUERY METHODS ====================
-
     /**
-     * Checks if the game is currently paused.
+     * Checks if game is paused.
      *
-     * @return {@code true} if the game is paused, {@code false} otherwise
+     * @return true if game is paused, false otherwise
      */
     public boolean isPaused() {
         return isPause.get();
     }
 
     /**
-     * Checks if the game is over (defeat condition).
+     * Checks if game is over (loss).
      *
-     * @return {@code true} if the game is over, {@code false} otherwise
+     * @return true if game is over, false otherwise
      */
     public boolean isGameOver() {
         return isGameOver.get();
     }
 
     /**
-     * Checks if the game has been won (victory condition).
+     * Checks if game is won (victory).
      *
-     * @return {@code true} if the game is won, {@code false} otherwise
+     * @return true if game is won, false otherwise
      */
     public boolean isGameWon() {
         return isGameWon.get();
     }
 
-    // ==================== GAME MECHANICS ====================
-
     /**
-     * Activates a power-up effect.
-     *
-     * <p>Currently shows a power-up notification and adds bonus points
-     * to the score. Can be extended for different power-up types.</p>
+     * Activates a power-up effect and updates score.
      */
     private void activatePowerUp() {
         viewGuiController.showPowerUpActivated();
@@ -496,14 +297,9 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Initializes the falling timeline for automatic piece descent.
-     *
-     * <p>Creates an indefinite timeline that calls {@link #handleAutoFall()}
-     * at intervals determined by the current level's fall speed.
-     * The timeline respects pause, game over, and animation states.</p>
+     * Initializes the automatic brick falling timeline.
      */
     private void initFallingTimeline() {
-        // Start with Level 1 speed
         fallTimeline = new Timeline(new KeyFrame(
                 Duration.millis(BASE_FALL_SPEED_LEVEL_1),
                 e -> {
@@ -517,24 +313,12 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Updates the falling speed based on the current level.
-     *
-     * <p>Stops the current timeline, creates a new one with the
-     * appropriate speed for the current level, and restarts it
-     * if the game is not paused, over, or won.</p>
-     *
-     * <p><strong>Fall Speeds:</strong></p>
-     * <ul>
-     *   <li>Level 1: {@value #BASE_FALL_SPEED_LEVEL_1}ms</li>
-     *   <li>Level 2: {@value #BASE_FALL_SPEED_LEVEL_2}ms</li>
-     *   <li>Level 3/Boss: {@value #BASE_FALL_SPEED_LEVEL_3}ms</li>
-     * </ul>
+     * Updates the falling speed based on current level.
      */
     private void updateFallSpeed() {
         int currentLevel = level.get();
         int speed;
 
-        // Set different speeds for each level
         switch (currentLevel) {
             case 1:
                 speed = BASE_FALL_SPEED_LEVEL_1;
@@ -546,7 +330,6 @@ public class GameController implements InputEventListener {
                 speed = BASE_FALL_SPEED_LEVEL_3;
                 break;
             default:
-                // Progressive speed increase for levels beyond 3
                 speed = Math.max(50, BASE_FALL_SPEED_LEVEL_3 - (currentLevel - 3) * 30);
         }
 
@@ -570,7 +353,7 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Updates the score display with a new score value.
+     * Updates the displayed score value.
      *
      * @param newScore The new score value to display
      */
@@ -579,9 +362,9 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Updates the level and adjusts fall speed accordingly.
+     * Updates the displayed level and adjusts game speed.
      *
-     * @param newLevel The new level value (should be 1-3)
+     * @param newLevel The new level value to display
      */
     public void updateLevel(int newLevel) {
         level.set(newLevel);
@@ -589,62 +372,41 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Updates game statistics when lines are cleared.
+     * Handles lines being cleared (updates stats and triggers level progression).
      *
-     * <p>Performs the following actions:</p>
-     * <ul>
-     *   <li>Updates lines count and total lines cleared</li>
-     *   <li>If in boss mode, tracks boss defeat progress</li>
-     *   <li>Updates score using the {@link Score} class</li>
-     *   <li>Checks for level progression (if not in boss mode)</li>
-     *   <li>Triggers victory condition if boss is defeated</li>
-     * </ul>
-     *
-     * @param cleared Number of lines cleared in the current move (1-4)
+     * @param cleared Number of lines cleared
      */
     public void onLinesCleared(int cleared) {
         if (cleared <= 0) return;
 
         System.out.println("Lines cleared: " + cleared);
 
-        // Update lines count
         lines.set(lines.get() + cleared);
         linesClearedTotal += cleared;
 
-        // If in boss mode, track boss defeat progress
         if (isBossMode) {
             bossLinesCleared += cleared;
             System.out.println("Boss progress: " + bossLinesCleared + "/" + bossLinesToDefeat + " lines cleared");
 
-            // Check victory condition
             if (bossLinesCleared >= bossLinesToDefeat) {
                 gameWon();
                 return;
             }
         }
 
-        // Update score using the Score class
         score.addLines(cleared);
         int newScore = score.getScore();
         scoreValue.set(newScore);
 
-        // Check for level progression (only if not in boss mode)
         updateLevel();
     }
 
     /**
-     * Updates the current level based on total lines cleared.
-     *
-     * <p>Level progression rules:</p>
-     * <ul>
-     *   <li><strong>Level 1 → Level 2:</strong> When total lines ≥ 10</li>
-     *   <li><strong>Level 2 → Level 3 (Boss):</strong> When total lines ≥ 25</li>
-     * </ul>
-     *
-     * <p>Once in boss mode (Level 3), no further level progression occurs.</p>
+     * Updates level based on total lines cleared.
+     * Triggers boss mode when reaching level 3.
      */
     private void updateLevel() {
-        if (isBossMode) return; // Already in boss level
+        if (isBossMode) return;
 
         int currentLevel = level.get();
 
@@ -665,11 +427,7 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Notifies the GUI controller about boss mode activation.
-     *
-     * <p>This helps synchronize visual effects with game logic by
-     * calling the GUI controller's setBossLevel method if available.
-     * Executes on JavaFX Application Thread.</p>
+     * Notifies GUI that boss mode has been activated.
      */
     public void notifyBossModeActivation() {
         Platform.runLater(() -> {
@@ -685,24 +443,16 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Starts boss mode special effects and attacks.
-     *
-     * <p>Activates boss mode, notifies the GUI, and starts a timeline
-     * that adds garbage lines to the board every 10 seconds.
-     * Boss attacks are skipped if the game is paused, over, won, or
-     * animating line clears.</p>
+     * Starts boss mode with periodic garbage line attacks.
      */
     private void startBossMode() {
         System.out.println("=== STARTING BOSS MODE ===");
 
-        // Notify GUI about boss mode
         notifyBossModeActivation();
 
-        // Every 10 seconds, add a garbage line
         bossAttack = new Timeline(new KeyFrame(
                 Duration.seconds(10),
                 e -> {
-                    // Do a quick state check first
                     if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) {
                         System.out.println("Boss attack skipped (paused/gameover/victory/animating).");
                         return;
@@ -710,12 +460,10 @@ public class GameController implements InputEventListener {
 
                     System.out.println("=== BOSS ATTACK: Adding garbage line ===");
 
-                    // Ensure board mutation + GUI refresh happen on JavaFX thread
                     Platform.runLater(() -> {
                         try {
                             board.addGarbageLine();
 
-                            // Refresh view safely
                             viewGuiController.refreshGameBackground(board.getVisibleBoardMatrix());
                             viewGuiController.refreshBrick(board.getViewData());
                         } catch (Exception ex) {
@@ -729,10 +477,9 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Processes line clearing using the board's built-in method.
+     * Processes line clearing on the board and returns result.
      *
-     * @return {@link ClearRow} object containing information about cleared rows,
-     *         or {@code null} if no rows were cleared
+     * @return ClearRow object with clearing information, or null if no lines cleared
      */
     private ClearRow processLineClearing() {
         ClearRow clearRow = board.clearRows();
@@ -743,20 +490,16 @@ public class GameController implements InputEventListener {
 
         System.out.println("Rows cleared: " + clearRow.getLinesRemoved() + ", visual rows: " + clearRow.getClearedRows());
 
-        // Update game stats with the cleared lines
         onLinesCleared(clearRow.getLinesRemoved());
 
         return clearRow;
     }
 
     /**
-     * Plays line clear animation using the GUI controller's animation system.
+     * Plays line clear animation using GUI controller.
      *
-     * <p>If the GUI controller supports animations, uses its animation system.
-     * Otherwise, executes the callback immediately as a fallback.</p>
-     *
-     * @param clearRow The ClearRow data containing line clearing information
-     * @param onComplete Callback to execute after animation completes
+     * @param clearRow ClearRow object with animation data
+     * @param onComplete Callback executed after animation completes
      */
     private void playLineClearAnimation(ClearRow clearRow, Runnable onComplete) {
         try {
@@ -764,7 +507,6 @@ public class GameController implements InputEventListener {
                     .invoke(viewGuiController, clearRow, onComplete);
             System.out.println("Using GUI controller animation");
         } catch (Exception e) {
-            // Fallback: Just execute the callback immediately
             System.out.println("No animation support, executing callback immediately");
             if (onComplete != null) {
                 onComplete.run();
@@ -772,14 +514,8 @@ public class GameController implements InputEventListener {
         }
     }
 
-    // ==================== MOVEMENT PROCESSING ====================
-
     /**
-     * Handles automatic piece falling triggered by the timeline.
-     *
-     * <p>Called at regular intervals by the fallTimeline to move
-     * the current piece down automatically. Delegates to
-     * {@link #processDownMovement(EventSource)} with AUTO source.</p>
+     * Handles automatic brick falling (game timer event).
      */
     private void handleAutoFall() {
         System.out.println("=== AUTO FALL TRIGGERED ===");
@@ -790,14 +526,10 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles user-initiated down movement (DOWN key press).
+     * Handles user down arrow key event.
      *
-     * <p>Implements {@link InputEventListener#onDownEvent(MoveEvent)}.
-     * Processes down movement and updates GUI if successful.</p>
-     *
-     * @param event The MoveEvent containing event details
-     * @return DownData object containing the result of the movement,
-     *         or {@code null} if movement was blocked by game state
+     * @param event The move event containing source information
+     * @return DownData with game state update, or null if event ignored
      */
     @Override
     public DownData onDownEvent(MoveEvent event) {
@@ -814,35 +546,10 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Processes down movement with proper timing sequence.
+     * Processes downward movement logic for both user and automatic events.
      *
-     * <p>Handles the complete sequence of moving a piece down,
-     * checking for locking, processing line clearing, and spawning
-     * new pieces with proper animation timing.</p>
-     *
-     * <p><strong>Sequence:</strong></p>
-     * <ol>
-     *   <li>Attempt to move brick down</li>
-     *   <li>If brick locks:
-     *     <ol type="a">
-     *       <li>Process power-ups if applicable</li>
-     *       <li>Check for line clearing</li>
-     *       <li>If lines cleared:
-     *         <ol type="i">
-     *           <li>Start animation</li>
-     *           <li>Pause game timers</li>
-     *           <li>Play animation with callback to spawn new brick</li>
-     *         </ol>
-     *       </li>
-     *       <li>If no lines cleared: spawn new brick immediately</li>
-     *     </ol>
-     *   </li>
-     *   <li>Return movement result data</li>
-     * </ol>
-     *
-     * @param source The source of the movement (USER or AUTO)
-     * @return DownData object containing the result of the movement,
-     *         or {@code null} if movement was blocked by game state
+     * @param source Source of the movement event (USER, AUTO, or THREAD)
+     * @return DownData with updated game state, or null if processing skipped
      */
     private DownData processDownMovement(EventSource source) {
         if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) {
@@ -851,7 +558,6 @@ public class GameController implements InputEventListener {
 
         System.out.println("=== PROCESS DOWN MOVEMENT - Source: " + source + " ===");
 
-        // Step 1: Attempt to move brick down
         boolean moved = board.moveBrickDown();
         ClearRow clearRow = null;
         boolean isLocked = false;
@@ -859,50 +565,40 @@ public class GameController implements InputEventListener {
         System.out.println("Brick moved down: " + moved);
 
         if (!moved) {
-            // Piece is locked
             isLocked = true;
             System.out.println("BRICK LOCKED - Starting proper sequence");
 
-            // Handle power-ups (if any)
             BrickRotator current = board.getCurrentBrick();
             if (current != null && current.isPowerUp()) {
                 activatePowerUp();
             }
 
-            // Get the CURRENT board state BEFORE any changes
             int[][] boardStateBeforeClear = board.getVisibleBoardMatrix();
 
-            // Process line clearing (this only checks and clears, doesn't spawn new brick)
             clearRow = board.clearRows();
 
             if (clearRow != null && clearRow.getLinesRemoved() > 0) {
                 System.out.println("Rows cleared: " + clearRow.getLinesRemoved());
 
-                // Update game stats
                 onLinesCleared(clearRow.getLinesRemoved());
 
-                // Check if victory was achieved
                 if (isGameWon.get()) {
                     return null;
                 }
 
-                // Start animation
                 isAnimatingLineClear = true;
                 if (fallTimeline != null) {
                     fallTimeline.pause();
                 }
 
-                // Pause boss attacks during animation
                 if (isBossMode && bossAttack != null) {
                     bossAttack.pause();
                 }
 
-                // Play animation with callback to continue sequence
                 playLineClearAnimation(clearRow, () -> {
                     spawnNewBrickAfterClearing();
                 });
 
-                // Return early - animation will handle the rest
                 return new DownData(
                         clearRow,
                         board.getViewData(),
@@ -911,19 +607,16 @@ public class GameController implements InputEventListener {
                         isLocked
                 );
             } else {
-                // No rows cleared, spawn new brick immediately
                 System.out.println("No rows cleared, spawning new brick");
                 spawnNewBrickAfterClearing();
             }
 
             System.out.println("Post-lock processing complete");
         } else if (source == EventSource.USER) {
-            // Award points for user-initiated moves
             score.addSoftDrop(1);
             scoreValue.set(score.getScore());
         }
 
-        // Return data with CURRENT state
         DownData result = new DownData(
                 clearRow,
                 board.getViewData(),
@@ -938,19 +631,11 @@ public class GameController implements InputEventListener {
 
     /**
      * Spawns a new brick after line clearing animation completes.
-     *
-     * <p>Handles the sequence after line clearing:</p>
-     * <ol>
-     *   <li>Spawns new brick</li>
-     *   <li>Checks for game over (if no space for new brick)</li>
-     *   <li>Refreshes GUI with new state</li>
-     *   <li>Resumes game timers if not paused</li>
-     * </ol>
+     * Handles game over condition if no space for new brick.
      */
     private void spawnNewBrickAfterClearing() {
         System.out.println("=== SPAWNING NEW BRICK AFTER CLEARING ===");
 
-        // Spawn new brick
         boolean newBrickCreated = board.createNewBrick();
 
         if (!newBrickCreated) {
@@ -960,18 +645,15 @@ public class GameController implements InputEventListener {
             return;
         }
 
-        // Refresh GUI with new state
         viewGuiController.refreshGameBackground(board.getVisibleBoardMatrix());
         viewGuiController.refreshBrick(board.getViewData());
         viewGuiController.refreshNextPiece(board.getNextBrickViewData());
 
-        // Resume game
         isAnimatingLineClear = false;
         if (!isPause.get() && !isGameOver.get() && !isGameWon.get()) {
             if (fallTimeline != null) {
                 fallTimeline.play();
             }
-            // Resume boss attacks if in boss mode
             if (isBossMode && bossAttack != null) {
                 bossAttack.play();
             }
@@ -981,11 +663,10 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles left movement (LEFT key press).
+     * Handles left arrow key event.
      *
-     * @param event The MoveEvent containing event details
-     * @return ViewData object for the updated brick position,
-     *         or current position if movement blocked
+     * @param event The move event
+     * @return Updated ViewData for the moved brick
      */
     @Override
     public ViewData onLeftEvent(MoveEvent event) {
@@ -1001,11 +682,10 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles right movement (RIGHT key press).
+     * Handles right arrow key event.
      *
-     * @param event The MoveEvent containing event details
-     * @return ViewData object for the updated brick position,
-     *         or current position if movement blocked
+     * @param event The move event
+     * @return Updated ViewData for the moved brick
      */
     @Override
     public ViewData onRightEvent(MoveEvent event) {
@@ -1021,11 +701,10 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles rotation events (Z, X, or UP key press).
+     * Handles rotation key events (clockwise or counter-clockwise).
      *
-     * @param event The MoveEvent containing event details and rotation direction
-     * @return ViewData object for the updated brick position,
-     *         or current position if rotation blocked
+     * @param event The move event containing rotation direction
+     * @return Updated ViewData for the rotated brick
      */
     @Override
     public ViewData onRotateEvent(MoveEvent event) {
@@ -1051,9 +730,7 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Creates a new game (alias for {@link #startGame()}).
-     *
-     * <p>Implements the {@link InputEventListener} interface method.</p>
+     * Creates a new game (interface implementation).
      */
     @Override
     public void createNewGame() {
@@ -1061,12 +738,9 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Spawns the next piece programmatically.
+     * Spawns the next piece manually (for testing or special events).
      *
-     * <p>Used when a new piece needs to be spawned outside of the
-     * normal movement sequence (e.g., after game initialization).</p>
-     *
-     * @return ViewData for the new brick, or {@code null} if game over
+     * @return ViewData for the new brick, or null if game over
      */
     @Override
     public ViewData spawnNextPiece() {
@@ -1088,14 +762,10 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles sliding movement for continuous left/right movement.
+     * Handles sliding movement for left/right arrow keys (continuous movement).
      *
-     * <p>Implements a delay system for smoother continuous movement
-     * when arrow keys are held down. Uses initial delay and repeat
-     * interval for responsive yet controllable movement.</p>
-     *
-     * @param moveLeftPressed Whether the left arrow key is pressed
-     * @param moveRightPressed Whether the right arrow key is pressed
+     * @param moveLeftPressed Whether left arrow is held
+     * @param moveRightPressed Whether right arrow is held
      */
     public void handleSliding(boolean moveLeftPressed, boolean moveRightPressed) {
         if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) return;
@@ -1120,30 +790,12 @@ public class GameController implements InputEventListener {
         }
     }
 
-    // ==================== INPUT EVENT HANDLING ====================
-
     /**
-     * Handles key press events from the GUI.
+     * Handles key pressed events from JavaFX input system.
      *
-     * <p>Implements the {@link InputEventListener} interface method for
-     * processing keyboard input during gameplay. Maps key codes to
-     * appropriate game actions.</p>
-     *
-     * <p><strong>Key Bindings:</strong></p>
-     * <ul>
-     *   <li><strong>LEFT:</strong> Move brick left</li>
-     *   <li><strong>RIGHT:</strong> Move brick right</li>
-     *   <li><strong>DOWN:</strong> Move brick down (soft drop)</li>
-     *   <li><strong>UP/X:</strong> Rotate brick clockwise</li>
-     *   <li><strong>Z:</strong> Rotate brick counter-clockwise</li>
-     *   <li><strong>P:</strong> Pause/resume game</li>
-     *   <li><strong>N:</strong> Start new game</li>
-     *   <li><strong>SPACE:</strong> Hard drop</li>
-     * </ul>
-     *
-     * @param e The KeyEvent from JavaFX
-     * @param isPause Whether the game is currently paused
-     * @param isGameOver Whether the game is over
+     * @param e The JavaFX key event
+     * @param isPause Whether game is currently paused
+     * @param isGameOver Whether game is over
      * @param guiController The GUI controller reference
      */
     @Override
@@ -1180,12 +832,11 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles key release events from the GUI.
+     * Handles key released events from JavaFX input system.
+     * Updates sliding state for continuous movement.
      *
-     * <p>Updates the sliding state when movement keys are released.</p>
-     *
-     * @param e The KeyEvent from JavaFX
-     * @param slidingState The current sliding state to update
+     * @param e The JavaFX key event
+     * @param slidingState Current sliding movement state
      */
     @Override
     public void handleKeyReleased(javafx.scene.input.KeyEvent e, SlidingState slidingState) {
@@ -1200,14 +851,11 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Handles sliding movement based on current sliding state.
+     * Handles continuous sliding movement based on current sliding state.
      *
-     * <p>Called periodically to process continuous movement when
-     * arrow keys are held down.</p>
-     *
-     * @param slidingState The current sliding state
-     * @param isPause Whether the game is paused
-     * @param isGameOver Whether the game is over
+     * @param slidingState Current sliding movement state
+     * @param isPause Whether game is paused
+     * @param isGameOver Whether game is over
      * @param guiController The GUI controller reference
      */
     @Override
@@ -1217,13 +865,7 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Performs a hard drop (SPACE key).
-     *
-     * <p>Drops the current piece instantly to the bottom of the board,
-     * awards points based on drop distance, and processes the result
-     * including line clearing if applicable.</p>
-     *
-     * <p><strong>Point Calculation:</strong> Points awarded = drop distance × hard drop multiplier</p>
+     * Performs hard drop (instant drop to bottom) with scoring.
      */
     private void hardDrop() {
         if (isPause.get() || isGameOver.get() || isGameWon.get() || isAnimatingLineClear) return;
@@ -1233,7 +875,6 @@ public class GameController implements InputEventListener {
         int dropDistance = 0;
         int maxSafeDrop = board.getHeight() + SimpleBoard.HIDDEN_ROWS;
 
-        // Perform the actual drop
         while (dropDistance < maxSafeDrop && board.moveBrickDown()) {
             dropDistance++;
         }
@@ -1241,45 +882,36 @@ public class GameController implements InputEventListener {
         System.out.println("Hard drop distance: " + dropDistance);
 
         if (dropDistance > 0) {
-            // Award hard drop points
             score.addHardDrop(dropDistance);
             scoreValue.set(score.getScore());
 
-            // Process the drop result - brick is now locked
             int[][] boardStateBefore = board.getVisibleBoardMatrix();
 
-            // Check for line clearing
             ClearRow clearRow = board.clearRows();
             boolean isLocked = true;
 
             if (clearRow != null && clearRow.getLinesRemoved() > 0) {
                 System.out.println("Hard drop cleared rows: " + clearRow.getLinesRemoved());
 
-                // Update stats
                 onLinesCleared(clearRow.getLinesRemoved());
 
-                // Check if victory was achieved
                 if (isGameWon.get()) {
                     return;
                 }
 
-                // Start animation
                 isAnimatingLineClear = true;
                 if (fallTimeline != null) {
                     fallTimeline.pause();
                 }
 
-                // Pause boss attacks during animation
                 if (isBossMode && bossAttack != null) {
                     bossAttack.pause();
                 }
 
-                // Play animation
                 playLineClearAnimation(clearRow, () -> {
                     spawnNewBrickAfterClearing();
                 });
 
-                // Return early for animation
                 DownData result = new DownData(
                         clearRow,
                         board.getViewData(),
@@ -1290,7 +922,6 @@ public class GameController implements InputEventListener {
                 viewGuiController.handleDownResult(result);
                 return;
             } else {
-                // No rows cleared, spawn new brick immediately
                 spawnNewBrickAfterClearing();
             }
 
@@ -1298,18 +929,8 @@ public class GameController implements InputEventListener {
         }
     }
 
-    // ==================== DEBUGGING AND DIAGNOSTICS ====================
-
     /**
-     * Debug method to display current board state and game statistics.
-     *
-     * <p>Prints detailed information to the console including:</p>
-     * <ul>
-     *   <li>Game state (paused, game over, won, animating, boss mode)</li>
-     *   <li>Statistics (level, lines, score, boss progress)</li>
-     *   <li>Board matrix dimensions and filled cell counts</li>
-     *   <li>Level progression status</li>
-     * </ul>
+     * Prints debug information about current game state to console.
      */
     public void debugBoardState() {
         System.out.println("=== GAME CONTROLLER BOARD STATE ===");
@@ -1329,7 +950,6 @@ public class GameController implements InputEventListener {
             System.out.println("Visible Matrix: " + visibleMatrix.length + "x" +
                     (visibleMatrix.length > 0 ? visibleMatrix[0].length : 0));
 
-            // Count filled cells for debugging
             int filledCells = 0;
             for (int r = 0; r < visibleMatrix.length; r++) {
                 int rowFilled = 0;
@@ -1352,11 +972,7 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Enhanced debug method to verify panel states.
-     *
-     * <p>Runs on the JavaFX application thread to safely check
-     * and display current panel states. Useful for debugging
-     * synchronization issues between game logic and GUI.</p>
+     * Verifies panel states on the JavaFX application thread.
      */
     public void verifyPanelStates() {
         Platform.runLater(() -> {
@@ -1366,11 +982,7 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Forces a complete refresh of the game view.
-     *
-     * <p>Useful for debugging visual issues or synchronizing
-     * the display after state changes. Executes on JavaFX
-     * Application Thread.</p>
+     * Forces a complete refresh of the game view on the JavaFX application thread.
      */
     public void forceRefreshGameView() {
         Platform.runLater(() -> {
@@ -1382,69 +994,81 @@ public class GameController implements InputEventListener {
         });
     }
 
-    // ==================== PROPERTY GETTERS ====================
+    // Observable property getters for UI binding
 
     /**
-     * @return The pause state property for binding to UI controls
+     * Gets the pause state property.
+     *
+     * @return BooleanProperty for pause state
      */
     public BooleanProperty isPauseProperty() { return isPause; }
 
     /**
-     * @return The game over state property for binding to UI controls
+     * Gets the game over state property.
+     *
+     * @return BooleanProperty for game over state
      */
     public BooleanProperty isGameOverProperty() { return isGameOver; }
 
     /**
-     * @return The game won (victory) state property for binding to UI controls
+     * Gets the game won state property.
+     *
+     * @return BooleanProperty for game won state
      */
     public BooleanProperty isGameWonProperty() { return isGameWon; }
 
     /**
-     * @return The current level property for binding to UI controls
+     * Gets the level property.
+     *
+     * @return IntegerProperty for current level
      */
     public IntegerProperty levelProperty() { return level; }
 
     /**
-     * @return The lines cleared property for binding to UI controls
+     * Gets the lines cleared property.
+     *
+     * @return IntegerProperty for lines cleared count
      */
     public IntegerProperty linesProperty() { return lines; }
 
     /**
-     * @return The current score property for binding to UI controls
+     * Gets the score property.
+     *
+     * @return IntegerProperty for current score
      */
     public IntegerProperty scoreProperty() { return scoreValue; }
 
     /**
      * Checks if line clear animation is currently playing.
      *
-     * @return {@code true} if line clear animation is active, {@code false} otherwise
+     * @return true if animating line clear, false otherwise
      */
     public boolean isAnimatingLineClear() {
         return isAnimatingLineClear;
     }
 
     /**
-     * Checks if boss mode is currently active.
+     * Checks if boss mode is active.
      *
-     * @return {@code true} if boss mode is active (Level 3), {@code false} otherwise
+     * @return true if boss mode is active, false otherwise
      */
     public boolean isBossMode() {
         return isBossMode;
     }
 
     /**
-     * Gets the total number of lines cleared in the current game.
+     * Gets total lines cleared in current game.
      *
-     * @return Total lines cleared across all levels
+     * @return Total number of lines cleared
      */
     public int getTotalLinesCleared() {
         return linesClearedTotal;
     }
 
     /**
-     * Gets the current fall speed in milliseconds based on the current level.
+     * Gets current falling speed based on level.
      *
-     * @return The current fall speed in milliseconds
+     * @return Fall speed in milliseconds
      */
     public int getCurrentFallSpeed() {
         int currentLevel = level.get();
@@ -1457,27 +1081,27 @@ public class GameController implements InputEventListener {
     }
 
     /**
-     * Gets the number of lines cleared during boss mode.
+     * Gets lines cleared in boss mode.
      *
-     * @return Lines cleared in boss mode (0 to {@link #bossLinesToDefeat})
+     * @return Number of lines cleared during boss mode
      */
     public int getBossLinesCleared() {
         return bossLinesCleared;
     }
 
     /**
-     * Gets the number of lines needed to defeat the boss.
+     * Gets total lines needed to defeat boss.
      *
-     * @return Lines required to win the game in boss mode
+     * @return Lines required to win boss battle
      */
     public int getBossLinesToDefeat() {
         return bossLinesToDefeat;
     }
 
     /**
-     * Calculates the boss defeat progress as a percentage.
+     * Calculates boss battle progress percentage.
      *
-     * @return Boss progress percentage (0-100), where 100 indicates victory
+     * @return Percentage progress (0-100)
      */
     public int getBossProgressPercentage() {
         if (bossLinesToDefeat == 0) return 0;

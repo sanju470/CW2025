@@ -3,81 +3,30 @@ package com.comp2042;
 import javafx.scene.paint.Color;
 
 /**
- * Immutable container class representing information about the next Tetris piece
- * to be displayed in the preview panel.
- *
- * <p>This class encapsulates all data needed to render a preview of the next
- * falling brick, including its shape matrix, type information, power-up status,
- * and utility methods for centering the shape within the preview display area.</p>
- *
- * <p><strong>Primary Purpose:</strong> To provide a clean separation between
- * the game logic's brick representation ({@link ViewData}) and the preview
- * display requirements, with specialized methods for preview rendering.</p>
- *
- * <p><strong>Key Features:</strong></p>
- * <ul>
- *   <li>Immutable design for thread safety</li>
- *   <li>Centering logic for preview display</li>
- *   <li>Power-up brick support</li>
- *   <li>Type-safe factory methods</li>
- *   <li>Color mapping integration with {@link ViewData}</li>
- *   <li>Dimension calculation for proper scaling</li>
- * </ul>
- *
- * <p><strong>Preview System:</strong> Uses a fixed 4×4 grid for preview display
- * with automatic centering. Larger shapes are scaled down to fit.</p>
- *
- * @see ViewData
- * @see GuiController#nextPiecePanel
- * @version 1.0
- * @since 2024
+ * Container class for next brick preview information.
+ * Handles shape data, positioning, power-up status, and preview rendering.
+ * Provides utilities for centering shapes in the preview display.
  */
 public final class NextShapeInfo {
 
-    // ==================== PREVIEW CONSTANTS ====================
-
-    /**
-     * Fixed size of the preview grid in cells (width and height).
-     * All preview shapes are displayed within this 4×4 grid.
-     */
+    /** Default size of the preview grid in cells (4x4) */
     public static final int PREVIEW_SIZE = 4;
 
-    /**
-     * Size of each preview cell in pixels.
-     * Used for calculating preview panel dimensions.
-     */
+    /** Default size of each preview cell in pixels */
     public static final double PREVIEW_CELL_SIZE = 20;
 
-    // ==================== INSTANCE FIELDS ====================
-
-    /** The shape matrix representing the brick (0 = empty, >0 = brick type) */
     private final int[][] shape;
-
-    /** Position index in the brick sequence (currently unused but preserved for future) */
     private final int position;
-
-    /** Flag indicating if this brick has special power-up properties */
     private final boolean isPowerUp;
-
-    /** Human-readable name of the brick type (e.g., "O", "I", "T", "Power-Up") */
     private final String brickTypeName;
 
-    // ==================== CONSTRUCTOR ====================
-
     /**
-     * Constructs a NextShapeInfo with all properties.
+     * Constructs a NextShapeInfo with shape data and metadata.
      *
-     * <p>This constructor is private; use the factory methods
-     * {@link #fromViewData(ViewData)}, {@link #fromShapeAndType(int[][], int)},
-     * or {@link #createPowerUpPiece(int[][], String)} to create instances.</p>
-     *
-     * @param shape The brick shape matrix. Must not be null. For preview display,
-     *              shapes larger than {@link #PREVIEW_SIZE} will be scaled down.
-     * @param position Position in brick sequence (currently unused, typically 0).
-     * @param isPowerUp True if this brick has special power-up effects.
-     * @param brickTypeName Human-readable name for the brick type.
-     *
-     * @throws NullPointerException if {@code shape} or {@code brickTypeName} is null
+     * @param shape The brick shape matrix (0=empty, 1-7=brick types)
+     * @param position Position index (for rotation states, typically 0 for preview)
+     * @param isPowerUp Whether this is a special power-up brick
+     * @param brickTypeName Human-readable name of the brick type (e.g., "I", "T", "Bomb")
      */
     public NextShapeInfo(final int[][] shape, final int position,
                          final boolean isPowerUp, final String brickTypeName) {
@@ -87,18 +36,12 @@ public final class NextShapeInfo {
         this.brickTypeName = brickTypeName;
     }
 
-    // ==================== ACCESSOR METHODS ====================
-
     /**
-     * Returns a defensive copy of the shape matrix.
+     * Gets a defensive copy of the shape matrix.
      *
-     * <p>Returns a new array to prevent external modification of the internal
-     * shape data. If the internal shape is null, returns an empty 0×0 matrix.</p>
-     *
-     * @return A deep copy of the shape matrix, never null.
+     * @return Copy of the shape matrix, or empty matrix if shape is null
      */
     public int[][] getShape() {
-        // Return a copy to prevent external modification
         if (shape == null) return new int[0][0];
         int[][] copy = new int[shape.length][];
         for (int i = 0; i < shape.length; i++) {
@@ -108,76 +51,50 @@ public final class NextShapeInfo {
     }
 
     /**
-     * Returns the position index in the brick sequence.
+     * Gets the position/rotation index of the shape.
      *
-     * <p><strong>Note:</strong> This field is currently unused in the preview
-     * system but preserved for potential future features like sequence tracking.</p>
-     *
-     * @return The position index (typically 0 for preview purposes).
+     * @return Position index (typically 0 for preview display)
      */
     public int getPosition() {
         return position;
     }
 
     /**
-     * Checks if this brick has power-up properties.
+     * Checks if this brick is a power-up.
      *
-     * <p>Power-up bricks may have special visual effects, scoring bonuses,
-     * or gameplay advantages when placed.</p>
-     *
-     * @return {@code true} if this is a power-up brick, {@code false} otherwise.
+     * @return true if this is a power-up brick, false for regular brick
      */
     public boolean isPowerUp() {
         return isPowerUp;
     }
 
     /**
-     * Returns the human-readable brick type name.
+     * Gets the human-readable brick type name.
      *
-     * <p>Common names include standard Tetris piece letters (O, I, T, S, Z, J, L)
-     * or descriptive names for power-ups.</p>
-     *
-     * @return The brick type name, never null.
+     * @return Brick type name (e.g., "I", "T", "Bomb", "LineClearer")
      */
     public String getBrickTypeName() {
         return brickTypeName;
     }
 
-    // ==================== PREVIEW UTILITY METHODS ====================
-
     /**
-     * Creates a centered version of the shape for preview display.
+     * Centers the shape within a PREVIEW_SIZE x PREVIEW_SIZE grid.
+     * Used to ensure shapes are properly positioned in the preview display.
      *
-     * <p>Returns a new {@link #PREVIEW_SIZE}×{@link #PREVIEW_SIZE} matrix with
-     * the original shape centered within it. Empty cells around the shape are
-     * filled with zeros.</p>
-     *
-     * <p><strong>Centering Logic:</strong></p>
-     * <ul>
-     *   <li>Calculates vertical and horizontal offsets to center the shape</li>
-     *   <li>Copies shape cells to the centered position</li>
-     *   <li>Returns a fixed-size matrix suitable for preview rendering</li>
-     * </ul>
-     *
-     * <p><strong>Example:</strong> A 3×3 shape becomes centered in a 4×4 grid
-     * with 0.5 cell offsets on all sides.</p>
-     *
-     * @return A new {@link #PREVIEW_SIZE}×{@link #PREVIEW_SIZE} matrix with the
-     *         shape centered, or an empty matrix if the original shape is null.
+     * @return 4x4 matrix with centered shape, or empty matrix if shape doesn't fit
      */
     public int[][] getCenteredPreviewShape() {
         int[][] originalShape = getShape();
         int rows = originalShape.length;
         int cols = originalShape[0].length;
 
-        // Create a centered preview shape within PREVIEW_SIZE bounds
         int[][] centered = new int[PREVIEW_SIZE][PREVIEW_SIZE];
 
-        // Calculate centering offsets
+        // Calculate offsets to center the shape
         int rowOffset = (PREVIEW_SIZE - rows) / 2;
         int colOffset = (PREVIEW_SIZE - cols) / 2;
 
-        // Copy the shape to the center
+        // Copy shape to centered position
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 if (rowOffset + r < PREVIEW_SIZE && colOffset + c < PREVIEW_SIZE) {
@@ -190,14 +107,9 @@ public final class NextShapeInfo {
     }
 
     /**
-     * Checks if the shape fits within the standard preview bounds.
+     * Checks if the shape fits within the standard preview size.
      *
-     * <p>Determines whether the shape can be displayed in the preview panel
-     * without scaling. Shapes larger than {@link #PREVIEW_SIZE} in either
-     * dimension will return false.</p>
-     *
-     * @return {@code true} if the shape dimensions are ≤ {@link #PREVIEW_SIZE},
-     *         {@code false} if the shape is too large for the preview area.
+     * @return true if shape dimensions are ≤ PREVIEW_SIZE, false otherwise
      */
     public boolean fitsInPreview() {
         int[][] shape = getShape();
@@ -205,39 +117,28 @@ public final class NextShapeInfo {
     }
 
     /**
-     * Gets the preview dimensions and scaling information.
+     * Gets the dimensions of the shape for preview scaling calculations.
      *
-     * <p>Returns a {@link PreviewDimensions} object containing the shape's
-     * original dimensions and methods to determine if scaling is needed
-     * for the preview display.</p>
-     *
-     * @return A {@link PreviewDimensions} object with dimension information.
+     * @return PreviewDimensions object containing rows and columns
      */
     public PreviewDimensions getPreviewDimensions() {
         int[][] shape = getShape();
         return new PreviewDimensions(shape.length, shape[0].length);
     }
 
-    // ==================== INNER CLASS: PREVIEW DIMENSIONS ====================
-
     /**
-     * Immutable inner class representing shape dimensions for preview scaling.
-     *
-     * <p>Provides methods to determine if a shape needs scaling to fit in the
-     * preview area and to calculate the appropriate scale factor.</p>
+     * Inner class representing preview dimensions for next shape display.
+     * Provides row and column information for proper scaling of shape previews.
      */
     public static class PreviewDimensions {
-        /** Number of rows in the original shape */
         private final int rows;
-
-        /** Number of columns in the original shape */
         private final int cols;
 
         /**
-         * Constructs a PreviewDimensions object.
+         * Constructs PreviewDimensions with specific rows and columns.
          *
-         * @param rows Number of rows in the shape (must be ≥ 0)
-         * @param cols Number of columns in the shape (must be ≥ 0)
+         * @param rows Number of rows in the shape
+         * @param cols Number of columns in the shape
          */
         public PreviewDimensions(int rows, int cols) {
             this.rows = rows;
@@ -247,93 +148,68 @@ public final class NextShapeInfo {
         /**
          * Gets the number of rows in the shape.
          *
-         * @return Row count (height) of the shape.
+         * @return Number of rows in the shape
          */
         public int getRows() { return rows; }
 
         /**
          * Gets the number of columns in the shape.
          *
-         * @return Column count (width) of the shape.
+         * @return Number of columns in the shape
          */
         public int getCols() { return cols; }
 
         /**
-         * Determines if the shape needs scaling to fit in the preview area.
+         * Checks if the shape needs scaling to fit in the preview.
          *
-         * <p>A shape needs scaling if either dimension exceeds
-         * {@link NextShapeInfo#PREVIEW_SIZE} (4 cells).</p>
-         *
-         * @return {@code true} if scaling is required, {@code false} if the
-         *         shape fits within the preview bounds.
+         * @return true if shape dimensions exceed PREVIEW_SIZE, false otherwise
          */
         public boolean needsScaling() {
             return rows > PREVIEW_SIZE || cols > PREVIEW_SIZE;
         }
 
         /**
-         * Calculates the scale factor required to fit the shape in preview.
+         * Calculates the scale factor needed to fit the shape in preview.
          *
-         * <p>Returns the minimum scale factor (≤ 1.0) that would make the shape
-         * fit within the {@link #PREVIEW_SIZE} bounds. A value of 1.0 means no
-         * scaling needed; smaller values indicate required downscaling.</p>
-         *
-         * <p><strong>Calculation:</strong> min(PREVIEW_SIZE/rows, PREVIEW_SIZE/cols)</p>
-         *
-         * @return The required scale factor (0.0 to 1.0).
+         * @return Scale factor (≤ 1.0) to maintain aspect ratio
          */
         public double getScaleFactor() {
             double rowScale = (double) PREVIEW_SIZE / rows;
             double colScale = (double) PREVIEW_SIZE / cols;
-            return Math.min(rowScale, colScale);
+            return Math.min(rowScale, colScale); // Maintain aspect ratio
         }
     }
-
-    // ==================== FACTORY METHODS ====================
 
     /**
      * Creates a NextShapeInfo from ViewData.
      *
-     * <p>Primary factory method that converts game logic's {@link ViewData}
-     * into a preview-optimized {@code NextShapeInfo}. Extracts the shape,
-     * determines the brick type, and maps it to a human-readable name.</p>
-     *
-     * <p><strong>Fixed Issue:</strong> Uses {@link ViewData#getBrickType()}
-     * instead of the non-existent {@code getTypeId()} method.</p>
-     *
-     * @param viewData The ViewData containing brick information from the game.
-     *                 If null, returns a default "Unknown" shape.
-     * @return A new NextShapeInfo instance suitable for preview display.
-     *
-     * @see ViewData#getShape()
-     * @see ViewData#getBrickType()
+     * @param viewData The ViewData containing brick information
+     * @return NextShapeInfo instance, or default "Unknown" if viewData is null
      */
     public static NextShapeInfo fromViewData(ViewData viewData) {
         if (viewData == null) {
             return new NextShapeInfo(new int[0][0], 0, false, "Unknown");
         }
 
-        // Use the correct methods from ViewData - getBrickType() instead of getTypeId()
         int[][] shape = viewData.getShape();
         int brickType = viewData.getBrickType();
         String typeName = getTypeName(brickType);
 
-        // ViewData doesn't have isPowerUp() method, so default to false
         boolean isPowerUp = false;
 
         return new NextShapeInfo(
                 shape,
-                0, // position not used in preview
+                0, // Default position for preview
                 isPowerUp,
                 typeName
         );
     }
 
     /**
-     * Maps brick type IDs to human-readable names.
+     * Maps brick type ID to human-readable name.
      *
-     * @param typeId The brick type identifier (1-7 for standard Tetris pieces).
-     * @return Corresponding letter name or "Unknown" for invalid IDs.
+     * @param typeId The brick type identifier (1-7)
+     * @return Corresponding brick type name, or "Unknown" for invalid IDs
      */
     private static String getTypeName(int typeId) {
         return switch (typeId) {
@@ -349,16 +225,11 @@ public final class NextShapeInfo {
     }
 
     /**
-     * Creates a NextShapeInfo directly from shape matrix and type ID.
+     * Creates a NextShapeInfo from shape matrix and type ID.
      *
-     * <p>Alternative factory method for cases where ViewData is not available.
-     * Useful for testing or custom brick creation.</p>
-     *
-     * @param shape The brick shape matrix. Must not be null.
-     * @param typeId The brick type identifier (1-7 for standard pieces).
-     * @return A new NextShapeInfo instance.
-     *
-     * @throws NullPointerException if {@code shape} is null
+     * @param shape The shape matrix
+     * @param typeId The brick type identifier (1-7)
+     * @return NextShapeInfo instance with type name derived from typeId
      */
     public static NextShapeInfo fromShapeAndType(int[][] shape, int typeId) {
         String typeName = getTypeName(typeId);
@@ -368,35 +239,18 @@ public final class NextShapeInfo {
     /**
      * Creates a NextShapeInfo for a power-up brick.
      *
-     * <p>Factory method specifically for creating power-up brick previews.
-     * Power-up bricks typically have special names and visual effects.</p>
-     *
-     * @param shape The power-up brick shape matrix. Must not be null.
-     * @param powerUpName Descriptive name for the power-up (e.g., "Bomb", "Clear").
-     * @return A new NextShapeInfo instance with power-up flag set to true.
-     *
-     * @throws NullPointerException if {@code shape} or {@code powerUpName} is null
+     * @param shape The power-up brick shape
+     * @param powerUpName Human-readable name of the power-up
+     * @return NextShapeInfo with isPowerUp=true
      */
     public static NextShapeInfo createPowerUpPiece(int[][] shape, String powerUpName) {
         return new NextShapeInfo(shape, 0, true, powerUpName);
     }
 
-    // ==================== COLOR UTILITIES ====================
-
     /**
-     * Gets the display color for this brick type.
+     * Gets the color associated with this brick type.
      *
-     * <p>Delegates to {@link ViewData#getFillColor(int)} to maintain consistent
-     * color mapping between the game board and preview display.</p>
-     *
-     * <p><strong>Color Mapping:</strong> Extracts the type ID from the shape
-     * matrix as a fallback method, since NextShapeInfo doesn't store the type ID
-     * directly (only the type name).</p>
-     *
-     * @return The {@link Color} to use when rendering this brick in preview.
-     *         Returns transparent color if type cannot be determined.
-     *
-     * @see ViewData#getFillColor(int)
+     * @return Color for the brick, or default if type cannot be determined
      */
     public Color getBrickColor() {
         int typeId = extractTypeIdFromShape(shape);
@@ -404,19 +258,14 @@ public final class NextShapeInfo {
     }
 
     /**
-     * Extracts the brick type ID from the shape matrix.
+     * Extracts the brick type ID from the shape matrix by finding the first non-zero cell.
      *
-     * <p>Finds the first non-zero cell in the shape matrix and returns its value,
-     * which typically corresponds to the brick type ID (1-7 for standard pieces).
-     * Used as a fallback when the type ID isn't explicitly stored.</p>
-     *
-     * @param shape The shape matrix to analyze.
-     * @return The type ID found in the matrix, or 0 if no non-zero cells exist.
+     * @param shape The shape matrix to analyze
+     * @return Brick type ID (1-7), or 0 if shape is empty or all zeros
      */
     private static int extractTypeIdFromShape(int[][] shape) {
         if (shape == null || shape.length == 0) return 0;
 
-        // Look for the first non-zero value in the shape
         for (int[] row : shape) {
             for (int cell : row) {
                 if (cell != 0) {
@@ -427,14 +276,10 @@ public final class NextShapeInfo {
         return 0;
     }
 
-    // ==================== OBJECT METHODS ====================
-
     /**
-     * Returns a string representation of this NextShapeInfo.
+     * Returns a string representation of the NextShapeInfo.
      *
-     * <p>Format: "NextShapeInfo{type=NAME, powerUp=BOOLEAN, size=ROWSxCOLS}"</p>
-     *
-     * @return A descriptive string representation.
+     * @return String in format: "NextShapeInfo{type=TYPE, powerUp=BOOLEAN, size=ROWSxCOLS}"
      */
     @Override
     public String toString() {

@@ -6,112 +6,70 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * SoundManager: Manages all audio playback for the Tetris game including
- * background music, sound effects, volume control, and audio state management.
- *
- * <p>This class provides a centralized audio system for playing game sounds,
- * managing volume levels, and handling different audio formats (WAV and MP3).
- * It includes support for normal gameplay sounds, boss mode audio, and
- * special effects like victory sequences.</p>
- *
- * <p>Key features include:</p>
- * <ul>
- *   <li>Volume control for music and sound effects separately</li>
- *   <li>Boss mode audio with enhanced effects</li>
- *   <li>Victory and power-up sound sequences</li>
- *   <li>Audio format compatibility (WAV natively, MP3 with fallback)</li>
- *   <li>Sound state persistence and management</li>
- * </ul>
- *
- * @author COMP2042 Team
- * @version 1.0
+ * SoundManager class handles all audio functionality for the Tetris game.
+ * Manages background music, sound effects, volume controls, and audio state.
+ * Supports both WAV and MP3 audio formats with fallback mechanisms.
+ * Provides methods for playing, pausing, and controlling various game sounds.
  */
 public class SoundManager {
 
-    /** Global flag indicating whether sounds are enabled */
-    private static boolean soundsEnabled = true;
-
-    /** Volume level for sound effects (0.0 to 1.0) */
-    private static double soundVolume = 0.7;
-
-    /** Volume level for background music (0.0 to 1.0) */
-    private static double musicVolume = 0.5;
-
-    /** Current music volume for display purposes */
-    private static double currentMusicVolume = 0.5;
-
-    /** Current sound effects volume for display purposes */
-    private static double currentSoundVolume = 0.7;
-
-    /** Flag indicating whether music playback is enabled */
-    private static boolean musicEnabled = true;
-
-    /** Flag indicating whether sound effects playback is enabled */
-    private static boolean soundEffectsEnabled = true;
+    // Sound control flags and volume settings
+    private static boolean soundsEnabled = true;            // Master sound toggle
+    private static double soundVolume = 0.7;               // Sound effects volume level (0.0 to 1.0)
+    private static double musicVolume = 0.5;               // Background music volume level (0.0 to 1.0)
+    private static double currentMusicVolume = 0.5;        // Current music volume setting
+    private static double currentSoundVolume = 0.7;        // Current sound effects volume setting
+    private static boolean musicEnabled = true;            // Music playback enabled flag
+    private static boolean soundEffectsEnabled = true;     // Sound effects enabled flag
 
     /** Path to background music WAV file */
     public static final String SOUND_BACKGROUND = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\backgroundsound.wav";
 
-    /** Path to line deletion sound effect WAV file */
+    /** Path to line deletion sound WAV file */
     public static final String SOUND_DELETE_LINE = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\delete line.wav";
 
-    /** Path to game over sound effect WAV file */
+    /** Path to game over sound WAV file */
     public static final String SOUND_GAME_OVER = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\gameover.wav";
 
-    /** Path to level up sound effect WAV file */
+    /** Path to level up sound WAV file */
     public static final String SOUND_LEVEL_UP = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\levelup.wav";
 
-    /** Path to quick jump/movement sound effect WAV file */
+    /** Path to quick jump/movement sound WAV file */
     public static final String SOUND_QUICK_JUMP = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\quick-jump.wav";
 
-    /** Path to piece rotation sound effect WAV file */
+    /** Path to rotation sound WAV file */
     public static final String SOUND_ROTATION = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\rotation.wav";
 
-    /** Path to piece landing sound effect WAV file */
+    /** Path to touch floor/landing sound WAV file */
     public static final String SOUND_TOUCH_FLOOR = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\touch floor.wav";
 
-    /** Path to power-up sound effect (reuses level up sound) */
+    /** Alias for power-up sound (uses level up sound) */
     public static final String SOUND_POWER_UP = SOUND_LEVEL_UP;
 
-    /** Path to victory sound effect (reuses level up sound with enhanced effect) */
+    /** Alias for victory sound (uses level up sound) */
     public static final String SOUND_VICTORY = SOUND_LEVEL_UP;
 
-    /** Path to boss level activation sound MP3 file */
+    /** Path to boss level sound effect MP3 file */
     public static final String SOUND_BOSS_LEVEL = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\bosslevel_levelup.mp3";
 
     /** Path to boss level background music MP3 file */
     public static final String SOUND_BOSS_MUSIC = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\boss_level_background.mp3";
 
-    /** Map storing loaded WAV audio clips */
-    private static Map<String, Clip> wavClips = new HashMap<>();
-
-    /** Map storing registered MP3 audio clips (with fallback handling) */
-    private static Map<String, Clip> mp3Clips = new HashMap<>();
-
-    /** Flag indicating whether background music is currently playing */
-    private static boolean backgroundMusicPlaying = false;
-
-    /** Flag indicating whether background music should be stopped */
-    private static boolean stopBackgroundMusic = false;
-
-    /** Reference to the current background music clip (WAV format) */
-    private static Clip backgroundMusicClip;
-
-    /** Reference to the boss music clip (MP3 format with fallback) */
-    private static Clip bossMusicClip;
-
-    /** Flag indicating whether boss mode audio is currently active */
-    private static boolean bossModeActive = false;
-
-    /** Flag indicating whether the sound system has been initialized */
-    private static boolean initialized = false;
+    // Audio clip storage and state management
+    private static Map<String, Clip> wavClips = new HashMap<>();    // Stores loaded WAV audio clips
+    private static Map<String, Clip> mp3Clips = new HashMap<>();    // Stores registered MP3 audio clips
+    private static boolean backgroundMusicPlaying = false;          // Background music playback status
+    private static boolean stopBackgroundMusic = false;             // Flag to stop background music
+    private static Clip backgroundMusicClip;                        // Reference to current background music clip
+    private static Clip bossMusicClip;                              // Reference to boss level music clip
+    private static boolean bossModeActive = false;                  // Boss level music mode flag
+    private static boolean initialized = false;                     // Sound system initialization flag
 
     /**
-     * Initializes the sound system if not already initialized.
-     * Loads all audio files and prepares them for playback.
-     *
-     * <p>This method should be called once at application startup before
-     * any audio playback attempts.</p>
+     * Initializes the sound system by loading all audio files.
+     * Creates AudioInputStreams for WAV files and registers MP3 files.
+     * Must be called before any sound playback operations.
+     * Prints initialization status to console for debugging.
      */
     public static void initializeSoundSystem() {
         if (initialized) return;
@@ -119,7 +77,7 @@ public class SoundManager {
         try {
             System.out.println("Initializing sound system...");
 
-            // Initialize all WAV sound effects including background music and level up
+            // Load all WAV sound effects and music
             initializeWavClip(SOUND_BACKGROUND, "Background Music");
             initializeWavClip(SOUND_ROTATION, "Rotation");
             initializeWavClip(SOUND_QUICK_JUMP, "Quick Jump");
@@ -128,10 +86,10 @@ public class SoundManager {
             initializeWavClip(SOUND_GAME_OVER, "Game Over");
             initializeWavClip(SOUND_LEVEL_UP, "Level Up");
 
-            // NEW: Try to initialize boss level sounds (MP3 format)
+            // Load boss-specific audio files
             initializeBossLevelSounds();
 
-            // Store background music clip reference
+            // Store reference to background music clip
             backgroundMusicClip = wavClips.get(SOUND_BACKGROUND);
 
             initialized = true;
@@ -146,11 +104,11 @@ public class SoundManager {
     }
 
     /**
-     * Initializes boss level sounds with fallback handling.
-     * Attempts to load MP3 files and provides fallbacks if unavailable.
+     * Loads boss-level specific audio files.
+     * Attempts to load MP3 files for boss level sounds and music.
+     * Falls back to standard sounds if MP3 files are not found or unsupported.
      */
     private static void initializeBossLevelSounds() {
-        // Try to load boss level sound (MP3)
         try {
             File bossSoundFile = new File(SOUND_BOSS_LEVEL);
             if (bossSoundFile.exists() && SOUND_BOSS_LEVEL.toLowerCase().endsWith(".mp3")) {
@@ -165,7 +123,6 @@ public class SoundManager {
             System.err.println("⚠ Error loading boss level sound: " + e.getMessage());
         }
 
-        // Try to load boss music (MP3)
         try {
             File bossMusicFile = new File(SOUND_BOSS_MUSIC);
             if (bossMusicFile.exists() && SOUND_BOSS_MUSIC.toLowerCase().endsWith(".mp3")) {
@@ -183,10 +140,10 @@ public class SoundManager {
     }
 
     /**
-     * Initializes a WAV audio clip from the specified file path.
+     * Loads a WAV audio file and creates a reusable Clip object.
      *
-     * @param filePath the full path to the WAV audio file
-     * @param soundName a descriptive name for the sound (for logging)
+     * @param filePath The full path to the WAV file
+     * @param soundName Descriptive name for debugging/logging
      */
     private static void initializeWavClip(String filePath, String soundName) {
         try {
@@ -208,12 +165,11 @@ public class SoundManager {
     }
 
     /**
-     * Initializes an MP3 audio clip with fallback handling.
-     * Since Java's built-in AudioSystem doesn't natively support MP3,
-     * this method registers the file and provides fallback options.
+     * Registers an MP3 audio file in the system.
+     * Note: Java's built-in AudioSystem has limited MP3 support.
      *
-     * @param filePath the full path to the MP3 audio file
-     * @param soundName a descriptive name for the sound (for logging)
+     * @param filePath The full path to the MP3 file
+     * @param soundName Descriptive name for debugging/logging
      */
     private static void initializeMp3Clip(String filePath, String soundName) {
         try {
@@ -232,9 +188,10 @@ public class SoundManager {
     }
 
     /**
-     * Attempts to play an MP3 sound file with WAV fallback.
+     * Attempts to play an MP3 sound file.
+     * Falls back to WAV sounds due to Java's limited MP3 support.
      *
-     * @param fileName the full path to the MP3 file to play
+     * @param fileName Path to the MP3 file to play
      */
     private static void playMp3Sound(String fileName) {
         if (!soundsEnabled || soundVolume <= 0) return;
@@ -243,7 +200,6 @@ public class SoundManager {
         System.out.println("  Note: Java's built-in AudioSystem doesn't support MP3 directly");
         System.out.println("  Using WAV fallback sound instead");
 
-        // Fallback to level up sound for boss level, normal sounds for others
         if (fileName.equals(SOUND_BOSS_LEVEL)) {
             playLevelUpSound();
         } else if (fileName.equals(SOUND_BOSS_MUSIC)) {
@@ -252,9 +208,10 @@ public class SoundManager {
     }
 
     /**
-     * Plays a sound effect once at the current sound effect volume.
+     * Plays a sound effect from the specified file.
+     * Respects volume settings and sound effect toggle.
      *
-     * @param fileName the full path to the sound file to play
+     * @param fileName Path to the audio file to play
      */
     public static void playSound(String fileName) {
         if (!soundsEnabled || !soundEffectsEnabled) {
@@ -263,24 +220,20 @@ public class SoundManager {
 
         try {
             if (soundVolume > 0) {
-                // Check if it's an MP3 file
                 if (fileName.toLowerCase().endsWith(".mp3")) {
                     playMp3Sound(fileName);
                     return;
                 }
 
-                // Handle WAV files
                 Clip clip = wavClips.get(fileName);
                 if (clip != null) {
-                    // For non-background sounds, play once
                     if (fileName.equals(SOUND_BACKGROUND)) {
-                        return; // Background music is handled separately
+                        return;
                     }
 
                     clip.stop();
                     clip.setFramePosition(0);
 
-                    // Set volume control for the clip
                     FloatControl gainControl = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
                     float dB = (float) (Math.log(soundVolume) / Math.log(10.0) * 20.0);
                     gainControl.setValue(dB);
@@ -297,31 +250,28 @@ public class SoundManager {
     }
 
     /**
-     * Plays background music on continuous loop.
+     * Starts playing background music with specified volume.
+     * Stops any currently playing music first.
      *
-     * @param fileName the full path to the background music file
-     * @param volume the volume level to play at (0.0 to 1.0)
+     * @param fileName Path to the background music file
+     * @param volume Volume level (0.0 to 1.0)
      */
     public static void playBackgroundMusic(String fileName, double volume) {
         if (!soundsEnabled || !musicEnabled || musicVolume <= 0) return;
 
         try {
-            // Check if this is a boss music file
             boolean isBossMusic = fileName.equals(SOUND_BOSS_MUSIC);
 
-            // Stop any existing background music
             stopBackgroundMusic();
 
             if (isBossMusic && fileName.toLowerCase().endsWith(".mp3")) {
                 System.out.println("⚠ Cannot play MP3 boss music, using normal music instead");
-                // Fallback to normal music
                 playNormalBackgroundMusic();
                 return;
             }
 
             Clip clip = wavClips.get(fileName);
             if (clip != null) {
-                // Set volume control for background music
                 FloatControl gainControl = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
                 float dB = (float) (Math.log(volume) / Math.log(10.0) * 20.0);
                 gainControl.setValue(dB);
@@ -329,8 +279,6 @@ public class SoundManager {
                 clip.loop(Clip.LOOP_CONTINUOUSLY);
                 clip.start();
                 backgroundMusicPlaying = true;
-
-                // Update boss mode tracking
                 bossModeActive = isBossMusic;
 
                 String musicType = isBossMusic ? "BOSS" : "Normal";
@@ -342,7 +290,7 @@ public class SoundManager {
     }
 
     /**
-     * Plays normal background music as a fallback when boss music is unavailable.
+     * Plays the normal background music as fallback for unsupported formats.
      */
     private static void playNormalBackgroundMusic() {
         Clip clip = wavClips.get(SOUND_BACKGROUND);
@@ -360,40 +308,35 @@ public class SoundManager {
     }
 
     /**
-     * Plays the boss level activation sound with enhanced effects.
-     * Uses level up sound as fallback if boss sound is unavailable.
+     * Plays the boss level sound effect with enhanced volume.
+     * Falls back to enhanced level up sound if boss sound is unavailable.
      */
     public static void playBossLevelSound() {
         if (!soundsEnabled || currentSoundVolume == 0) return;
 
         try {
-            // Check if we have a boss level sound file
             if (mp3Clips.containsKey(SOUND_BOSS_LEVEL)) {
                 System.out.println("🔊 Attempting to play boss level MP3 sound");
-                // Try to play MP3 (will fallback to WAV)
                 playMp3Sound(SOUND_BOSS_LEVEL);
             } else {
-                // Fallback: Use level up sound with higher volume for more impact
                 double originalVolume = soundVolume;
-                soundVolume = Math.min(1.0, soundVolume * 1.3); // Increase volume by 30%
+                soundVolume = Math.min(1.0, soundVolume * 1.3);
                 System.out.println("🔊 Playing enhanced level up sound (boss level fallback)");
                 playLevelUpSound();
                 soundVolume = originalVolume;
             }
         } catch (Exception e) {
             System.err.println("❌ Error playing boss level sound: " + e.getMessage());
-            // Silent fallback - don't crash the game
             try {
-                playLevelUpSound(); // Last resort fallback
+                playLevelUpSound();
             } catch (Exception ex) {
-                // Completely silent fallback
             }
         }
     }
 
     /**
-     * Plays a victory sound sequence consisting of multiple sound effects
-     * played in sequence for a celebratory effect.
+     * Plays a victory sound sequence with multiple sound effects.
+     * Creates a celebratory audio sequence in a separate thread.
      */
     public static void playVictorySound() {
         if (!soundsEnabled || currentSoundVolume == 0) return;
@@ -401,45 +344,35 @@ public class SoundManager {
         try {
             System.out.println("🎉 PLAYING VICTORY SOUND!");
 
-            // Save original volumes
             double originalSoundVolume = soundVolume;
             double originalMusicVolume = musicVolume;
 
-            // Temporarily increase sound volume for victory
             soundVolume = Math.min(1.0, soundVolume * 1.5);
 
-            // Play a sequence of sounds for victory celebration
             new Thread(() -> {
                 try {
-                    // 1. Play level up sound (first time)
                     playLevelUpSound();
                     Thread.sleep(300);
 
-                    // 2. Play game over sound with lower volume (reused as fanfare)
                     double tempVolume = soundVolume;
                     soundVolume = tempVolume * 0.7;
                     playGameOverSound();
                     soundVolume = tempVolume;
                     Thread.sleep(400);
 
-                    // 3. Play level up sound again (echo effect)
                     playLevelUpSound();
                     Thread.sleep(200);
 
-                    // 4. Play quick jump sound (celebratory)
                     playMoveSound();
                     Thread.sleep(150);
 
-                    // 5. Final level up sound
                     playLevelUpSound();
 
-                    // Restore original volume
                     soundVolume = originalSoundVolume;
                     musicVolume = originalMusicVolume;
 
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    // Restore volumes if interrupted
                     soundVolume = originalSoundVolume;
                     musicVolume = originalMusicVolume;
                 }
@@ -447,32 +380,27 @@ public class SoundManager {
 
         } catch (Exception e) {
             System.err.println("❌ Error playing victory sound: " + e.getMessage());
-            // Fallback to simple level up sound
             playLevelUpSound();
         }
     }
 
     /**
-     * Switches to boss level music with enhanced intensity.
-     * Falls back to normal music with increased volume if boss music is unavailable.
+     * Starts boss level background music.
+     * Enhances normal music volume if boss music is unavailable.
      */
     public static void startBossMusic() {
         if (!soundsEnabled || !musicEnabled || currentMusicVolume == 0) return;
 
         try {
-            // Check if we have boss music
             if (mp3Clips.containsKey(SOUND_BOSS_MUSIC)) {
                 System.out.println("🎵 Attempting to start boss music (MP3)");
-                // Note: We can't actually play MP3 with Java's built-in AudioSystem
-                // Fallback to normal music with increased volume
                 double originalVolume = musicVolume;
-                musicVolume = Math.min(1.0, musicVolume * 1.2); // 20% louder for boss mode
+                musicVolume = Math.min(1.0, musicVolume * 1.2);
                 playNormalBackgroundMusic();
                 musicVolume = originalVolume;
-                bossModeActive = true; // Still mark as boss mode for visual effects
+                bossModeActive = true;
                 System.out.println("🎵 Using enhanced normal music (boss music fallback)");
             } else {
-                // Fallback: Use normal music but increase tempo/volume
                 System.out.println("⚠ No boss music found, using enhanced normal music");
                 double originalVolume = musicVolume;
                 musicVolume = Math.min(1.0, musicVolume * 1.2);
@@ -482,44 +410,38 @@ public class SoundManager {
             }
         } catch (Exception e) {
             System.err.println("❌ Error starting boss music: " + e.getMessage());
-            // Fallback to normal music
             startGameMusic();
         }
     }
 
     /**
-     * Stops boss music and returns to normal game music.
+     * Stops boss music and returns to normal background music.
      */
     public static void stopBossMusic() {
         if (!bossModeActive) return;
 
         bossModeActive = false;
 
-        // Simply restart normal game music
         stopBackgroundMusic();
         startGameMusic();
         System.out.println("🎵 Returned to normal music");
     }
 
     /**
-     * Plays an enhanced level up sound with echo effect.
+     * Plays an enhanced level up sound with double playback.
+     * Increases volume and plays the sound twice with a delay.
      */
     public static void playEnhancedLevelUpSound() {
         if (!soundsEnabled || !soundEffectsEnabled || currentSoundVolume == 0) return;
 
-        // Play first level up sound
         playLevelUpSound();
 
-        // Note: For a real echo effect, you'd need to implement a delayed playback
-        // Since we're using simple Clip system, we'll just play it louder
         try {
             double originalVolume = soundVolume;
-            soundVolume = Math.min(1.0, soundVolume * 1.5); // 50% louder
+            soundVolume = Math.min(1.0, soundVolume * 1.5);
 
-            // Play again after a short delay (simulated by playing immediately)
             Clip clip = wavClips.get(SOUND_LEVEL_UP);
             if (clip != null) {
-                // Try to play again after sound finishes (approx 500ms)
                 new Thread(() -> {
                     try {
                         Thread.sleep(500);
@@ -537,55 +459,47 @@ public class SoundManager {
     }
 
     /**
-     * Plays a dramatic game over sound with music fade-out effect.
+     * Plays enhanced game over sound with music fade-out effect.
+     * Gradually fades out background music while playing game over sound.
      */
     public static void playEnhancedGameOverSound() {
         if (!soundsEnabled || !soundEffectsEnabled || currentSoundVolume == 0) return;
 
-        // Play standard game over sound
         playGameOverSound();
 
-        // Fade out music dramatically
         try {
             if (backgroundMusicPlaying) {
-                // Create a simple fade out effect
                 new Thread(() -> {
                     try {
-                        // Gradually reduce volume over 2 seconds
                         for (int i = 100; i >= 0; i -= 10) {
                             double fadeVolume = (musicVolume * i) / 100.0;
                             setMusicVolume(fadeVolume);
                             Thread.sleep(200);
                         }
 
-                        // Stop the music after fade out
                         stopBackgroundMusic();
-
-                        // Reset volume
                         setMusicVolume(currentMusicVolume);
 
                     } catch (Exception e) {
-                        // Just stop the music if fade fails
                         stopBackgroundMusic();
                     }
                 }).start();
             }
         } catch (Exception e) {
             System.err.println("❌ Error playing enhanced game over sound: " + e.getMessage());
-            playGameOverSound(); // Fallback to regular sound
+            playGameOverSound();
         }
     }
 
     /**
-     * Plays a complete victory sequence with music fade and multiple celebratory sounds.
-     * This includes fading out current music, playing victory sounds, and starting celebratory music.
+     * Plays a complete victory sequence with music fade and victory sounds.
+     * Fades out music, plays victory sounds, then restarts music.
      */
     public static void playVictorySequence() {
         if (!soundsEnabled) return;
 
         new Thread(() -> {
             try {
-                // 1. Fade out current music
                 if (backgroundMusicPlaying) {
                     for (int i = 100; i >= 0; i -= 20) {
                         double fadeVolume = (musicVolume * i) / 100.0;
@@ -596,18 +510,13 @@ public class SoundManager {
                     setMusicVolume(currentMusicVolume);
                 }
 
-                // 2. Wait a moment
                 Thread.sleep(200);
-
-                // 3. Play victory sound sequence
                 playVictorySound();
-
-                // 4. After victory sounds, play celebratory music (reuse background music at higher volume)
-                Thread.sleep(2000); // Wait for victory sounds to finish
+                Thread.sleep(2000);
 
                 if (soundsEnabled && musicEnabled && currentMusicVolume > 0) {
                     double originalMusicVolume = musicVolume;
-                    musicVolume = Math.min(1.0, musicVolume * 1.3); // 30% louder for celebration
+                    musicVolume = Math.min(1.0, musicVolume * 1.3);
                     startGameMusic();
                     musicVolume = originalMusicVolume;
                 }
@@ -621,7 +530,8 @@ public class SoundManager {
     }
 
     /**
-     * Stops all background music playback and resets playback position.
+     * Stops all background music playback.
+     * Resets playback position and clears music state flags.
      */
     public static void stopBackgroundMusic() {
         try {
@@ -639,7 +549,7 @@ public class SoundManager {
     }
 
     /**
-     * Pauses background music playback without resetting playback position.
+     * Pauses background music without resetting playback position.
      */
     public static void pauseBackgroundMusic() {
         try {
@@ -654,7 +564,7 @@ public class SoundManager {
     }
 
     /**
-     * Resumes background music playback from where it was paused.
+     * Resumes paused background music from current position.
      */
     public static void resumeBackgroundMusic() {
         if (!soundsEnabled || !musicEnabled || musicVolume <= 0) return;
@@ -672,9 +582,10 @@ public class SoundManager {
     }
 
     /**
-     * Sets the volume level for background music.
+     * Sets the background music volume.
+     * Updates volume for currently playing music and persists setting.
      *
-     * @param volume the new volume level (0.0 to 1.0)
+     * @param volume New volume level (0.0 to 1.0)
      */
     public static void setMusicVolume(double volume) {
         musicVolume = Math.max(0.0, Math.min(1.0, volume));
@@ -692,20 +603,17 @@ public class SoundManager {
 
         System.out.println("🎵 Music volume: " + (int)(musicVolume * 100) + "%");
 
-        // If music is playing and volume is set to 0, stop it
         if (musicVolume <= 0 && backgroundMusicPlaying) {
             stopBackgroundMusic();
-        }
-        // If music volume > 0 and sounds are enabled, ensure music is playing
-        else if (musicVolume > 0 && soundsEnabled && musicEnabled && !backgroundMusicPlaying) {
+        } else if (musicVolume > 0 && soundsEnabled && musicEnabled && !backgroundMusicPlaying) {
             startGameMusic();
         }
     }
 
     /**
-     * Sets the volume level for sound effects.
+     * Sets the sound effects volume.
      *
-     * @param volume the new volume level (0.0 to 1.0)
+     * @param volume New volume level (0.0 to 1.0)
      */
     public static void setSoundVolume(double volume) {
         soundVolume = Math.max(0.0, Math.min(1.0, volume));
@@ -714,9 +622,10 @@ public class SoundManager {
     }
 
     /**
-     * Enables or disables all sounds.
+     * Enables or disables all sounds in the game.
+     * Stops background music when disabling.
      *
-     * @param enabled true to enable sounds, false to disable all sounds
+     * @param enabled True to enable sounds, false to disable
      */
     public static void setSoundsEnabled(boolean enabled) {
         soundsEnabled = enabled;
@@ -734,7 +643,8 @@ public class SoundManager {
     }
 
     /**
-     * Toggles music playback on/off.
+     * Toggles background music on/off.
+     * Starts or stops music based on current state.
      */
     public static void toggleMusic() {
         musicEnabled = !musicEnabled;
@@ -748,7 +658,8 @@ public class SoundManager {
     }
 
     /**
-     * Toggles sound effects playback on/off.
+     * Toggles sound effects on/off.
+     * Does not affect background music.
      */
     public static void toggleSoundEffects() {
         soundEffectsEnabled = !soundEffectsEnabled;
@@ -756,9 +667,9 @@ public class SoundManager {
     }
 
     /**
-     * Toggles mute/unmute for all sounds and returns the new state.
+     * Toggles mute state for all sounds.
      *
-     * @return true if sounds are now enabled, false if muted
+     * @return New sounds enabled state
      */
     public static boolean toggleMute() {
         setSoundsEnabled(!soundsEnabled);
@@ -766,81 +677,80 @@ public class SoundManager {
     }
 
     /**
-     * Checks if sounds are currently enabled.
+     * Gets the master sounds enabled state.
      *
-     * @return true if sounds are enabled, false otherwise
+     * @return True if sounds are enabled
      */
     public static boolean isSoundsEnabled() {
         return soundsEnabled;
     }
 
     /**
-     * Checks if music playback is currently enabled.
+     * Checks if music is currently enabled and playing.
      *
-     * @return true if music is enabled, false otherwise
+     * @return True if music is enabled and sounds are on
      */
     public static boolean isMusicEnabled() {
         return soundsEnabled && musicEnabled;
     }
 
     /**
-     * Checks if sound effects playback is currently enabled.
+     * Checks if sound effects are currently enabled.
      *
-     * @return true if sound effects are enabled, false otherwise
+     * @return True if sound effects are enabled and sounds are on
      */
     public static boolean isSoundEffectsEnabled() {
         return soundsEnabled && soundEffectsEnabled;
     }
 
     /**
-     * Gets the current music volume for display purposes.
-     * Returns 0.0 if sounds or music are disabled.
+     * Gets the current effective music volume.
      *
-     * @return the current music volume (0.0 to 1.0)
+     * @return Current music volume (0.0 if disabled)
      */
     public static double getCurrentMusicVolume() {
         return soundsEnabled && musicEnabled ? currentMusicVolume : 0.0;
     }
 
     /**
-     * Gets the current sound effects volume for display purposes.
-     * Returns 0.0 if sounds or sound effects are disabled.
+     * Gets the current effective sound effects volume.
      *
-     * @return the current sound effects volume (0.0 to 1.0)
+     * @return Current sound volume (0.0 if disabled)
      */
     public static double getCurrentSoundVolume() {
         return soundsEnabled && soundEffectsEnabled ? currentSoundVolume : 0.0;
     }
 
     /**
-     * Gets the actual music volume setting regardless of mute state.
+     * Gets the stored music volume setting.
      *
-     * @return the stored music volume setting (0.0 to 1.0)
+     * @return Music volume setting regardless of enabled state
      */
     public static double getMusicVolumeSetting() {
         return currentMusicVolume;
     }
 
     /**
-     * Gets the actual sound effects volume setting regardless of mute state.
+     * Gets the stored sound effects volume setting.
      *
-     * @return the stored sound effects volume setting (0.0 to 1.0)
+     * @return Sound volume setting regardless of enabled state
      */
     public static double getSoundVolumeSetting() {
         return currentSoundVolume;
     }
 
     /**
-     * Checks if boss mode audio is currently active.
+     * Checks if boss mode music is currently active.
      *
-     * @return true if boss mode audio is active, false otherwise
+     * @return True if boss music is playing
      */
     public static boolean isBossModeActive() {
         return bossModeActive;
     }
 
     /**
-     * Resets all volume levels to their default values.
+     * Resets all volume settings to default values.
+     * Default: Music 50%, Sound 70%
      */
     public static void resetToDefaultVolumes() {
         currentMusicVolume = 0.5;
@@ -851,9 +761,9 @@ public class SoundManager {
     }
 
     /**
-     * Increases the music volume by the specified amount.
+     * Increases music volume by specified amount.
      *
-     * @param amount the amount to increase the volume by
+     * @param amount Amount to increase volume (0.0 to 1.0)
      */
     public static void increaseMusicVolume(double amount) {
         double newVolume = Math.min(1.0, currentMusicVolume + amount);
@@ -861,9 +771,9 @@ public class SoundManager {
     }
 
     /**
-     * Decreases the music volume by the specified amount.
+     * Decreases music volume by specified amount.
      *
-     * @param amount the amount to decrease the volume by
+     * @param amount Amount to decrease volume (0.0 to 1.0)
      */
     public static void decreaseMusicVolume(double amount) {
         double newVolume = Math.max(0.0, currentMusicVolume - amount);
@@ -871,9 +781,9 @@ public class SoundManager {
     }
 
     /**
-     * Increases the sound effects volume by the specified amount.
+     * Increases sound effects volume by specified amount.
      *
-     * @param amount the amount to increase the volume by
+     * @param amount Amount to increase volume (0.0 to 1.0)
      */
     public static void increaseSoundVolume(double amount) {
         double newVolume = Math.min(1.0, currentSoundVolume + amount);
@@ -881,70 +791,66 @@ public class SoundManager {
     }
 
     /**
-     * Decreases the sound effects volume by the specified amount.
+     * Decreases sound effects volume by specified amount.
      *
-     * @param amount the amount to decrease the volume by
+     * @param amount Amount to decrease volume (0.0 to 1.0)
      */
     public static void decreaseSoundVolume(double amount) {
         double newVolume = Math.max(0.0, currentSoundVolume - amount);
         setSoundVolume(newVolume);
     }
 
-    // ============================
-    // Convenience Methods for Specific Game Events
-    // ============================
-
     /**
-     * Plays the piece rotation sound effect.
+     * Convenience method to play rotation sound effect.
      */
     public static void playRotationSound() {
         playSound(SOUND_ROTATION);
     }
 
     /**
-     * Plays the piece movement sound effect.
+     * Convenience method to play piece movement sound effect.
      */
     public static void playMoveSound() {
         playSound(SOUND_QUICK_JUMP);
     }
 
     /**
-     * Plays the piece landing sound effect.
+     * Convenience method to play piece landing sound effect.
      */
     public static void playLandingSound() {
         playSound(SOUND_TOUCH_FLOOR);
     }
 
     /**
-     * Plays the line clear sound effect.
+     * Convenience method to play line clear sound effect.
      */
     public static void playLineClearSound() {
         playSound(SOUND_DELETE_LINE);
     }
 
     /**
-     * Plays the level up sound effect.
+     * Convenience method to play level up sound effect.
      */
     public static void playLevelUpSound() {
         playSound(SOUND_LEVEL_UP);
     }
 
     /**
-     * Plays the game over sound effect.
+     * Convenience method to play game over sound effect.
      */
     public static void playGameOverSound() {
         playSound(SOUND_GAME_OVER);
     }
 
     /**
-     * Plays the power-up sound effect (uses level up sound).
+     * Convenience method to play power-up sound effect.
      */
     public static void playPowerUpSound() {
         playSound(SOUND_POWER_UP);
     }
 
     /**
-     * Starts the normal game background music.
+     * Starts the default game background music.
      */
     public static void startGameMusic() {
         if (soundsEnabled && musicEnabled && musicVolume > 0) {
@@ -953,7 +859,7 @@ public class SoundManager {
     }
 
     /**
-     * Prints current sound settings for debugging purposes.
+     * Prints current sound settings to console for debugging.
      */
     public static void printSoundSettings() {
         System.out.println("=== Sound Settings ===");
@@ -972,16 +878,16 @@ public class SoundManager {
     /**
      * Checks if background music is currently playing.
      *
-     * @return true if background music is playing, false otherwise
+     * @return True if background music is playing
      */
     public static boolean isBackgroundMusicPlaying() {
         return backgroundMusicPlaying;
     }
 
     /**
-     * Gets a descriptive status of the background music.
+     * Gets a descriptive status of current background music.
      *
-     * @return a string describing the background music status
+     * @return String describing music state
      */
     public static String getBackgroundMusicStatus() {
         if (!backgroundMusicPlaying) return "Stopped";
@@ -989,24 +895,24 @@ public class SoundManager {
     }
 
     /**
-     * Extracts the filename from a full file path.
+     * Extracts filename from full path for cleaner logging.
      *
-     * @param fullPath the full file path
-     * @return just the filename portion of the path
+     * @param fullPath Complete file path
+     * @return Just the filename portion
      */
     private static String getFileName(String fullPath) {
         return fullPath.substring(fullPath.lastIndexOf("\\") + 1);
     }
 
     /**
-     * Cleans up all audio resources when the application exits.
-     * Stops all playback and closes all audio clips.
+     * Cleans up all audio resources and resets sound system.
+     * Stops all playback and closes audio clips.
+     * Should be called when game exits.
      */
     public static void cleanup() {
         try {
             stopBackgroundMusic();
 
-            // Close WAV clips
             for (Clip clip : wavClips.values()) {
                 if (clip != null) {
                     clip.stop();
@@ -1015,7 +921,6 @@ public class SoundManager {
             }
             wavClips.clear();
 
-            // Close MP3 placeholder clips
             for (Clip clip : mp3Clips.values()) {
                 if (clip != null) {
                     clip.close();

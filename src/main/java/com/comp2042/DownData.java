@@ -1,72 +1,43 @@
 package com.comp2042;
 
 /**
- * Encapsulates the result of a downward move event in a Tetris-like game.
- * This class contains all necessary data after moving a brick down, including
- * the updated board state, view data, and whether the brick has locked in place.
- *
- * <p><strong>Critical Fixes Applied:</strong></p>
- * <ul>
- *   <li>Added explicit {@code locked} flag to properly handle brick locking in GUI</li>
- *   <li>Ensures {@code boardMatrix} is always in VISUAL coordinates (20x10)</li>
- *   <li>Enhanced debugging and validation capabilities</li>
- *   <li>Defensive copying to prevent external modification of internal data</li>
- * </ul>
- *
- * <p><strong>Coordinate System Guarantee:</strong> The board matrix returned
- * by {@link #getBoardMatrix()} is guaranteed to be in VISUAL coordinates
- * (20 rows × 10 columns) where row 0 is the top visible row.</p>
- *
- * <p><strong>Immutability:</strong> This class is immutable - all getter methods
- * return defensive copies of internal data.</p>
+ * Data transfer object containing the complete game state after a brick movement.
+ * Used to communicate between game logic and rendering systems.
+ * Includes board state, brick positions, cleared rows, and next brick preview.
  */
 public final class DownData {
     private final ClearRow clearRow;
     private final ViewData viewData;
     private final ViewData nextBrickViewData;
     private final int[][] boardMatrix;
-    private final boolean locked; // CRITICAL: Add explicit locked field
+    private final boolean locked;
 
     /**
-     * Constructs a DownData object with all fields including lock status.
+     * Constructs a DownData object with complete game state information.
      *
-     * <p><strong>Validation:</strong> The board matrix is validated to ensure
-     * it uses VISUAL coordinates (20x10). If invalid, appropriate warnings
-     * are printed and a fallback empty matrix is created.</p>
-     *
-     * @param clearRow Information about cleared rows, if any. May be null.
-     * @param viewData View data for the current brick after the move. Must not be null.
-     * @param nextBrickViewData View data for the next brick to appear. May be null.
-     * @param boardMatrix The updated board matrix after the move. Must be in
-     *                    VISUAL coordinates (20x10). Must not be null.
-     * @param locked {@code true} if the brick has locked in place and cannot
-     *               move further, {@code false} otherwise.
-     * @throws NullPointerException if {@code viewData} or {@code boardMatrix} is null
-     * @see #validateAndCopyBoardMatrix(int[][]) For board matrix validation details
+     * @param clearRow Information about cleared rows (may be null)
+     * @param viewData Current brick position and shape data
+     * @param nextBrickViewData Next brick preview data
+     * @param boardMatrix Current board state matrix (0=empty, 1-7=brick types)
+     * @param locked Whether the current brick is locked in place
      */
     public DownData(ClearRow clearRow, ViewData viewData, ViewData nextBrickViewData,
                     int[][] boardMatrix, boolean locked) {
         this.clearRow = clearRow;
         this.viewData = viewData;
         this.nextBrickViewData = nextBrickViewData;
-
-        // CRITICAL FIX: Validate and store the visible matrix
         this.boardMatrix = validateAndCopyBoardMatrix(boardMatrix);
-        this.locked = locked; // CRITICAL: Store locked state
-
-        // Debug the creation of this DownData
+        this.locked = locked;
         debugPrint("CREATED");
     }
 
     /**
-     * Legacy constructor for backward compatibility.
-     * Assumes the brick is not locked ({@code locked = false}).
+     * Constructs a DownData object with unlocked state (locked=false).
      *
-     * @param clearRow Information about cleared rows, if any.
-     * @param viewData View data for the current brick after the move.
-     * @param nextBrickViewData View data for the next brick to appear.
-     * @param boardMatrix The updated board matrix after the move.
-     * @see #DownData(ClearRow, ViewData, ViewData, int[][], boolean) For full constructor
+     * @param clearRow Information about cleared rows (may be null)
+     * @param viewData Current brick position and shape data
+     * @param nextBrickViewData Next brick preview data
+     * @param boardMatrix Current board state matrix
      */
     public DownData(ClearRow clearRow, ViewData viewData, ViewData nextBrickViewData,
                     int[][] boardMatrix) {
@@ -74,33 +45,21 @@ public final class DownData {
     }
 
     /**
-     * Validates that the board matrix uses VISUAL coordinates (20x10)
-     * and creates a defensive copy to ensure immutability.
+     * Validates and creates a deep copy of the board matrix.
+     * Performs sanity checks and creates an empty matrix if input is invalid.
      *
-     * <p>This method performs the following validations:</p>
-     * <ul>
-     *   <li>Checks for null matrix</li>
-     *   <li>Validates row count matches {@link SimpleBoard#DEFAULT_ROWS} (should be 20)</li>
-     *   <li>Validates column count matches {@link SimpleBoard#DEFAULT_COLS} (should be 10)</li>
-     *   <li>Prints warnings for any dimension mismatches</li>
-     * </ul>
-     *
-     * @param sourceMatrix The source board matrix to validate and copy.
-     *                     If null, creates an empty 20x10 matrix.
-     * @return A defensive copy of the validated board matrix, or an empty
-     *         20x10 matrix if source is null.
+     * @param sourceMatrix The source board matrix to validate and copy
+     * @return Validated and copied board matrix
      */
     private int[][] validateAndCopyBoardMatrix(int[][] sourceMatrix) {
         if (sourceMatrix == null) {
             System.out.println("ERROR: DownData received NULL board matrix!");
-            // Return empty visible matrix as fallback
             return createEmptyVisibleMatrix();
         }
 
-        int expectedRows = SimpleBoard.DEFAULT_ROWS; // Should be 20
-        int expectedCols = SimpleBoard.DEFAULT_COLS; // Should be 10
+        int expectedRows = SimpleBoard.DEFAULT_ROWS;
+        int expectedCols = SimpleBoard.DEFAULT_COLS;
 
-        // Check if matrix dimensions match visible board
         if (sourceMatrix.length != expectedRows) {
             System.out.println("WARNING: DownData board matrix has " + sourceMatrix.length +
                     " rows, expected " + expectedRows + " (VISUAL coordinates)");
@@ -111,7 +70,6 @@ public final class DownData {
                     " columns, expected " + expectedCols + " (VISUAL coordinates)");
         }
 
-        // Create defensive copy to prevent external modification
         int[][] copy = new int[sourceMatrix.length][];
         for (int i = 0; i < sourceMatrix.length; i++) {
             if (sourceMatrix[i] != null) {
@@ -124,63 +82,50 @@ public final class DownData {
     }
 
     /**
-     * Creates an empty visible board matrix as a fallback (20 rows × 10 columns).
-     * All cells are initialized to 0 (empty).
+     * Creates an empty board matrix with default dimensions.
      *
-     * @return A new 20×10 integer array with all elements set to 0.
+     * @return Empty 20x10 matrix (standard Tetris board size)
      */
     private int[][] createEmptyVisibleMatrix() {
         int rows = SimpleBoard.DEFAULT_ROWS;
         int cols = SimpleBoard.DEFAULT_COLS;
         int[][] emptyMatrix = new int[rows][cols];
-        // All cells are 0 (empty) by default
         return emptyMatrix;
     }
 
     /**
-     * Returns information about cleared rows, if any.
+     * Gets the cleared row information.
      *
-     * @return {@link ClearRow} object containing line clear information,
-     *         or {@code null} if no rows were cleared.
+     * @return ClearRow object, or null if no rows were cleared
      */
     public ClearRow getClearRow() {
         return clearRow;
     }
 
     /**
-     * Returns view data for the current brick after the downward move.
+     * Gets the current brick view data.
      *
-     * @return {@link ViewData} object containing current brick position,
-     *         shape, and type. Never null.
+     * @return ViewData for the active brick
      */
     public ViewData getViewData() {
         return viewData;
     }
 
     /**
-     * Returns view data for the next brick that will appear.
+     * Gets the next brick preview data.
      *
-     * @return {@link ViewData} object for the next brick, or {@code null}
-     *         if not available.
+     * @return ViewData for the next brick
      */
     public ViewData getNextBrickViewData() {
         return nextBrickViewData;
     }
 
     /**
-     * Returns the board matrix after the downward move.
+     * Gets a deep copy of the board matrix.
      *
-     * <p><strong>Coordinate Guarantee:</strong> The returned matrix is
-     * guaranteed to be in VISUAL coordinates (20 rows × 10 columns).</p>
-     *
-     * <p><strong>Defensive Copy:</strong> A new copy of the matrix is
-     * returned to prevent external modification of internal state.</p>
-     *
-     * @return A defensive copy of the board matrix. If the internal matrix
-     *         is null, returns an empty 20×10 matrix.
+     * @return Copy of the current board state matrix
      */
     public int[][] getBoardMatrix() {
-        // Return defensive copy to prevent external modification
         if (boardMatrix == null) {
             return createEmptyVisibleMatrix();
         }
@@ -196,45 +141,28 @@ public final class DownData {
     }
 
     /**
-     * Determines whether the current brick has locked in place.
-     * A locked brick cannot move further and should be merged into
-     * the background, after which a new brick should be spawned.
+     * Checks if the current brick is locked (cannot move further).
      *
-     * @return {@code true} if the brick has locked and cannot move further,
-     *         {@code false} if the brick can continue moving.
+     * @return true if brick is locked, false if still movable
      */
     public boolean isLocked() {
         return locked;
     }
 
     /**
-     * Prints comprehensive debugging information about this DownData object.
-     * Useful for diagnosing issues with board state, coordinate systems,
-     * and brick locking.
+     * Prints debug information about the current game state.
+     * Useful for troubleshooting game logic issues.
      *
-     * <p>The debug output includes:</p>
-     * <ul>
-     *   <li>Lock status</li>
-     *   <li>Board matrix dimensions and statistics</li>
-     *   <li>Current brick position and shape</li>
-     *   <li>Next brick information</li>
-     *   <li>Line clear information</li>
-     *   <li>Coordinate system verification</li>
-     * </ul>
-     *
-     * @param context A descriptive context string to identify where the
-     *                debug print was called from (e.g., "CREATED", "AFTER_MOVE").
+     * @param context Debug context message
      */
     public void debugPrint(String context) {
         System.out.println("=== DOWNDATA DEBUG: " + context + " ===");
         System.out.println("IsLocked: " + locked);
 
-        // Board Matrix Analysis
         if (boardMatrix != null) {
             System.out.println("Board Matrix Size: " + boardMatrix.length + "x" +
                     (boardMatrix.length > 0 ? boardMatrix[0].length : 0));
 
-            // Count filled cells
             int filledCells = 0;
             int[] rowCounts = new int[boardMatrix.length];
             for (int r = 0; r < boardMatrix.length; r++) {
@@ -249,7 +177,6 @@ public final class DownData {
             }
             System.out.println("Filled Cells in Matrix: " + filledCells);
 
-            // Show rows with filled cells
             System.out.print("Rows with filled cells: ");
             boolean hasFilledRows = false;
             for (int r = 0; r < rowCounts.length; r++) {
@@ -263,7 +190,6 @@ public final class DownData {
             }
             System.out.println();
 
-            // Show first few rows in detail
             System.out.println("First 3 rows detail:");
             for (int r = 0; r < Math.min(3, boardMatrix.length); r++) {
                 if (boardMatrix[r] != null) {
@@ -278,7 +204,6 @@ public final class DownData {
             System.out.println("Board Matrix: NULL - THIS IS AN ERROR!");
         }
 
-        // ViewData Analysis
         if (viewData != null) {
             System.out.println("Current Brick - Position: (" + viewData.getX() + ", " + viewData.getY() +
                     "), GhostY: " + viewData.getGhostY() + ", Type: " + viewData.getBrickType());
@@ -298,14 +223,12 @@ public final class DownData {
             System.out.println("Current Brick: NULL");
         }
 
-        // Next Brick Analysis
         if (nextBrickViewData != null) {
             System.out.println("Next Brick Type: " + nextBrickViewData.getBrickType());
         } else {
             System.out.println("Next Brick: NULL");
         }
 
-        // ClearRow Analysis
         if (clearRow != null) {
             System.out.println("ClearRow - Lines Removed: " + clearRow.getLinesRemoved() +
                     ", Rows: " + clearRow.getClearedRows());
@@ -313,7 +236,6 @@ public final class DownData {
             System.out.println("ClearRow: NULL (no rows cleared)");
         }
 
-        // Coordinate System Verification
         System.out.println("Coordinate System: " +
                 (boardMatrix != null && boardMatrix.length == SimpleBoard.DEFAULT_ROWS ?
                         "VISUAL (20x10) ✓" : "WRONG COORDINATES!"));
@@ -322,18 +244,10 @@ public final class DownData {
     }
 
     /**
-     * Validates the internal state of this DownData object.
+     * Validates the integrity of the DownData object.
+     * Checks for null values and correct matrix dimensions.
      *
-     * <p>Checks the following conditions:</p>
-     * <ul>
-     *   <li>Board matrix is not null</li>
-     *   <li>Board matrix has the correct row count (20)</li>
-     *   <li>View data is not null</li>
-     * </ul>
-     *
-     * <p>If validation fails, an error message is printed to System.out.</p>
-     *
-     * @return {@code true} if all validation checks pass, {@code false} otherwise.
+     * @return true if the DownData is valid, false otherwise
      */
     public boolean isValid() {
         if (boardMatrix == null) {
@@ -342,7 +256,7 @@ public final class DownData {
         }
 
         if (boardMatrix.length != SimpleBoard.DEFAULT_ROWS) {
-            System.out.println("DownData INVALID: boardMatrix has wrong row count: " +
+            System.out.println("DownData INVALID: board matrix has wrong row count: " +
                     boardMatrix.length + " (expected " + SimpleBoard.DEFAULT_ROWS + ")");
             return false;
         }
@@ -356,19 +270,9 @@ public final class DownData {
     }
 
     /**
-     * Calculates and returns statistics about the board matrix.
+     * Calculates statistics about the board matrix.
      *
-     * <p>Statistics include:</p>
-     * <ul>
-     *   <li>Number of filled (non-zero) cells</li>
-     *   <li>Maximum brick type value found</li>
-     *   <li>Number of different brick types present (1-7)</li>
-     *   <li>Total number of cells in the matrix</li>
-     * </ul>
-     *
-     * @return A {@link BoardMatrixStats} object containing the calculated statistics.
-     *         If the board matrix is null, returns statistics with all zeros.
-     * @see BoardMatrixStats For detailed statistics information
+     * @return BoardMatrixStats object containing cell counts and type information
      */
     public BoardMatrixStats getBoardMatrixStats() {
         if (boardMatrix == null) {
@@ -378,7 +282,7 @@ public final class DownData {
         int filledCells = 0;
         int maxType = 0;
         int differentTypes = 0;
-        boolean[] typePresent = new boolean[8]; // types 1-7
+        boolean[] typePresent = new boolean[8];
 
         for (int r = 0; r < boardMatrix.length; r++) {
             if (boardMatrix[r] != null) {
@@ -401,13 +305,13 @@ public final class DownData {
             if (present) differentTypes++;
         }
 
-        return new BoardMatrixStats(filledCells, maxType, differentTypes, boardMatrix.length * (boardMatrix.length > 0 ? boardMatrix[0].length : 0));
+        return new BoardMatrixStats(filledCells, maxType, differentTypes,
+                boardMatrix.length * (boardMatrix.length > 0 ? boardMatrix[0].length : 0));
     }
 
     /**
-     * Immutable container for board matrix statistics.
-     * Provides detailed analysis of the board state including fill percentage
-     * and brick type distribution.
+     * Statistical data about the game board matrix.
+     * Used for analysis and decision making in game logic.
      */
     public static class BoardMatrixStats {
         private final int filledCells;
@@ -416,12 +320,12 @@ public final class DownData {
         private final int totalCells;
 
         /**
-         * Constructs a new BoardMatrixStats object.
+         * Constructs board matrix statistics.
          *
-         * @param filledCells Number of non-zero cells in the matrix
-         * @param maxType Highest brick type value found (0 if no bricks)
-         * @param differentTypes Number of different brick types present (1-7)
-         * @param totalCells Total number of cells in the matrix (rows × columns)
+         * @param filledCells Number of non-zero cells
+         * @param maxType Highest brick type value found
+         * @param differentTypes Number of distinct brick types (1-7)
+         * @param totalCells Total number of cells in matrix
          */
         public BoardMatrixStats(int filledCells, int maxType, int differentTypes, int totalCells) {
             this.filledCells = filledCells;
@@ -430,32 +334,43 @@ public final class DownData {
             this.totalCells = totalCells;
         }
 
-        /** @return Number of filled (non-zero) cells */
+        /**
+         * Gets the number of filled/occupied cells.
+         *
+         * @return Count of occupied cells
+         */
         public int getFilledCells() { return filledCells; }
 
-        /** @return Highest brick type value found (0 if no bricks) */
+        /**
+         * Gets the maximum brick type value present.
+         *
+         * @return Highest type ID found on board
+         */
         public int getMaxType() { return maxType; }
 
-        /** @return Number of different brick types present (1-7) */
+        /**
+         * Gets the count of different brick types.
+         *
+         * @return Number of unique brick types present
+         */
         public int getDifferentTypes() { return differentTypes; }
 
-        /** @return Total number of cells in the matrix (rows × columns) */
+        /**
+         * Gets the total number of cells on the board.
+         *
+         * @return Total cells (rows × columns)
+         */
         public int getTotalCells() { return totalCells; }
 
         /**
          * Calculates the fill percentage of the board.
          *
-         * @return Percentage of filled cells (0.0 to 100.0), or 0.0 if totalCells is 0.
+         * @return Percentage of cells that are filled (0-100)
          */
         public double getFillPercentage() {
             return totalCells > 0 ? (double) filledCells / totalCells * 100.0 : 0.0;
         }
 
-        /**
-         * Returns a formatted string representation of the statistics.
-         *
-         * @return String in format: "BoardStats{filled=X/Y (P%), types=T, maxType=M}"
-         */
         @Override
         public String toString() {
             return String.format("BoardStats{filled=%d/%d (%.1f%%), types=%d, maxType=%d}",

@@ -5,65 +5,47 @@ import javafx.scene.layout.Pane;
 import javafx.scene.shape.Circle;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 /**
- * The {@code ParticleSystem} class creates and manages animated star particles
- * used for background ambiance, boss level effects, and victory celebrations.
- *
- * <p>This system supports:
- * <ul>
- *     <li>Normal floating star particles</li>
- *     <li>Boss mode: Faster, red, more aggressive particles with pulse effects</li>
- *     <li>Victory mode: Colorful explosion-style particles with fade & sparkle</li>
- * </ul>
- *
- * It provides start/stop, pause/resume, and mode switching functionality.
+ * Particle system for creating visual effects like falling stars, boss mode effects,
+ * and victory celebrations. Manages particle creation, animation, and lifecycle.
  */
 public class ParticleSystem {
 
-    /** The JavaFX container holding all particle nodes. */
     private final Pane container;
-
-    /** List of active particles currently displayed. */
     private final List<Particle> particles;
-
-    /** Random instance for randomized particle attributes. */
     private final Random random;
 
-    /** Main update loop (≈60 FPS). */
     private Timeline particleUpdateLoop;
-
-    /** Special boss pulse animation timeline. */
     private Timeline bossPulseTimeline;
 
-    // Particle counts based on modes
+    // Particle count constants for different modes
     private static final int PARTICLE_COUNT = 30;
     private static final int BOSS_PARTICLE_COUNT = 60;
     private static final int VICTORY_PARTICLE_COUNT = 100;
 
-    // Size settings
+    // Particle size ranges
     private static final double MIN_SIZE = 1.5;
     private static final double MAX_SIZE = 4.0;
     private static final double BOSS_MIN_SIZE = 2.0;
     private static final double BOSS_MAX_SIZE = 5.0;
 
-    // Speed settings
+    // Particle speed ranges
     private static final double MIN_SPEED = 0.5;
     private static final double MAX_SPEED = 2.0;
     private static final double BOSS_MIN_SPEED = 1.0;
     private static final double BOSS_MAX_SPEED = 3.0;
 
-    // Opacity settings
+    // Particle opacity ranges
     private static final double MIN_OPACITY = 0.3;
     private static final double MAX_OPACITY = 0.8;
     private static final double BOSS_MIN_OPACITY = 0.5;
     private static final double BOSS_MAX_OPACITY = 0.9;
 
-    // Color schemes
+    // Color schemes for different modes
     private static final Color NORMAL_COLOR = Color.WHITE;
     private static final Color BOSS_COLOR = Color.web("#ff0044");
     private static final Color[] VICTORY_COLORS = {
@@ -71,15 +53,14 @@ public class ParticleSystem {
             Color.LIME, Color.ORANGE, Color.PINK
     };
 
-    // System states
     private boolean isBossMode = false;
     private boolean isVictoryMode = false;
     private boolean isActive = false;
 
     /**
-     * Creates a new particle system attached to the given container.
+     * Constructs a ParticleSystem that will add particles to the specified container.
      *
-     * @param container the JavaFX pane that will hold the particle nodes
+     * @param container The JavaFX Pane where particles will be rendered
      */
     public ParticleSystem(Pane container) {
         this.container = container;
@@ -88,10 +69,7 @@ public class ParticleSystem {
     }
 
     /**
-     * Starts the particle system, initializing particles and launching
-     * the update loop.
-     *
-     * <p>If no container is assigned, the system prints an error and does not start.</p>
+     * Starts the particle system with default normal mode particles.
      */
     public void start() {
         if (container == null) {
@@ -107,13 +85,12 @@ public class ParticleSystem {
     }
 
     /**
-     * Creates particles based on the currently active mode (normal, boss, victory).
-     * Clears old particles before creating new ones.
+     * Creates initial particles based on current mode (normal, boss, or victory).
      */
     private void createParticles() {
         int particleCount = getCurrentParticleCount();
 
-        // Remove old particles
+        // Clear existing particles
         for (Particle p : particles) {
             container.getChildren().remove(p.circle);
         }
@@ -129,9 +106,9 @@ public class ParticleSystem {
     }
 
     /**
-     * Determines particle count based on the current system mode.
+     * Gets the particle count based on current mode.
      *
-     * @return number of particles to generate
+     * @return Number of particles to create
      */
     private int getCurrentParticleCount() {
         if (isVictoryMode) return VICTORY_PARTICLE_COUNT;
@@ -140,17 +117,16 @@ public class ParticleSystem {
     }
 
     /**
-     * Creates a single particle at the given coordinates, applying
-     * attributes and randomization based on the current mode.
+     * Creates a single particle with properties based on current mode.
      *
-     * @param x initial x position
-     * @param y initial y position
+     * @param x Initial x-coordinate of the particle
+     * @param y Initial y-coordinate of the particle
      */
     private void createParticle(double x, double y) {
         double minSize, maxSize, minSpeed, maxSpeed, minOpacity, maxOpacity;
         Color color;
 
-        // Mode-based parameter selection
+        // Set parameters based on current mode
         if (isVictoryMode) {
             minSize = 2.0;
             maxSize = 6.0;
@@ -177,6 +153,7 @@ public class ParticleSystem {
             color = NORMAL_COLOR;
         }
 
+        // Randomize particle properties within ranges
         double size = minSize + random.nextDouble() * (maxSize - minSize);
 
         Circle particle = new Circle(size);
@@ -186,6 +163,7 @@ public class ParticleSystem {
         particle.setLayoutX(x);
         particle.setLayoutY(y);
 
+        // Add CSS classes for styling
         particle.getStyleClass().add("star-particle");
         if (size <= 2.5) particle.getStyleClass().add("star-particle-small");
         else if (size <= 3.5) particle.getStyleClass().add("star-particle-medium");
@@ -193,29 +171,32 @@ public class ParticleSystem {
 
         double speed = minSpeed + random.nextDouble() * (maxSpeed - minSpeed);
 
+        // Set initial movement direction
         double angle;
         if (isVictoryMode)
-            angle = random.nextDouble() * Math.PI * 2;
+            angle = random.nextDouble() * Math.PI * 2; // All directions for victory
         else
-            angle = -Math.PI / 2 + (random.nextDouble() - 0.5) * Math.PI / 3;
+            angle = -Math.PI / 2 + (random.nextDouble() - 0.5) * Math.PI / 3; // Mostly downward
 
         double vx = Math.cos(angle) * speed * (isVictoryMode ? 1.0 : 0.3);
         double vy = Math.sin(angle) * speed;
 
+        // Create and store particle
         Particle p = new Particle(particle, vx, vy, size, color);
         particles.add(p);
 
         container.getChildren().add(particle);
 
+        // Add animations
         addTwinkleAnimation(particle);
 
         if (isVictoryMode) addVictorySparkleAnimation(particle);
     }
 
     /**
-     * Adds a soft "twinkle" animation to a particle by oscillating opacity.
+     * Adds a twinkling (opacity pulse) animation to a particle.
      *
-     * @param particle the particle circle node
+     * @param particle The particle circle to animate
      */
     private void addTwinkleAnimation(Circle particle) {
         double baseDuration = 2000 + random.nextDouble() * 3000;
@@ -235,16 +216,18 @@ public class ParticleSystem {
     }
 
     /**
-     * Adds scaling and rotation sparkle animations to victory particles.
+     * Adds victory-specific sparkle animations (rotation and scaling).
      *
-     * @param particle particle to animate
+     * @param particle The particle circle to animate
      */
     private void addVictorySparkleAnimation(Circle particle) {
+        // Rotation animation
         RotateTransition rotate = new RotateTransition(Duration.seconds(3 + random.nextDouble() * 4), particle);
         rotate.setByAngle(360);
         rotate.setCycleCount(Animation.INDEFINITE);
         rotate.play();
 
+        // Scale pulse animation
         Timeline scaleTimeline = new Timeline(
                 new KeyFrame(Duration.ZERO,
                         new KeyValue(particle.scaleXProperty(), 1.0),
@@ -261,7 +244,7 @@ public class ParticleSystem {
     }
 
     /**
-     * Starts the main particle update loop (≈60 FPS).
+     * Starts the main particle update loop (runs at ~60 FPS).
      */
     private void startUpdateLoop() {
         particleUpdateLoop = new Timeline(
@@ -272,8 +255,7 @@ public class ParticleSystem {
     }
 
     /**
-     * Updates the movement, wrapping, fading, and removal of particles.
-     * Also triggers creation of replacement particles in victory mode.
+     * Updates all particle positions and handles lifecycle.
      */
     private void updateParticles() {
         double width = container.getPrefWidth();
@@ -282,36 +264,41 @@ public class ParticleSystem {
         List<Particle> particlesToRemove = new ArrayList<>();
 
         for (Particle p : particles) {
+            // Update position
             p.circle.setLayoutX(p.circle.getLayoutX() + p.vx);
             p.circle.setLayoutY(p.circle.getLayoutY() + p.vy);
 
             if (isVictoryMode) {
-
+                // Victory mode: fade out, shrink, and wrap around screen
                 p.circle.setOpacity(p.circle.getOpacity() * 0.995);
                 p.size *= 0.998;
                 p.circle.setRadius(p.size);
 
+                // Remove when too small or transparent
                 if (p.circle.getOpacity() < 0.05 || p.size < 0.5) {
                     particlesToRemove.add(p);
                 }
 
+                // Screen wrapping
                 if (p.circle.getLayoutX() < -20) p.circle.setLayoutX(width + 20);
                 if (p.circle.getLayoutX() > width + 20) p.circle.setLayoutX(-20);
                 if (p.circle.getLayoutY() < -20) p.circle.setLayoutY(height + 20);
                 if (p.circle.getLayoutY() > height + 20) p.circle.setLayoutY(-20);
 
-            } else { // Normal + boss
-
+            } else {
+                // Normal/Boss mode: recycle particles when they go off screen
                 if (p.circle.getLayoutY() < -10) {
                     p.circle.setLayoutX(random.nextDouble() * width);
                     p.circle.setLayoutY(height + 10);
                 }
 
+                // Horizontal screen wrapping
                 if (p.circle.getLayoutX() < -10) p.circle.setLayoutX(width + 10);
                 else if (p.circle.getLayoutX() > width + 10) p.circle.setLayoutX(-10);
             }
         }
 
+        // Remove old particles and create new ones in victory mode
         for (Particle p : particlesToRemove) {
             container.getChildren().remove(p.circle);
             particles.remove(p);
@@ -323,12 +310,9 @@ public class ParticleSystem {
     }
 
     /**
-     * Enables or disables boss mode particle behavior.
+     * Switches between normal and boss mode particle effects.
      *
-     * <p>Boss mode increases particle count and speed and changes color
-     * to red with pulsating effects.</p>
-     *
-     * @param bossMode {@code true} to activate boss mode, {@code false} to return to normal mode
+     * @param bossMode true to activate boss mode, false for normal mode
      */
     public void setBossMode(boolean bossMode) {
         if (this.isBossMode == bossMode && !isVictoryMode) return;
@@ -345,8 +329,7 @@ public class ParticleSystem {
     }
 
     /**
-     * Starts the victory celebration mode, clearing existing particles and creating
-     * explosion-style colorful particles with ongoing spawning.
+     * Activates victory celebration mode with colorful, energetic particles.
      */
     public void startVictoryCelebration() {
         isVictoryMode = true;
@@ -356,11 +339,13 @@ public class ParticleSystem {
 
         stopBossPulseEffect();
 
+        // Clear existing particles
         for (Particle p : particles) {
             container.getChildren().remove(p.circle);
         }
         particles.clear();
 
+        // Create initial victory explosion
         double centerX = container.getPrefWidth() / 2;
         double centerY = container.getPrefHeight() / 2;
         createVictoryExplosion(centerX, centerY, 5);
@@ -369,16 +354,15 @@ public class ParticleSystem {
     }
 
     /**
-     * Creates a burst explosion of victory particles around a center point.
+     * Creates a circular explosion of particles at the specified location.
      *
-     * @param centerX explosion center x
-     * @param centerY explosion center y
-     * @param burstCount number of burst layers
+     * @param centerX X-coordinate of explosion center
+     * @param centerY Y-coordinate of explosion center
+     * @param burstCount Number of particle bursts in the explosion
      */
     private void createVictoryExplosion(double centerX, double centerY, int burstCount) {
         for (int i = 0; i < burstCount; i++) {
             for (int j = 0; j < VICTORY_PARTICLE_COUNT / burstCount; j++) {
-
                 double angle = random.nextDouble() * Math.PI * 2;
                 double distance = random.nextDouble() * 50;
 
@@ -391,17 +375,16 @@ public class ParticleSystem {
     }
 
     /**
-     * Continuously generates new victory particles from the edges of the screen
-     * to maintain a dynamic celebration effect.
+     * Starts continuous particle generation for victory mode.
      */
     private void startVictoryParticleGenerator() {
         Timeline victoryGenerator = new Timeline(
                 new KeyFrame(Duration.seconds(0.5), e -> {
                     if (isVictoryMode && isActive) {
-
                         double width = container.getPrefWidth();
                         double height = container.getPrefHeight();
 
+                        // Generate particles from screen edges
                         int side = random.nextInt(4);
                         double x, y;
 
@@ -422,7 +405,7 @@ public class ParticleSystem {
     }
 
     /**
-     * Starts a pulsating scale animation for boss-mode particles.
+     * Starts the boss mode pulse effect (periodic scaling of red particles).
      */
     private void startBossPulseEffect() {
         stopBossPulseEffect();
@@ -459,7 +442,7 @@ public class ParticleSystem {
     }
 
     /**
-     * Stops the boss pulse animation if active.
+     * Stops the boss mode pulse effect.
      */
     private void stopBossPulseEffect() {
         if (bossPulseTimeline != null) {
@@ -469,8 +452,7 @@ public class ParticleSystem {
     }
 
     /**
-     * Stops the particle system entirely, clearing all particles and stopping
-     * all animations.
+     * Stops the particle system and cleans up all resources.
      */
     public void stop() {
         isActive = false;
@@ -483,6 +465,7 @@ public class ParticleSystem {
 
         stopBossPulseEffect();
 
+        // Remove all particles from display
         for (Particle p : particles) {
             container.getChildren().remove(p.circle);
         }
@@ -492,7 +475,7 @@ public class ParticleSystem {
     }
 
     /**
-     * Pauses all active animations and movement.
+     * Pauses all particle animations.
      */
     public void pause() {
         if (particleUpdateLoop != null) particleUpdateLoop.pause();
@@ -500,7 +483,7 @@ public class ParticleSystem {
     }
 
     /**
-     * Resumes particle movement and pulse animations.
+     * Resumes all particle animations.
      */
     public void resume() {
         if (particleUpdateLoop != null) particleUpdateLoop.play();
@@ -508,61 +491,50 @@ public class ParticleSystem {
     }
 
     /**
-     * Returns whether boss mode is active.
+     * Checks if boss mode is active.
      *
-     * @return true if boss mode is running
+     * @return true if boss mode is active, false otherwise
      */
     public boolean isBossMode() {
         return isBossMode;
     }
 
     /**
-     * Returns whether victory mode is active.
+     * Checks if victory mode is active.
      *
-     * @return true if victory mode is running
+     * @return true if victory mode is active, false otherwise
      */
     public boolean isVictoryMode() {
         return isVictoryMode;
     }
 
     /**
-     * Returns whether the system is currently active.
+     * Checks if the particle system is active.
      *
-     * @return true if running
+     * @return true if system is active, false if stopped
      */
     public boolean isActive() {
         return isActive;
     }
 
     /**
-     * Inner class representing individual particle data such as velocity, size,
-     * color, and the JavaFX shape node.
+     * Internal class representing a single particle.
      */
     private static class Particle {
-
-        /** The circle representing the particle visually. */
         Circle circle;
-
-        /** Horizontal velocity. */
         double vx;
-
-        /** Vertical velocity. */
         double vy;
-
-        /** Current size (radius). */
         double size;
-
-        /** Original color of the particle. */
         Color originalColor;
 
         /**
-         * Creates a new particle instance.
+         * Constructs a particle.
          *
-         * @param circle the JavaFX circle node
-         * @param vx horizontal speed
-         * @param vy vertical speed
-         * @param size initial size
-         * @param color original color
+         * @param circle The visual representation
+         * @param vx Horizontal velocity
+         * @param vy Vertical velocity
+         * @param size Particle radius
+         * @param color Particle color
          */
         Particle(Circle circle, double vx, double vy, double size, Color color) {
             this.circle = circle;

@@ -4,27 +4,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Represents a Tetris brick with multiple rotation states.
- * Properly preserves type IDs from shape definitions
+ * Manages rotation states and orientations of a Tetris brick.
+ * Handles clockwise and counter-clockwise rotation, shape indexing,
+ * and includes support for power-up bricks.
  */
 public class BrickRotator {
 
-    // ============================
-    // Fields
-    // ============================
-
-    private final List<int[][]> orientations;   // Rotation matrices
-    private int currentIndex = 0;               // Current rotation index
+    private final List<int[][]> orientations;
+    private int currentIndex = 0;
     private PowerUpType powerUp = PowerUpType.NONE;
-    private final int brickType;                // Color/type ID (1–7)
-
-    // ============================
-    // Constructors
-    // ============================
+    private final int brickType;
 
     /**
-     * Creates a BrickRotator with predefined rotation matrices.
-     * Preserves original type IDs from shape definitions
+     * Constructs a BrickRotator with predefined shapes.
+     *
+     * @param shapes List of 2D matrices representing all rotation states
+     * @param typeId Numeric identifier for the brick type (1-7)
+     * @throws IllegalArgumentException if shapes is null or empty
      */
     public BrickRotator(List<int[][]> shapes, int typeId) {
         if (shapes == null || shapes.isEmpty()) {
@@ -34,30 +30,31 @@ public class BrickRotator {
         this.brickType = typeId;
         this.orientations = new ArrayList<>();
 
-        // Simply store the shapes as-is - they already have correct type IDs
         for (int[][] shape : shapes) {
-            // Create a deep copy WITHOUT modifying type IDs
             int[][] shapeCopy = copyMatrix(shape);
             this.orientations.add(shapeCopy);
         }
     }
 
     /**
-     * Creates an empty BrickRotator. Shapes must be added manually.
+     * Constructs an empty BrickRotator for dynamic shape building.
+     * Use addShape() to populate orientations.
+     *
+     * @param typeId Numeric identifier for the brick type (1-7)
      */
     public BrickRotator(int typeId) {
         this.orientations = new ArrayList<>();
         this.brickType = typeId;
     }
 
-    // ============================
-    // Shape Management
-    // ============================
-
-    /** Adds a new rotation state with proper type assignment. */
+    /**
+     * Adds a shape orientation to the rotator.
+     * Converts non-zero values to the brick type ID for consistency.
+     *
+     * @param shape 2D matrix representing one rotation state
+     */
     public void addShape(int[][] shape) {
         if (shape != null) {
-            // Apply type ID to the shape before adding
             int[][] fixedShape = new int[shape.length][];
             for (int r = 0; r < shape.length; r++) {
                 fixedShape[r] = new int[shape[r].length];
@@ -69,88 +66,155 @@ public class BrickRotator {
         }
     }
 
-    /** Returns a deep copy of the current shape. */
+    /**
+     * Gets the current shape orientation.
+     *
+     * @return Copy of the current 2D shape matrix, or null if no shapes exist
+     */
     public int[][] getCurrentShape() {
         if (orientations.isEmpty()) return null;
         return copyMatrix(orientations.get(currentIndex));
     }
 
-    /** Returns a specific rotation shape by index. */
+    /**
+     * Gets a specific shape orientation by index.
+     *
+     * @param index The orientation index (wraps around using modulo)
+     * @return Copy of the requested 2D shape matrix, or null if no shapes exist
+     */
     public int[][] getShape(int index) {
         if (orientations.isEmpty()) return null;
         return copyMatrix(orientations.get(Math.floorMod(index, getShapesCount())));
     }
 
-    /** Get number of rotations. */
+    /**
+     * Gets the total number of orientation states.
+     *
+     * @return Number of available shapes/rotations
+     */
     public int getTotalOrientations() {
         return getShapesCount();
     }
 
-    /** Rotate clockwise. */
+    /**
+     * Rotates the brick clockwise to the next orientation.
+     */
     public void rotate() {
         currentIndex = getNextIndex();
     }
 
-    /** Rotate counter-clockwise. */
+    /**
+     * Rotates the brick counter-clockwise to the previous orientation.
+     */
     public void rotateCounter() {
         currentIndex = Math.floorMod(currentIndex - 1, getShapesCount());
     }
 
+    /**
+     * Sets the current orientation to a specific index.
+     *
+     * @param index The orientation index (wraps around using modulo)
+     */
     public void setOrientation(int index) {
         currentIndex = Math.floorMod(index, getShapesCount());
     }
 
+    /**
+     * Alias for setOrientation().
+     *
+     * @param index The orientation index to set as current
+     */
     public void setCurrentShape(int index) {
         setOrientation(index);
     }
 
+    /**
+     * Gets the index of the current orientation.
+     *
+     * @return Current orientation index (0 to shapesCount-1)
+     */
     public int getCurrentShapeIndex() {
         return currentIndex;
     }
 
+    /**
+     * Gets the number of available shape orientations.
+     *
+     * @return Count of shapes in the orientations list
+     */
     public int getShapesCount() {
         return orientations.size();
     }
 
+    /**
+     * Checks if the rotator has any brick shapes loaded.
+     *
+     * @return true if shapes are available, false otherwise
+     */
     public boolean hasBrick() {
         return !orientations.isEmpty();
     }
 
+    /**
+     * Gets the height of the current shape in cells.
+     *
+     * @return Height (number of rows) of the current shape, or 0 if no shapes
+     */
     public int getShapeHeight() {
         if (orientations.isEmpty()) return 0;
         return orientations.get(currentIndex).length;
     }
 
+    /**
+     * Gets the numeric brick type identifier.
+     *
+     * @return Brick type ID (1-7)
+     */
     public int getBrickType() {
         return brickType;
     }
 
-    // ============================
-    // Power-Up Methods
-    // ============================
-
+    /**
+     * Checks if this brick has a power-up applied.
+     *
+     * @return true if power-up is not NONE, false otherwise
+     */
     public boolean isPowerUp() {
         return powerUp != PowerUpType.NONE;
     }
 
+    /**
+     * Gets the current power-up type.
+     *
+     * @return The active PowerUpType
+     */
     public PowerUpType getPowerUp() {
         return powerUp;
     }
 
+    /**
+     * Sets a power-up type for this brick.
+     *
+     * @param type The power-up type to apply (null becomes NONE)
+     */
     public void setPowerUp(PowerUpType type) {
         this.powerUp = (type != null ? type : PowerUpType.NONE);
     }
 
-    // ============================
-    // Utility Methods
-    // ============================
-
+    /**
+     * Calculates the next orientation index with wrap-around.
+     *
+     * @return Next index in the rotation sequence
+     */
     private int getNextIndex() {
         return (currentIndex + 1) % getShapesCount();
     }
 
     /**
-     * Creates a deep copy of a matrix WITHOUT modifying type IDs
+     * Creates a deep copy of a 2D matrix.
+     *
+     * @param original The matrix to copy
+     * @return New copy of the matrix, or null if original is null
      */
     private int[][] copyMatrix(int[][] original) {
         if (original == null) return null;
@@ -165,7 +229,11 @@ public class BrickRotator {
         return copy;
     }
 
-    /** Returns relative coordinates of filled cells. */
+    /**
+     * Gets the positions of all filled cells in the current shape relative to its top-left corner.
+     *
+     * @return List of [row, column] pairs for each filled cell
+     */
     public List<int[]> getRelativeCells() {
         List<int[]> blocks = new ArrayList<>();
         if (orientations.isEmpty()) return blocks;
@@ -181,17 +249,25 @@ public class BrickRotator {
         return blocks;
     }
 
-    // ============================
-    // Nested Classes
-    // ============================
-
+    /**
+     * Utility class for handling next brick preview information.
+     * Includes methods for centering shapes in a preview display.
+     */
     public static class NextShapeInfo {
+        /** Default size for the preview grid (cells) */
         public static final int PREVIEW_SIZE = 4;
+        /** Default size of each preview cell in pixels */
         public static final int PREVIEW_CELL_SIZE = 20;
 
         private final int[][] shape;
         private final int shapeIndex;
 
+        /**
+         * Constructs a NextShapeInfo with shape data and index.
+         *
+         * @param shape 2D matrix of the shape
+         * @param shapeIndex Index of this shape in rotation sequence
+         */
         public NextShapeInfo(int[][] shape, int shapeIndex) {
             this.shape = new int[shape.length][];
             for (int i = 0; i < shape.length; i++) {
@@ -200,6 +276,11 @@ public class BrickRotator {
             this.shapeIndex = shapeIndex;
         }
 
+        /**
+         * Gets a copy of the shape matrix.
+         *
+         * @return Deep copy of the shape matrix
+         */
         public int[][] getShape() {
             int[][] copy = new int[shape.length][];
             for (int i = 0; i < shape.length; i++) {
@@ -208,10 +289,21 @@ public class BrickRotator {
             return copy;
         }
 
+        /**
+         * Gets the shape index.
+         *
+         * @return Index of this shape in rotation sequence
+         */
         public int getShapeIndex() {
             return shapeIndex;
         }
 
+        /**
+         * Centers the shape in a PREVIEW_SIZE x PREVIEW_SIZE grid.
+         * Useful for display in next-piece preview windows.
+         *
+         * @return Centered shape in a PREVIEW_SIZE grid
+         */
         public int[][] getCenteredPreviewShape() {
             int[][] centered = new int[PREVIEW_SIZE][PREVIEW_SIZE];
             if (shape == null) return centered;
@@ -230,14 +322,17 @@ public class BrickRotator {
         }
     }
 
-    // ============================
-    // Power-Up Enum
-    // ============================
-
+    /**
+     * Enumeration of possible power-up types for special bricks.
+     */
     public enum PowerUpType {
+        /** No power-up (regular brick) */
         NONE,
+        /** Bomb brick that clears surrounding cells */
         BOMB,
+        /** Brick that clears entire lines */
         LINE_CLEARER,
+        /** Brick that slows down game time */
         TIME_SLOW
     }
 }

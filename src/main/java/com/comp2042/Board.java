@@ -3,194 +3,137 @@ package com.comp2042;
 import com.comp2042.logic.bricks.BrickRotator;
 
 /**
- * The Board interface defines the core functionality for a Tetris-like game board.
- * It manages the game grid, brick movement, collision detection, scoring, and game state.
- *
- * <p>The board consists of a 2D matrix where cells can be occupied by bricks or empty.
- * It supports hidden rows (above the visible play area) where new bricks are spawned.</p>
- *
- * <p>Implementations of this interface handle:</p>
- * <ul>
- *   <li>Brick movement (down, left, right)</li>
- *   <li>Brick rotation</li>
- *   <li>Collision detection</li>
- *   <li>Row clearing and scoring</li>
- *   <li>Game state management</li>
- * </ul>
- *
- * @see BrickRotator
- * @see ViewData
- * @see Score
- * @see ClearRow
+ * Interface defining the core game board operations for a Tetris game.
+ * Handles brick movement, rotation, collision detection, and game state management.
+ * Acts as the central controller for game logic and state.
  */
 public interface Board {
 
-    // ─────────────────────────────────────────────────────────────
-    // Brick movement and rotation
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * Attempts to move the active brick down by one row.
+     * Attempts to move the current active brick down by one cell.
      *
-     * @return {@code true} if the brick was successfully moved down,
-     *         {@code false} if movement was blocked (brick has landed)
+     * @return true if the brick was successfully moved down, false if blocked
      */
     boolean moveBrickDown();
 
     /**
-     * Attempts to move the active brick left by one column.
+     * Attempts to move the current active brick left by one cell.
      *
-     * @return {@code true} if the brick was successfully moved left,
-     *         {@code false} if movement was blocked by board boundaries
-     *         or existing bricks
+     * @return true if the brick was successfully moved left, false if blocked
      */
     boolean moveBrickLeft();
 
     /**
-     * Attempts to move the active brick right by one column.
+     * Attempts to move the current active brick right by one cell.
      *
-     * @return {@code true} if the brick was successfully moved right,
-     *         {@code false} if movement was blocked by board boundaries
-     *         or existing bricks
+     * @return true if the brick was successfully moved right, false if blocked
      */
     boolean moveBrickRight();
 
     /**
-     * Attempts to rotate the active brick counter-clockwise.
+     * Attempts to rotate the current active brick clockwise.
      *
-     * @return {@code true} if the brick was successfully rotated,
-     *         {@code false} if rotation was blocked by wall kicks
-     *         or would cause collisions
+     * @return true if the brick was successfully rotated, false if rotation was blocked
      */
     boolean rotateLeftBrick();
 
     /**
-     * Creates a new brick and places it at the top of the board.
-     * This is typically called after the previous brick has been locked in place.
+     * Creates and spawns a new brick at the top of the board.
+     * Called when the current brick becomes locked in place.
      *
-     * @return {@code true} if a new brick was successfully created and placed,
-     *         {@code false} if the game is over (no space for new brick)
+     * @return true if a new brick was successfully created, false if game over
      */
     boolean createNewBrick();
 
-    // ─────────────────────────────────────────────────────────────
-    // Board state access
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * Returns the complete board matrix including hidden rows.
-     * The matrix uses integer values where 0 typically represents an empty cell,
-     * and non-zero values represent different brick types or colors.
+     * Gets the current state of the game board matrix.
+     * The matrix represents all placed bricks (background) and empty cells.
      *
-     * @return a 2D integer array representing the complete board state
+     * @return 2D array representing the board state (0=empty, 1-7=brick types)
      */
     int[][] getBoardMatrix();
 
     /**
-     * Returns the view data for the current game state.
-     * This includes the current board state and the active brick's position.
+     * Gets the view data needed to render the current game state.
+     * Includes both the background and the current active brick.
      *
-     * @return {@link ViewData} object containing current game view information
+     * @return ViewData object containing all information for rendering
      */
     ViewData getViewData();
 
     /**
-     * Returns the view data for the next brick to be spawned.
-     * This is typically used for preview displays.
+     * Gets the view data for the next brick preview.
+     * Used to display the upcoming piece to the player.
      *
-     * @return {@link ViewData} object containing the next brick's information
+     * @return ViewData object for the next brick preview
      */
     ViewData getNextBrickViewData();
 
     /**
-     * Returns the current score object.
+     * Gets the current score object.
      *
-     * @return {@link Score} object representing the current game score
+     * @return Score object containing points, level, and line count
      */
     Score getScore();
 
-    // ─────────────────────────────────────────────────────────────
-    // Game actions
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * Merges the currently active brick into the background board.
-     * This method is called when a brick can no longer move down
-     * (has landed), locking it into place on the board.
+     * Merges the current active brick into the background board.
+     * Called when a brick can no longer move down (locked in place).
      */
     void mergeBrickToBackground();
 
     /**
-     * Checks for and clears any completed rows from the board.
-     * A row is considered complete when all cells in that row are occupied.
+     * Checks for and clears any completed rows on the board.
      *
-     * @return {@link ClearRow} object containing information about
-     *         which rows were cleared and any effects
+     * @return ClearRow object containing information about cleared rows
      */
     ClearRow clearRows();
 
     /**
      * Resets the board to start a new game.
-     * This method should clear all bricks, reset the score,
-     * and prepare the board for a new game session.
+     * Clears all bricks, resets score, and initializes a new starting state.
      */
     void newGame();
 
-    // ─────────────────────────────────────────────────────────────
-    // Collision checking
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * Checks if the specified brick can be moved by the given offsets
-     * without colliding with board boundaries or existing bricks.
+     * Checks if a brick can move to a specified position.
+     * Performs collision detection against board boundaries and placed bricks.
      *
-     * @param brick the brick to check movement for
-     * @param dx the horizontal movement offset (positive for right, negative for left)
-     * @param dy the vertical movement offset (positive for down, negative for up)
-     * @return {@code true} if the brick can be moved to the specified position,
-     *         {@code false} if the movement would cause a collision
+     * @param brick The brick to check movement for
+     * @param dx    Horizontal movement delta (-1 for left, 1 for right, 0 for none)
+     * @param dy    Vertical movement delta (1 for down, 0 for none)
+     * @return true if the brick can move to the specified position, false otherwise
      */
     boolean canMove(BrickRotator brick, int dx, int dy);
 
-    // ─────────────────────────────────────────────────────────────
-    // ✔ NEW REQUIRED METHODS
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * Checks if the specified cell is empty (not occupied by any brick).
-     * This method must support checking cells in hidden rows (top rows
-     * above the visible play area).
+     * Checks if a specific cell on the board is empty.
      *
-     * @param row the row index (0-based, includes hidden rows)
-     * @param col the column index (0-based)
-     * @return {@code true} if the cell is empty, {@code false} if occupied
-     * @throws IndexOutOfBoundsException if row or column are out of bounds
+     * @param row The row index to check
+     * @param col The column index to check
+     * @return true if the cell is empty, false if occupied or out of bounds
      */
     boolean isCellEmpty(int row, int col);
 
     /**
-     * Returns the width of the board in columns.
-     * This represents the visible play area width.
+     * Gets the width of the game board in cells.
      *
-     * @return the number of columns in the board
+     * @return Board width (typically 10 for standard Tetris)
      */
     int getWidth();
 
     /**
-     * Returns the total height of the board in rows, including hidden rows.
-     * Hidden rows are typically used for brick spawning above the visible area.
+     * Gets the height of the game board in cells.
      *
-     * @return the total number of rows in the board matrix (visible + hidden)
+     * @return Board height (typically 20 for standard Tetris)
      */
     int getHeight();
 
     /**
-     * Adds a brick to the board matrix at its current position.
-     * This method is called when a piece is locked into place or during
-     * board initialization. The brick's cells are merged into the board
-     * matrix at their respective positions.
+     * Adds a brick to the board as the new active piece.
+     * Typically used by brick generators to introduce new bricks.
      *
-     * @param brick the brick to add to the board
+     * @param brick The BrickRotator to add to the board
      */
     void addBrickToBoard(BrickRotator brick);
 }

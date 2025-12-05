@@ -5,16 +5,25 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Represents the "I" Tetris brick (cyan).
+ * Concrete implementation of the I-shaped Tetris brick (tetromino).
+ * The I-brick is a 4x1 line piece with 2 rotation states.
+ * Standard color: Cyan.
  */
 public class IBrick extends Brick {
 
     private final List<int[][]> brickMatrix = new ArrayList<>();
 
+    /**
+     * Constructs an I-brick at the specified starting position.
+     * Initializes both rotation states of the I-shaped tetromino.
+     *
+     * @param startX The starting X-coordinate on the game grid
+     * @param startY The starting Y-coordinate on the game grid
+     */
     public IBrick(int startX, int startY) {
         super(startX, startY, BrickType.I);
 
-        // Horizontal orientation
+        // Horizontal orientation (lying flat)
         brickMatrix.add(new int[][]{
                 {0, 0, 0, 0},
                 {1, 1, 1, 1},
@@ -22,7 +31,7 @@ public class IBrick extends Brick {
                 {0, 0, 0, 0}
         });
 
-        // Vertical orientation
+        // Vertical orientation (standing upright)
         brickMatrix.add(new int[][]{
                 {0, 1, 0, 0},
                 {0, 1, 0, 0},
@@ -31,9 +40,14 @@ public class IBrick extends Brick {
         });
     }
 
+    /**
+     * Gets a deep copy of all rotation matrices for the I-brick.
+     * Each matrix represents one rotation state (0=empty, 1=filled).
+     *
+     * @return List containing two 4x4 matrices representing both orientations
+     */
     @Override
     public List<int[][]> getShapeMatrix() {
-        // Return a deep copy to avoid external modifications
         List<int[][]> copy = new ArrayList<>();
         for (int[][] matrix : brickMatrix) {
             int[][] newMatrix = new int[matrix.length][matrix[0].length];
@@ -45,6 +59,12 @@ public class IBrick extends Brick {
         return copy;
     }
 
+    /**
+     * Gets the color of the I-brick.
+     * Overrides the base method to ensure cyan color.
+     *
+     * @return Cyan color for the I-brick
+     */
     @Override
     public Color getColor() {
         return Color.CYAN;
