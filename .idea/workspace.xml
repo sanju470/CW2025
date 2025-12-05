@@ -4,41 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b5fdcf56-3c26-40f8-9add-accf784fdb63" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/target/CW2025/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/.idea/misc.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Board.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Board.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ClearRow.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ClearRow.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/DownData.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/DownData.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/EventSource.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/EventSource.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/EventType.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/EventType.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GameController.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GameController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GameOverPanel.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GameOverPanel.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GuiController.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GuiController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/InputEventListener.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/InputEventListener.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Main.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Main.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/MatrixOperations.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/MatrixOperations.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/MoveEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/MoveEvent.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/NextShapeInfo.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/NextShapeInfo.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/NotificationPanel.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/NotificationPanel.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ParticleSystem.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ParticleSystem.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Score.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Score.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/SimpleBoard.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/SimpleBoard.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/SoundManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/SoundManager.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ViewData.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ViewData.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/Brick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/Brick.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/BrickGenerator.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/BrickGenerator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/BrickRotator.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/BrickRotator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/IBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/IBrick.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/JBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/JBrick.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/LBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/LBrick.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/OBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/OBrick.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/RandomBrickGenerator.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/RandomBrickGenerator.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/SBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/SBrick.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/TBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/TBrick.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/ZBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/ZBrick.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/resources/gameLayout.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/resources/gameLayout.fxml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/resources/window_style.css" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/resources/window_style.css" afterDir="false" />
-    </list>
+    <list default="true" id="b5fdcf56-3c26-40f8-9add-accf784fdb63" name="Changes" comment="" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -181,6 +147,7 @@
       <workItem from="1762744821526" duration="11567000" />
       <workItem from="1763003937144" duration="84000" />
       <workItem from="1764964403984" duration="80000" />
+      <workItem from="1764976184494" duration="32000" />
     </task>
     <servers />
   </component>
