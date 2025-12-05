@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="b5fdcf56-3c26-40f8-9add-accf784fdb63" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/target/CW2025/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/.idea/misc.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Board.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Board.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ClearRow.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ClearRow.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/DownData.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/DownData.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/EventSource.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/EventSource.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/EventType.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/EventType.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GameController.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GameController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GameOverPanel.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GameOverPanel.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GuiController.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/GuiController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/InputEventListener.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/InputEventListener.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Main.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Main.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/MatrixOperations.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/MatrixOperations.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/MoveEvent.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/MoveEvent.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/NextShapeInfo.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/NextShapeInfo.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/NotificationPanel.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/NotificationPanel.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ParticleSystem.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ParticleSystem.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Score.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/Score.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/SimpleBoard.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/SimpleBoard.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/SoundManager.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/SoundManager.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ViewData.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/ViewData.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/Brick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/Brick.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/BrickGenerator.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/BrickGenerator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/BrickRotator.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/BrickRotator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/IBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/IBrick.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/JBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/JBrick.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/LBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/LBrick.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/OBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/OBrick.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/RandomBrickGenerator.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/RandomBrickGenerator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/SBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/SBrick.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/TBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/TBrick.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/ZBrick.java" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/java/com/comp2042/logic/bricks/ZBrick.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/resources/gameLayout.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/resources/gameLayout.fxml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/target/CW2025/src/main/resources/window_style.css" beforeDir="false" afterPath="$PROJECT_DIR$/target/CW2025/src/main/resources/window_style.css" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Class" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/target/CW2025" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;sanju470&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/sanju470/CW2025.git&quot;,
+    &quot;accountId&quot;: &quot;cd95f74b-0495-45a1-8bbf-081adf52e05b&quot;
+  }
+}</component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 4
+}</component>
+  <component name="ProjectId" id="34WWXW3iIg93tZPDeuZlXgFkQh7" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Application.Main.executor&quot;: &quot;Run&quot;,
+    &quot;Application.TetrisApp.executor&quot;: &quot;Run&quot;,
+    &quot;Application.com.comp2042.Main.executor&quot;: &quot;Run&quot;,
+    &quot;Maven.CW2025 [org.openjfx:javafx-maven-plugin:0.0.8:run].executor&quot;: &quot;Run&quot;,
+    &quot;Maven.CW2025 [package].executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;feature&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/sanjivan/Desktop/sanju/uni/game/CW2025/CW2025-master&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;SDKs&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.15&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;vcs.Git&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  }
+}</component>
+  <component name="RecentsManager">
+    <key name="CreateClassDialog.RecentsKey">
+      <recent name="com.comp2042" />
+    </key>
+  </component>
+  <component name="RunManager" selected="Application.TetrisApp">
+    <configuration name="Main" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
+      <option name="UNNAMED_CLASS_CONFIGURATION" value="true" />
+      <option name="MAIN_CLASS_NAME" value="Main" />
+      <module name="CW2025" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="TetrisApp" type="Application" factoryName="Application" temporary="true">
+      <option name="MAIN_CLASS_NAME" value="com.comp2042.Main" />
+      <module name="CW2025" />
+      <option name="VM_PARAMETERS" value="--module-path &quot;C:\Users\sanjivan\Desktop\sanju\openjfx-25.0.1_windows-x64_bin-sdk\javafx-sdk-25.0.1\lib&quot; --add-modules javafx.controls,javafx.fxml --enable-native-access=javafx.graphics " />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.comp2042.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <list>
+      <item itemvalue="Application.Main" />
+      <item itemvalue="Application.TetrisApp" />
+    </list>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Application.TetrisApp" />
+        <item itemvalue="Application.Main" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-9823dce3aa75-bf35d07a577b-intellij.indexing.shared.core-IU-252.26830.84" />
+        <option value="bundled-js-predefined-d6986cc7102b-3aa1da707db6-JavaScript-IU-252.26830.84" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="b5fdcf56-3c26-40f8-9add-accf784fdb63" name="Changes" comment="" />
+      <created>1761329847542</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1761329847542</updated>
+      <workItem from="1761329849067" duration="251000" />
+      <workItem from="1761330559366" duration="1680000" />
+      <workItem from="1761332698528" duration="3834000" />
+      <workItem from="1761622973593" duration="739000" />
+      <workItem from="1761625511830" duration="753000" />
+      <workItem from="1761739639451" duration="20000" />
+      <workItem from="1761739669818" duration="21000" />
+      <workItem from="1761739702525" duration="27000" />
+      <workItem from="1761739742541" duration="52000" />
+      <workItem from="1761764908947" duration="141000" />
+      <workItem from="1761765127907" duration="1650000" />
+      <workItem from="1761794123011" duration="2282000" />
+      <workItem from="1761997869386" duration="1784000" />
+      <workItem from="1762036553856" duration="2845000" />
+      <workItem from="1762139825451" duration="1126000" />
+      <workItem from="1762478194486" duration="92000" />
+      <workItem from="1762478297926" duration="16000" />
+      <workItem from="1762478366796" duration="41000" />
+      <workItem from="1762478464878" duration="1320000" />
+      <workItem from="1762480487204" duration="51000" />
+      <workItem from="1762740543802" duration="103000" />
+      <workItem from="1762743471260" duration="237000" />
+      <workItem from="1762744821526" duration="11567000" />
+      <workItem from="1763003937144" duration="84000" />
+      <workItem from="1764964403984" duration="80000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State>
+              <option name="FILTERS">
+                <map>
+                  <entry key="branch">
+                    <value>
+                      <list>
+                        <option value="main" />
+                      </list>
+                    </value>
+                  </entry>
+                </map>
+              </option>
+            </State>
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+</project>

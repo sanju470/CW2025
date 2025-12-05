@@ -1,0 +1,348 @@
+/*
+    TETRIS GAME STYLESHEET - Space Theme with Purple Background
+*/
+
+.root {
+    -fx-background-image: url("space_background.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-size: cover;
+    -fx-background-position: center;
+}
+
+.gradient-overlay {
+    -fx-fill: linear-gradient(from 0% 0% to 100% 100%,
+        rgba(50,20,80,0.2),
+        transparent);
+}
+
+.gameBoard {
+    -fx-background-color: #3d2b5f;
+    -fx-border-color: #4a3570;
+    -fx-border-width: 8px;
+    -fx-border-radius: 20px;
+    -fx-background-radius: 20px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 25, 0.6, 0, 8);
+}
+
+#gameContainer {
+    -fx-background-color: #3d2b5f;
+}
+
+.gameBoard.boss-level {
+    -fx-border-color: #5a4080 !important;
+    -fx-effect: dropshadow(gaussian, rgba(90,64,128,0.6), 30, 0.7, 0, 8) !important;
+}
+
+#gamePanel, #brickPanel, #ghostPanel {
+    -fx-background-color: transparent;
+}
+
+.brick {
+    -fx-background-color: #00d4aa;
+    -fx-border-color: rgba(255,255,255,0.2);
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+
+.ghostBrick {
+    -fx-background-color: rgba(255,255,255,0.1);
+    -fx-border-color: rgba(255,255,255,0.25);
+    -fx-border-width: 1px;
+    -fx-border-style: dashed;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+
+.power-up-brick {
+    -fx-background-color: #ffcc00;
+    -fx-border-color: rgba(255,255,255,0.3);
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+
+.star-particle {
+    -fx-fill: white;
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.5), 4, 0.5, 0, 0);
+}
+
+.star-particle-small {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.4), 3, 0.4, 0, 0);
+}
+
+.star-particle-medium {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.6), 5, 0.6, 0, 0);
+}
+
+.star-particle-large {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.7), 7, 0.7, 0, 0);
+}
+
+.star-particle.boss-mode {
+    -fx-fill: #ff0044;
+    -fx-effect: dropshadow(gaussian, rgba(255,0,68,0.7), 8, 0.7, 0, 0);
+}
+
+.star-particle.victory-mode {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.8), 10, 0.8, 0, 0);
+}
+
+.star-particle.boss-mode.glow {
+    -fx-effect: dropshadow(gaussian, rgba(255,0,68,0.9), 12, 0.8, 0, 0),
+                innershadow(gaussian, rgba(255,100,100,0.6), 5, 0.5, 0, 0);
+}
+
+.star-particle.victory-mode.rainbow {
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,1.0), 15, 1.0, 0, 0);
+}
+
+.next-card {
+    -fx-background-color: linear-gradient(to bottom, #00d4aa, #00e5bf);
+    -fx-background-radius: 18px;
+    -fx-padding: 16 18 16 18;
+    -fx-effect: dropshadow(gaussian, rgba(0,212,170,0.5), 16, 0.6, 0, 5);
+    -fx-min-width: 105px;
+    -fx-max-width: 105px;
+}
+
+.next-piece-display {
+    -fx-background-color: rgba(255,255,255,0.25);
+    -fx-background-radius: 10px;
+}
+
+.preview-piece {
+    -fx-fill: rgba(255,255,255,0.35);
+    -fx-arc-width: 5;
+    -fx-arc-height: 5;
+}
+
+.level-card {
+    -fx-background-color: linear-gradient(to bottom, #00d4aa, #00e5bf);
+    -fx-background-radius: 18px;
+    -fx-padding: 18 20 18 20;
+    -fx-effect: dropshadow(gaussian, rgba(0,212,170,0.5), 16, 0.6, 0, 5);
+    -fx-min-width: 105px;
+    -fx-max-width: 105px;
+}
+
+.level-number {
+    -fx-font-family: "Arial Black", sans-serif;
+    -fx-font-size: 42px;
+    -fx-font-weight: 900;
+    -fx-text-fill: white;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 4, 0.5, 0, 2);
+}
+
+.stats-card {
+    -fx-background-color: linear-gradient(to bottom,
+        rgba(0,50,30,0.85),
+        rgba(0,35,20,0.9));
+    -fx-border-color: #00ff88;
+    -fx-border-width: 2px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 12 14 12 14;
+    -fx-effect: dropshadow(gaussian, rgba(0,255,136,0.4), 15, 0.6, 0, 0);
+    -fx-min-width: 105px;
+    -fx-max-width: 105px;
+}
+
+.stat-label {
+    -fx-font-family: "Orbitron", "Arial", sans-serif;
+    -fx-font-size: 10px;
+    -fx-font-weight: normal;
+    -fx-text-fill: rgba(0,255,136,0.8);
+    -fx-min-width: 40px;
+}
+
+.stat-value-small {
+    -fx-font-family: "Orbitron", "Arial Black", sans-serif;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #00ff88;
+    -fx-effect: dropshadow(gaussian, rgba(0,255,136,0.5), 5, 0.6, 0, 0);
+}
+
+.sound-card {
+    -fx-background-color: linear-gradient(to bottom, #ff8c00, #ff6b35);
+    -fx-background-radius: 18px;
+    -fx-padding: 12 14 12 14;
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.5), 16, 0.6, 0, 5);
+    -fx-min-width: 105px;
+    -fx-max-width: 105px;
+    -fx-border-color: rgba(255,255,255,0.2);
+    -fx-border-width: 1px;
+    -fx-border-radius: 18px;
+}
+
+.card-title {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.card-title-small {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.sound-icon-btn {
+    -fx-background-color: rgba(255,255,255,0.3);
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-border-color: rgba(255,255,255,0.2);
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-pref-width: 32px;
+    -fx-pref-height: 32px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.3), 6, 0.5, 0, 0);
+}
+
+.sound-icon-btn:selected {
+    -fx-background-color: rgba(255,255,255,0.5);
+    -fx-border-color: rgba(255,255,255,0.4);
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.6), 10, 0.6, 0, 0);
+}
+
+.sound-icon-btn:hover {
+    -fx-background-color: rgba(255,255,255,0.4);
+    -fx-scale-x: 1.08;
+    -fx-scale-y: 1.08;
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.4), 8, 0.6, 0, 0);
+}
+
+.sound-icon-btn.glass-style {
+    -fx-background-color: rgba(255,255,255,0.15);
+    -fx-border-color: rgba(255,255,255,0.3);
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-pref-width: 34px;
+    -fx-pref-height: 34px;
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.2), 8, 0.5, 0, 0),
+                innershadow(gaussian, rgba(255,255,255,0.3), 4, 0.3, 0, 1);
+}
+
+.sound-icon-btn.neon-style {
+    -fx-background-color: rgba(255,140,0,0.2);
+    -fx-text-fill: #ffcc00;
+    -fx-border-color: #ff8c00;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(255,140,0,0.6), 10, 0.7, 0, 0),
+                innershadow(gaussian, rgba(255,204,0,0.3), 5, 0.5, 0, 0);
+}
+
+.menu-container {
+    -fx-background-color: rgba(61,43,95,0.98);
+    -fx-border-color: #5a4080;
+    -fx-border-width: 8px;
+    -fx-border-radius: 20px;
+    -fx-background-radius: 20px;
+    -fx-padding: 40 30 40 30;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 25, 0.6, 0, 8);
+}
+
+.menu-title {
+    -fx-font-family: "Arial Black", sans-serif;
+    -fx-font-size: 56px;
+    -fx-font-weight: 900;
+    -fx-text-fill: linear-gradient(to right, #00d4aa, #00e5bf, #4dd4ff);
+    -fx-letter-spacing: 3px;
+    -fx-effect: dropshadow(gaussian, rgba(0,212,170,0.5), 10, 0.6, 0, 3);
+}
+
+.title-underline {
+    -fx-fill: linear-gradient(to right, transparent, #00d4aa, transparent);
+}
+
+.menu-button {
+    -fx-background-color: rgba(0,212,170,0.9);
+    -fx-text-fill: white;
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-pref-width: 200px;
+    -fx-pref-height: 50px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 8, 0.4, 0, 3);
+}
+
+.menu-button:hover {
+    -fx-background-color: rgba(0,229,191,1);
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+    -fx-effect: dropshadow(gaussian, rgba(0,212,170,0.6), 12, 0.6, 0, 4);
+}
+
+.menu-button:pressed {
+    -fx-background-color: rgba(0,180,145,1);
+    -fx-scale-x: 0.98;
+    -fx-scale-y: 0.98;
+}
+
+.controls-info {
+    -fx-background-color: rgba(0,0,0,0.3);
+    -fx-border-color: rgba(255,255,255,0.1);
+    -fx-border-width: 1px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-padding: 15;
+    -fx-max-width: 260px;
+}
+
+.controls-title {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #00d4aa;
+    -fx-letter-spacing: 1.5px;
+}
+
+.control-text {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 9px;
+    -fx-text-fill: rgba(255,255,255,0.7);
+    -fx-line-spacing: 2px;
+}
+
+.gameOverStyle {
+    -fx-font-family: "Arial Black", sans-serif;
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ff4466;
+    -fx-background-color: rgba(15,20,35,0.95);
+    -fx-border-color: #ff4466;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 25;
+    -fx-effect: dropshadow(gaussian, rgba(255,68,102,0.5), 15, 0.7, 0, 0);
+}
+
+.scoreClass {
+    -fx-font-family: "Arial", sans-serif;
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #4a9eff;
+    -fx-effect: dropshadow(gaussian, rgba(74,158,255,0.5), 5, 0.6, 0, 0);
+}
+
+.bonusStyle {
+    -fx-font-size: 36px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffd700;
+    -fx-effect: dropshadow(gaussian, rgba(255,215,0,0.6), 10, 0.7, 0, 0);
+}
+
+Separator {
+    -fx-background-color: rgba(74,158,255,0.2);
+}
