@@ -5,8 +5,6 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import java.io.File;
-import java.net.URL;
 
 /**
  * Main application class for Tetris game.
@@ -26,33 +24,22 @@ public class Main extends Application {
     @Override
     public void start(Stage primaryStage) {
         try {
-            // Define the base path for resource files
-            String basePath = "C:/Users/sanjivan/Desktop/sanju/uni/game/CW2025/CW2025-master/target/CW2025/src/main/resources/";
+            // Load FXML from classpath resources
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/gameLayout.fxml"));
 
-            // Create File objects for the FXML layout and CSS stylesheet
-            File fxmlFile = new File(basePath + "gameLayout.fxml");
-            File cssFile  = new File(basePath + "window_style.css");
-
-            // Validate that required files exist before attempting to load
-            if (!fxmlFile.exists()) {
-                throw new RuntimeException("ERROR: gameLayout.fxml not found at: " + fxmlFile.getAbsolutePath());
+            // Validate that the resource exists
+            if (loader.getLocation() == null) {
+                throw new RuntimeException("ERROR: gameLayout.fxml not found in resources folder");
             }
-            if (!cssFile.exists()) {
-                throw new RuntimeException("ERROR: window_style.css not found at: " + cssFile.getAbsolutePath());
-            }
-
-            // Convert File paths to URLs for JavaFX loading
-            URL fxmlUrl = fxmlFile.toURI().toURL();
-            URL cssUrl = cssFile.toURI().toURL();
 
             // Load FXML layout and get the controller
-            FXMLLoader loader = new FXMLLoader(fxmlUrl);
             Parent root = loader.load();
             GuiController guiController = loader.getController();
 
-            // Create scene and apply CSS styling
+            // Create scene and apply CSS styling from classpath
             Scene scene = new Scene(root);
-            scene.getStylesheets().add(cssUrl.toExternalForm());
+            String css = getClass().getResource("/window_style.css").toExternalForm();
+            scene.getStylesheets().add(css);
 
             // Configure primary stage (window) properties
             primaryStage.setTitle("TetrisJFX");

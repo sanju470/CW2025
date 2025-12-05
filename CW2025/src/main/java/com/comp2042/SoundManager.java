@@ -2,6 +2,7 @@ package com.comp2042;
 
 import javax.sound.sampled.*;
 import java.io.File;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -22,38 +23,18 @@ public class SoundManager {
     private static boolean musicEnabled = true;            // Music playback enabled flag
     private static boolean soundEffectsEnabled = true;     // Sound effects enabled flag
 
-    /** Path to background music WAV file */
-    public static final String SOUND_BACKGROUND = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\backgroundsound.wav";
-
-    /** Path to line deletion sound WAV file */
-    public static final String SOUND_DELETE_LINE = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\delete line.wav";
-
-    /** Path to game over sound WAV file */
-    public static final String SOUND_GAME_OVER = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\gameover.wav";
-
-    /** Path to level up sound WAV file */
-    public static final String SOUND_LEVEL_UP = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\levelup.wav";
-
-    /** Path to quick jump/movement sound WAV file */
-    public static final String SOUND_QUICK_JUMP = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\quick-jump.wav";
-
-    /** Path to rotation sound WAV file */
-    public static final String SOUND_ROTATION = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\rotation.wav";
-
-    /** Path to touch floor/landing sound WAV file */
-    public static final String SOUND_TOUCH_FLOOR = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\touch floor.wav";
-
-    /** Alias for power-up sound (uses level up sound) */
+    /** Paths to audio files - now using relative paths */
+    public static final String SOUND_BACKGROUND = "/audio/backgroundsound.wav";
+    public static final String SOUND_DELETE_LINE = "/audio/delete line.wav";
+    public static final String SOUND_GAME_OVER = "/audio/gameover.wav";
+    public static final String SOUND_LEVEL_UP = "/audio/levelup.wav";
+    public static final String SOUND_QUICK_JUMP = "/audio/quick-jump.wav";
+    public static final String SOUND_ROTATION = "/audio/rotation.wav";
+    public static final String SOUND_TOUCH_FLOOR = "/audio/touch floor.wav";
     public static final String SOUND_POWER_UP = SOUND_LEVEL_UP;
-
-    /** Alias for victory sound (uses level up sound) */
     public static final String SOUND_VICTORY = SOUND_LEVEL_UP;
-
-    /** Path to boss level sound effect MP3 file */
-    public static final String SOUND_BOSS_LEVEL = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\bosslevel_levelup.mp3";
-
-    /** Path to boss level background music MP3 file */
-    public static final String SOUND_BOSS_MUSIC = "C:\\Users\\sanjivan\\Desktop\\sanju\\uni\\game\\CW2025\\CW2025-master\\target\\CW2025\\src\\main\\resources\\audio\\boss_level_background.mp3";
+    public static final String SOUND_BOSS_LEVEL = "/audio/bosslevel_levelup.mp3";
+    public static final String SOUND_BOSS_MUSIC = "/audio/boss_level_background.mp3";
 
     // Audio clip storage and state management
     private static Map<String, Clip> wavClips = new HashMap<>();    // Stores loaded WAV audio clips
@@ -110,54 +91,45 @@ public class SoundManager {
      */
     private static void initializeBossLevelSounds() {
         try {
-            File bossSoundFile = new File(SOUND_BOSS_LEVEL);
-            if (bossSoundFile.exists() && SOUND_BOSS_LEVEL.toLowerCase().endsWith(".mp3")) {
-                initializeMp3Clip(SOUND_BOSS_LEVEL, "Boss Level");
-                System.out.println("✓ Boss level sound (MP3) loaded: " + getFileName(SOUND_BOSS_LEVEL));
-            } else {
-                System.out.println("⚠ Boss level sound not found or not MP3, will use level up sound as fallback");
-                System.out.println("  Path: " + SOUND_BOSS_LEVEL);
-                System.out.println("  Exists: " + bossSoundFile.exists());
-            }
+            initializeMp3Clip(SOUND_BOSS_LEVEL, "Boss Level");
+            System.out.println("✓ Boss level sound (MP3) loaded: " + getFileName(SOUND_BOSS_LEVEL));
         } catch (Exception e) {
             System.err.println("⚠ Error loading boss level sound: " + e.getMessage());
+            System.out.println("⚠ Boss level sound not found, will use level up sound as fallback");
         }
 
         try {
-            File bossMusicFile = new File(SOUND_BOSS_MUSIC);
-            if (bossMusicFile.exists() && SOUND_BOSS_MUSIC.toLowerCase().endsWith(".mp3")) {
-                initializeMp3Clip(SOUND_BOSS_MUSIC, "Boss Music");
-                bossMusicClip = mp3Clips.get(SOUND_BOSS_MUSIC);
-                System.out.println("✓ Boss music (MP3) loaded: " + getFileName(SOUND_BOSS_MUSIC));
-            } else {
-                System.out.println("⚠ Boss music not found or not MP3, will use normal music");
-                System.out.println("  Path: " + SOUND_BOSS_MUSIC);
-                System.out.println("  Exists: " + bossMusicFile.exists());
-            }
+            initializeMp3Clip(SOUND_BOSS_MUSIC, "Boss Music");
+            bossMusicClip = mp3Clips.get(SOUND_BOSS_MUSIC);
+            System.out.println("✓ Boss music (MP3) loaded: " + getFileName(SOUND_BOSS_MUSIC));
         } catch (Exception e) {
             System.err.println("⚠ Error loading boss music: " + e.getMessage());
+            System.out.println("⚠ Boss music not found, will use normal music");
         }
     }
 
     /**
      * Loads a WAV audio file and creates a reusable Clip object.
      *
-     * @param filePath The full path to the WAV file
+     * @param resourcePath The resource path to the WAV file
      * @param soundName Descriptive name for debugging/logging
      */
-    private static void initializeWavClip(String filePath, String soundName) {
+    private static void initializeWavClip(String resourcePath, String soundName) {
         try {
-            File soundFile = new File(filePath);
-            if (soundFile.exists() && filePath.toLowerCase().endsWith(".wav")) {
-                AudioInputStream audioStream = AudioSystem.getAudioInputStream(soundFile);
+            URL soundUrl = SoundManager.class.getResource(resourcePath);
+            if (soundUrl != null && resourcePath.toLowerCase().endsWith(".wav")) {
+                AudioInputStream audioStream = AudioSystem.getAudioInputStream(soundUrl);
                 Clip clip = AudioSystem.getClip();
                 clip.open(audioStream);
-                wavClips.put(filePath, clip);
-                System.out.println("✓ " + soundName + " WAV loaded: " + getFileName(filePath));
-            } else if (!filePath.toLowerCase().endsWith(".wav")) {
-                System.out.println("ℹ " + soundName + " is not a WAV file: " + getFileName(filePath));
+                wavClips.put(resourcePath, clip);
+                System.out.println("✓ " + soundName + " WAV loaded: " + getFileName(resourcePath));
+            } else if (!resourcePath.toLowerCase().endsWith(".wav")) {
+                System.out.println("ℹ " + soundName + " is not a WAV file: " + getFileName(resourcePath));
             } else {
-                System.err.println("✗ WAV file not found: " + filePath);
+                System.err.println("✗ WAV file not found: " + resourcePath);
+                if (soundUrl == null) {
+                    System.err.println("  Resource URL is null - file may not be in classpath");
+                }
             }
         } catch (Exception e) {
             System.err.println("Error loading WAV sound " + soundName + ": " + e.getMessage());
@@ -168,19 +140,31 @@ public class SoundManager {
      * Registers an MP3 audio file in the system.
      * Note: Java's built-in AudioSystem has limited MP3 support.
      *
-     * @param filePath The full path to the MP3 file
+     * @param resourcePath The resource path to the MP3 file
      * @param soundName Descriptive name for debugging/logging
      */
-    private static void initializeMp3Clip(String filePath, String soundName) {
+    private static void initializeMp3Clip(String resourcePath, String soundName) {
         try {
-            File soundFile = new File(filePath);
-            if (soundFile.exists() && filePath.toLowerCase().endsWith(".mp3")) {
-                Clip placeholderClip = AudioSystem.getClip();
-                mp3Clips.put(filePath, placeholderClip);
-                System.out.println("✓ " + soundName + " MP3 registered: " + getFileName(filePath));
-                System.out.println("  ⚠ Note: MP3 playback requires additional libraries");
+            URL soundUrl = SoundManager.class.getResource(resourcePath);
+            if (soundUrl != null && resourcePath.toLowerCase().endsWith(".mp3")) {
+                try {
+                    // Try to load MP3 using Java's AudioSystem (limited support)
+                    AudioInputStream audioStream = AudioSystem.getAudioInputStream(soundUrl);
+                    Clip clip = AudioSystem.getClip();
+                    clip.open(audioStream);
+                    mp3Clips.put(resourcePath, clip);
+                    System.out.println("✓ " + soundName + " MP3 loaded: " + getFileName(resourcePath));
+                } catch (Exception e) {
+                    // If MP3 can't be loaded, create a placeholder clip
+                    System.out.println("⚠ " + soundName + " MP3 registered (playback may require additional libraries): " + getFileName(resourcePath));
+                    Clip placeholderClip = AudioSystem.getClip();
+                    mp3Clips.put(resourcePath, placeholderClip);
+                }
             } else {
-                System.err.println("✗ MP3 file not found: " + filePath);
+                System.err.println("✗ MP3 file not found: " + resourcePath);
+                if (soundUrl == null) {
+                    System.err.println("  Resource URL is null - file may not be in classpath");
+                }
             }
         } catch (Exception e) {
             System.err.println("Error registering MP3 sound " + soundName + ": " + e.getMessage());
@@ -191,19 +175,36 @@ public class SoundManager {
      * Attempts to play an MP3 sound file.
      * Falls back to WAV sounds due to Java's limited MP3 support.
      *
-     * @param fileName Path to the MP3 file to play
+     * @param resourcePath Resource path to the MP3 file to play
      */
-    private static void playMp3Sound(String fileName) {
+    private static void playMp3Sound(String resourcePath) {
         if (!soundsEnabled || soundVolume <= 0) return;
 
-        System.out.println("⚠ Attempting to play MP3: " + getFileName(fileName));
-        System.out.println("  Note: Java's built-in AudioSystem doesn't support MP3 directly");
-        System.out.println("  Using WAV fallback sound instead");
+        try {
+            Clip clip = mp3Clips.get(resourcePath);
+            if (clip != null && clip.isOpen()) {
+                clip.stop();
+                clip.setFramePosition(0);
 
-        if (fileName.equals(SOUND_BOSS_LEVEL)) {
-            playLevelUpSound();
-        } else if (fileName.equals(SOUND_BOSS_MUSIC)) {
-            System.out.println("⚠ Boss music MP3 cannot be played, using normal music");
+                FloatControl gainControl = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
+                float dB = (float) (Math.log(soundVolume) / Math.log(10.0) * 20.0);
+                gainControl.setValue(dB);
+
+                clip.start();
+                System.out.println("🔊 Playing MP3: " + getFileName(resourcePath) + " (Volume: " + (int)(soundVolume * 100) + "%)");
+            } else {
+                // Fallback to WAV sounds
+                System.out.println("⚠ MP3 not playable, using WAV fallback: " + getFileName(resourcePath));
+                if (resourcePath.equals(SOUND_BOSS_LEVEL)) {
+                    playLevelUpSound();
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Error playing MP3 sound " + getFileName(resourcePath) + ": " + e.getMessage());
+            // Fallback
+            if (resourcePath.equals(SOUND_BOSS_LEVEL)) {
+                playLevelUpSound();
+            }
         }
     }
 
@@ -211,23 +212,23 @@ public class SoundManager {
      * Plays a sound effect from the specified file.
      * Respects volume settings and sound effect toggle.
      *
-     * @param fileName Path to the audio file to play
+     * @param resourcePath Resource path to the audio file to play
      */
-    public static void playSound(String fileName) {
+    public static void playSound(String resourcePath) {
         if (!soundsEnabled || !soundEffectsEnabled) {
             return;
         }
 
         try {
             if (soundVolume > 0) {
-                if (fileName.toLowerCase().endsWith(".mp3")) {
-                    playMp3Sound(fileName);
+                if (resourcePath.toLowerCase().endsWith(".mp3")) {
+                    playMp3Sound(resourcePath);
                     return;
                 }
 
-                Clip clip = wavClips.get(fileName);
+                Clip clip = wavClips.get(resourcePath);
                 if (clip != null) {
-                    if (fileName.equals(SOUND_BACKGROUND)) {
+                    if (resourcePath.equals(SOUND_BACKGROUND)) {
                         return;
                     }
 
@@ -239,13 +240,13 @@ public class SoundManager {
                     gainControl.setValue(dB);
 
                     clip.start();
-                    System.out.println("🔊 Playing WAV: " + getFileName(fileName) + " (Volume: " + (int)(soundVolume * 100) + "%)");
+                    System.out.println("🔊 Playing WAV: " + getFileName(resourcePath) + " (Volume: " + (int)(soundVolume * 100) + "%)");
                 } else {
-                    System.err.println("✗ Sound not found: " + getFileName(fileName));
+                    System.err.println("✗ Sound not found: " + getFileName(resourcePath));
                 }
             }
         } catch (Exception e) {
-            System.err.println("Error playing sound " + getFileName(fileName) + ": " + e.getMessage());
+            System.err.println("Error playing sound " + getFileName(resourcePath) + ": " + e.getMessage());
         }
     }
 
@@ -253,24 +254,39 @@ public class SoundManager {
      * Starts playing background music with specified volume.
      * Stops any currently playing music first.
      *
-     * @param fileName Path to the background music file
+     * @param resourcePath Resource path to the background music file
      * @param volume Volume level (0.0 to 1.0)
      */
-    public static void playBackgroundMusic(String fileName, double volume) {
+    public static void playBackgroundMusic(String resourcePath, double volume) {
         if (!soundsEnabled || !musicEnabled || musicVolume <= 0) return;
 
         try {
-            boolean isBossMusic = fileName.equals(SOUND_BOSS_MUSIC);
+            boolean isBossMusic = resourcePath.equals(SOUND_BOSS_MUSIC);
 
             stopBackgroundMusic();
 
-            if (isBossMusic && fileName.toLowerCase().endsWith(".mp3")) {
-                System.out.println("⚠ Cannot play MP3 boss music, using normal music instead");
-                playNormalBackgroundMusic();
-                return;
+            if (isBossMusic && resourcePath.toLowerCase().endsWith(".mp3")) {
+                // Try to play MP3 boss music
+                Clip mp3Clip = mp3Clips.get(resourcePath);
+                if (mp3Clip != null && mp3Clip.isOpen()) {
+                    FloatControl gainControl = (FloatControl) mp3Clip.getControl(FloatControl.Type.MASTER_GAIN);
+                    float dB = (float) (Math.log(volume) / Math.log(10.0) * 20.0);
+                    gainControl.setValue(dB);
+
+                    mp3Clip.loop(Clip.LOOP_CONTINUOUSLY);
+                    mp3Clip.start();
+                    backgroundMusicPlaying = true;
+                    bossModeActive = true;
+                    System.out.println("🎵 BOSS music STARTED (MP3): " + getFileName(resourcePath) + " (Volume: " + (int)(volume * 100) + "%)");
+                    return;
+                } else {
+                    System.out.println("⚠ Boss music MP3 not available, using normal music instead");
+                    playNormalBackgroundMusic();
+                    return;
+                }
             }
 
-            Clip clip = wavClips.get(fileName);
+            Clip clip = wavClips.get(resourcePath);
             if (clip != null) {
                 FloatControl gainControl = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
                 float dB = (float) (Math.log(volume) / Math.log(10.0) * 20.0);
@@ -282,7 +298,7 @@ public class SoundManager {
                 bossModeActive = isBossMusic;
 
                 String musicType = isBossMusic ? "BOSS" : "Normal";
-                System.out.println("🎵 " + musicType + " music STARTED: " + getFileName(fileName) + " (Volume: " + (int)(volume * 100) + "%)");
+                System.out.println("🎵 " + musicType + " music STARTED: " + getFileName(resourcePath) + " (Volume: " + (int)(volume * 100) + "%)");
             }
         } catch (Exception e) {
             System.err.println("Error playing background music: " + e.getMessage());
@@ -303,7 +319,7 @@ public class SoundManager {
             clip.start();
             backgroundMusicPlaying = true;
             bossModeActive = false;
-            System.out.println("🎵 Normal music STARTED (boss music fallback)");
+            System.out.println("🎵 Normal music STARTED (fallback)");
         }
     }
 
@@ -316,7 +332,7 @@ public class SoundManager {
 
         try {
             if (mp3Clips.containsKey(SOUND_BOSS_LEVEL)) {
-                System.out.println("🔊 Attempting to play boss level MP3 sound");
+                System.out.println("🔊 Playing boss level MP3 sound");
                 playMp3Sound(SOUND_BOSS_LEVEL);
             } else {
                 double originalVolume = soundVolume;
@@ -330,6 +346,7 @@ public class SoundManager {
             try {
                 playLevelUpSound();
             } catch (Exception ex) {
+                // Ignore
             }
         }
     }
@@ -393,13 +410,9 @@ public class SoundManager {
 
         try {
             if (mp3Clips.containsKey(SOUND_BOSS_MUSIC)) {
-                System.out.println("🎵 Attempting to start boss music (MP3)");
-                double originalVolume = musicVolume;
-                musicVolume = Math.min(1.0, musicVolume * 1.2);
-                playNormalBackgroundMusic();
-                musicVolume = originalVolume;
+                System.out.println("🎵 Starting boss music (MP3)");
+                playBackgroundMusic(SOUND_BOSS_MUSIC, musicVolume);
                 bossModeActive = true;
-                System.out.println("🎵 Using enhanced normal music (boss music fallback)");
             } else {
                 System.out.println("⚠ No boss music found, using enhanced normal music");
                 double originalVolume = musicVolume;
@@ -540,6 +553,13 @@ public class SoundManager {
                 backgroundMusicClip.setFramePosition(0);
             }
 
+            // Also stop any MP3 music that might be playing
+            Clip bossClip = mp3Clips.get(SOUND_BOSS_MUSIC);
+            if (bossClip != null) {
+                bossClip.stop();
+                bossClip.setFramePosition(0);
+            }
+
             backgroundMusicPlaying = false;
             bossModeActive = false;
             System.out.println("🎵 Background music stopped");
@@ -556,6 +576,13 @@ public class SoundManager {
             if (backgroundMusicClip != null) {
                 backgroundMusicClip.stop();
             }
+
+            // Also pause any MP3 music
+            Clip bossClip = mp3Clips.get(SOUND_BOSS_MUSIC);
+            if (bossClip != null) {
+                bossClip.stop();
+            }
+
             backgroundMusicPlaying = false;
             System.out.println("🎵 Background music paused");
         } catch (Exception e) {
@@ -570,6 +597,17 @@ public class SoundManager {
         if (!soundsEnabled || !musicEnabled || musicVolume <= 0) return;
 
         try {
+            if (bossModeActive && mp3Clips.containsKey(SOUND_BOSS_MUSIC)) {
+                Clip bossClip = mp3Clips.get(SOUND_BOSS_MUSIC);
+                if (bossClip != null) {
+                    bossClip.loop(Clip.LOOP_CONTINUOUSLY);
+                    bossClip.start();
+                    backgroundMusicPlaying = true;
+                    System.out.println("🎵 Boss music resumed");
+                    return;
+                }
+            }
+
             if (backgroundMusicClip != null) {
                 backgroundMusicClip.loop(Clip.LOOP_CONTINUOUSLY);
                 backgroundMusicClip.start();
@@ -594,6 +632,14 @@ public class SoundManager {
         try {
             if (backgroundMusicClip != null && backgroundMusicClip.isRunning()) {
                 FloatControl gainControl = (FloatControl) backgroundMusicClip.getControl(FloatControl.Type.MASTER_GAIN);
+                float dB = (float) (Math.log(musicVolume) / Math.log(10.0) * 20.0);
+                gainControl.setValue(dB);
+            }
+
+            // Also update boss music volume if playing
+            Clip bossClip = mp3Clips.get(SOUND_BOSS_MUSIC);
+            if (bossClip != null && bossClip.isRunning()) {
+                FloatControl gainControl = (FloatControl) bossClip.getControl(FloatControl.Type.MASTER_GAIN);
                 float dB = (float) (Math.log(musicVolume) / Math.log(10.0) * 20.0);
                 gainControl.setValue(dB);
             }
@@ -897,11 +943,11 @@ public class SoundManager {
     /**
      * Extracts filename from full path for cleaner logging.
      *
-     * @param fullPath Complete file path
+     * @param resourcePath Complete resource path
      * @return Just the filename portion
      */
-    private static String getFileName(String fullPath) {
-        return fullPath.substring(fullPath.lastIndexOf("\\") + 1);
+    private static String getFileName(String resourcePath) {
+        return resourcePath.substring(resourcePath.lastIndexOf("/") + 1);
     }
 
     /**
@@ -923,6 +969,7 @@ public class SoundManager {
 
             for (Clip clip : mp3Clips.values()) {
                 if (clip != null) {
+                    clip.stop();
                     clip.close();
                 }
             }
