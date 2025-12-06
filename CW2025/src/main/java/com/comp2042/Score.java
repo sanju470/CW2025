@@ -29,17 +29,47 @@ public final class Score {
     private List<Integer> lastClearedRows;
     private boolean wasTetris = false;
 
-    /** @return Observable score property for UI binding */
+    /**
+     * Constructs a new Score object with initial values set to zero.
+     */
+    public Score() {
+        // Constructor intentionally left empty as initialization is done in field declarations
+    }
+
+    /**
+     * Gets the observable score property for UI binding.
+     * @return Observable score property for UI binding
+     */
     public IntegerProperty scoreProperty() { return score; }
-    /** @return Observable level property for UI binding */
+
+    /**
+     * Gets the observable level property for UI binding.
+     * @return Observable level property for UI binding
+     */
     public IntegerProperty levelProperty() { return level; }
-    /** @return Observable lines property for UI binding */
+
+    /**
+     * Gets the observable lines property for UI binding.
+     * @return Observable lines property for UI binding
+     */
     public IntegerProperty linesProperty() { return lines; }
-    /** @return Current score value */
+
+    /**
+     * Gets the current score value.
+     * @return Current score value
+     */
     public int getScore() { return score.get(); }
-    /** @return Current level (1-based) */
+
+    /**
+     * Gets the current level (1-based).
+     * @return Current level (1-based)
+     */
     public int getLevel() { return level.get(); }
-    /** @return Total lines cleared */
+
+    /**
+     * Gets the total lines cleared.
+     * @return Total lines cleared
+     */
     public int getLines() { return lines.get(); }
 
     /**

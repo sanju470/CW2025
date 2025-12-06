@@ -7,14 +7,18 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 /**
- * Main application class for Tetris game.
- * JavaFX Application entry point that sets up the primary stage and scene.
- * Loads the main FXML layout and initializes the game interface.
- *
- * @author Sanjivan
- * @version 1.0
+ * Main application class that launches the Tetris game.
+ * Extends JavaFX Application to provide the entry point for the game.
  */
 public class Main extends Application {
+
+    /**
+     * Constructs a new Main application instance.
+     * This constructor is called by the JavaFX framework during application launch.
+     */
+    public Main() {
+        // Default constructor
+    }
 
     /**
      * JavaFX application start method - initializes the game window and UI.

@@ -414,14 +414,31 @@ public interface InputEventListener {
      * Tracks timing and direction of held keys for smooth movement mechanics.
      */
     class SlidingState {
+        /** Indicates if left sliding is currently active */
         public boolean leftSliding = false;
+
+        /** Indicates if right sliding is currently active */
         public boolean rightSliding = false;
+
+        /** Indicates if down sliding is currently active */
         public boolean downSliding = false;
+
+        /** Timestamp when left sliding started */
         public long leftSlideStartTime = 0;
+
+        /** Timestamp when right sliding started */
         public long rightSlideStartTime = 0;
+
+        /** Timestamp when down sliding started */
         public long downSlideStartTime = 0;
+
+        /** Timestamp of the last left slide movement */
         public long lastLeftSlideTime = 0;
+
+        /** Timestamp of the last right slide movement */
         public long lastRightSlideTime = 0;
+
+        /** Timestamp of the last down slide movement */
         public long lastDownSlideTime = 0;
 
         /**

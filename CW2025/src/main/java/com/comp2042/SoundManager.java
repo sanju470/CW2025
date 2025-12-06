@@ -23,17 +23,37 @@ public class SoundManager {
     private static boolean musicEnabled = true;            // Music playback enabled flag
     private static boolean soundEffectsEnabled = true;     // Sound effects enabled flag
 
-    /** Paths to audio files - now using relative paths */
+    /** Sound file path for background music */
     public static final String SOUND_BACKGROUND = "/audio/backgroundsound.wav";
+
+    /** Sound file path for line deletion effect */
     public static final String SOUND_DELETE_LINE = "/audio/delete line.wav";
+
+    /** Sound file path for game over effect */
     public static final String SOUND_GAME_OVER = "/audio/gameover.wav";
+
+    /** Sound file path for level up effect */
     public static final String SOUND_LEVEL_UP = "/audio/levelup.wav";
+
+    /** Sound file path for quick jump effect */
     public static final String SOUND_QUICK_JUMP = "/audio/quick-jump.wav";
+
+    /** Sound file path for rotation effect */
     public static final String SOUND_ROTATION = "/audio/rotation.wav";
+
+    /** Sound file path for touch floor effect */
     public static final String SOUND_TOUCH_FLOOR = "/audio/touch floor.wav";
+
+    /** Sound file path for power-up effect (reuses level up sound) */
     public static final String SOUND_POWER_UP = SOUND_LEVEL_UP;
+
+    /** Sound file path for victory effect (reuses level up sound) */
     public static final String SOUND_VICTORY = SOUND_LEVEL_UP;
+
+    /** Sound file path for boss level transition */
     public static final String SOUND_BOSS_LEVEL = "/audio/bosslevel_levelup.mp3";
+
+    /** Sound file path for boss level background music */
     public static final String SOUND_BOSS_MUSIC = "/audio/boss_level_background.mp3";
 
     // Audio clip storage and state management
@@ -45,6 +65,13 @@ public class SoundManager {
     private static Clip bossMusicClip;                              // Reference to boss level music clip
     private static boolean bossModeActive = false;                  // Boss level music mode flag
     private static boolean initialized = false;                     // Sound system initialization flag
+
+    /**
+     * Constructs a new SoundManager instance.
+     */
+    public SoundManager() {
+        // Constructor intentionally left empty as this is a static utility class
+    }
 
     /**
      * Initializes the sound system by loading all audio files.

@@ -28,15 +28,18 @@ import java.net.URL;
 import java.util.*;
 
 /**
- * Main GUI controller for the Tetris game.
- * Handles UI rendering, user input, game state visualization, and scene management.
- * Integrates with GameController for game logic and SoundManager for audio.
- * Implements JavaFX Initializable for FXML-based UI components.
- *
- * @author Sanjivan
- * @version 1.0
+ * Controller class for managing the game's GUI components and user interactions.
+ * Implements JavaFX Initializable to handle scene initialization.
  */
 public class GuiController implements Initializable {
+
+    /**
+     * Constructs a new GuiController instance.
+     * This constructor is called by the JavaFX framework when loading the FXML file.
+     */
+    public GuiController() {
+        // Default constructor
+    }
 
     // FXML injected elements
     @FXML private Pane gamePanel;

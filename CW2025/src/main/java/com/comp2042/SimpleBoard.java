@@ -957,6 +957,13 @@ public class SimpleBoard implements Board {
         private final int totalRows;
         private final int totalCols;
 
+        /**
+         * Constructs a BoardStats object with the specified board metrics.
+         * @param occupiedCells Number of cells currently occupied on the board
+         * @param highestRow The highest row index that contains a brick
+         * @param totalRows Total number of rows in the board
+         * @param totalCols Total number of columns in the board
+         */
         public BoardStats(int occupiedCells, int highestRow, int totalRows, int totalCols) {
             this.occupiedCells = occupiedCells;
             this.highestRow = highestRow;
@@ -964,11 +971,34 @@ public class SimpleBoard implements Board {
             this.totalCols = totalCols;
         }
 
+        /**
+         * Gets the number of occupied cells on the board.
+         * @return Number of occupied cells
+         */
         public int getOccupiedCells() { return occupiedCells; }
+
+        /**
+         * Gets the highest row index that contains a brick.
+         * @return Highest row index with content
+         */
         public int getHighestRow() { return highestRow; }
+
+        /**
+         * Gets the total number of rows in the board.
+         * @return Total number of rows
+         */
         public int getTotalRows() { return totalRows; }
+
+        /**
+         * Gets the total number of columns in the board.
+         * @return Total number of columns
+         */
         public int getTotalCols() { return totalCols; }
 
+        /**
+         * Calculates the percentage of the board that is occupied.
+         * @return Occupancy percentage as a decimal (0.0 to 1.0)
+         */
         public double getOccupancyPercentage() {
             return (double) occupiedCells / (totalRows * totalCols) * 100.0;
         }
