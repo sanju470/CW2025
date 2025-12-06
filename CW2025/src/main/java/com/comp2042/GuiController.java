@@ -16,6 +16,7 @@ import javafx.scene.Group;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
@@ -87,6 +88,7 @@ public class GuiController implements Initializable {
     private Group pauseOverlay;
     private InputEventListener.SlidingState slidingState;
     private Timeline slideTimeline;
+    private Timeline bossPulseTimeline;  // Added for boss mode animation
 
     // Game state
     private int[][] gameStateMatrix;
@@ -117,7 +119,7 @@ public class GuiController implements Initializable {
         effectsPanel = new NotificationPanel("");
         slidingState = InputEventListener.createDefaultSlidingState();
         setupInputHandling();
-        pauseOverlay = createPauseOverlay();
+        pauseOverlay = createPauseOverlay();  // Enhanced pause overlay (Version 2)
         initializeSlideTimeline();
         setupMenuButtons();
         setupSoundToggleButtons();
@@ -276,29 +278,65 @@ public class GuiController implements Initializable {
     }
 
     /**
-     * Creates a semi-transparent pause overlay with pause text.
+     * Creates a dramatic semi-transparent pause overlay with red theme.
      *
      * @return Group containing the pause overlay elements
      */
     private Group createPauseOverlay() {
         Group overlay = new Group();
+
+        // Very dark background with red tint
         Rectangle bg = new Rectangle(300, 600);
-        bg.setFill(Color.rgb(0,0,0,0.5));
+        bg.setFill(Color.rgb(10, 0, 5, 0.9)); // Dark with red tint
+
+        // Red accent line at top
+        Rectangle topLine = new Rectangle(300, 4);
+        topLine.setFill(Color.web("#ff0044"));
+        topLine.setY(0);
+
+        // Red accent line at bottom
+        Rectangle bottomLine = new Rectangle(300, 4);
+        bottomLine.setFill(Color.web("#ff0044"));
+        bottomLine.setY(596);
+
+        // Main PAUSED text - RED with gradient effect
         Text pauseText = new Text("PAUSED");
-        pauseText.setFill(Color.WHITE);
-        pauseText.setFont(Font.font("Verdana", 48));
-        pauseText.setX(60);
-        pauseText.setY(300);
+        pauseText.setFill(Color.web("#ff0044")); // Bright red
+        pauseText.setFont(Font.font("Arial Black", 60));
+        pauseText.setX(20);
+        pauseText.setY(270);
 
-        Text hintText = new Text("Press P to resume");
-        hintText.setFill(Color.LIGHTGRAY);
-        hintText.setFont(Font.font("Verdana", 14));
-        hintText.setX(70);
-        hintText.setY(350);
+        // Red glow effect (subtle)
+        javafx.scene.effect.DropShadow redGlow = new javafx.scene.effect.DropShadow();
+        redGlow.setColor(Color.web("#ff0044"));
+        redGlow.setRadius(10);
+        redGlow.setSpread(0.1);
+        pauseText.setEffect(redGlow);
 
-        overlay.getChildren().addAll(bg, pauseText, hintText);
+        // Divider line
+        Rectangle divider = new Rectangle(200, 2);
+        divider.setFill(Color.rgb(255, 0, 68, 0.5));
+        divider.setX(50);
+        divider.setY(290);
+
+        // Resume instruction - White with red underline effect
+        Text hintText = new Text("Press  P  to Resume");
+        hintText.setFill(Color.WHITE);
+        hintText.setFont(Font.font("Arial Bold", 22));
+        hintText.setX(45);
+        hintText.setY(335);
+
+        // Additional controls
+        Text controlsText = new Text("N - New Game  |  ESC - Quit");
+        controlsText.setFill(Color.rgb(200, 200, 200));
+        controlsText.setFont(Font.font("Arial", 16));
+        controlsText.setX(38);
+        controlsText.setY(370);
+
+        overlay.getChildren().addAll(bg, topLine, bottomLine, pauseText, divider, hintText, controlsText);
         overlay.setVisible(false);
         overlay.setMouseTransparent(true);
+
         gameContainer.getChildren().add(overlay);
         return overlay;
     }
@@ -418,6 +456,23 @@ public class GuiController implements Initializable {
 
         if (gameBoard != null) {
             gameBoard.getStyleClass().add("boss-level");
+
+            // Create pulsing glow animation
+            bossPulseTimeline = new Timeline(
+                    new KeyFrame(Duration.ZERO,
+                            new KeyValue(gameBoard.opacityProperty(), 1.0)
+                    ),
+                    new KeyFrame(Duration.millis(500),
+                            new KeyValue(gameBoard.opacityProperty(), 0.85)
+                    ),
+                    new KeyFrame(Duration.millis(1000),
+                            new KeyValue(gameBoard.opacityProperty(), 1.0)
+                    )
+            );
+            bossPulseTimeline.setCycleCount(Timeline.INDEFINITE);
+            bossPulseTimeline.play();
+
+            System.out.println("✓ Boss mode border pulse animation started");
         }
 
         if (gameContainer != null) {
@@ -441,6 +496,7 @@ public class GuiController implements Initializable {
 
         if (gameBoard != null) {
             gameBoard.getStyleClass().remove("boss-level");
+            gameBoard.setOpacity(1.0); // Reset opacity
         }
 
         if (gameContainer != null) {
@@ -449,6 +505,12 @@ public class GuiController implements Initializable {
 
         if (particleSystem != null) {
             particleSystem.setBossMode(false);
+        }
+
+        // Stop pulse animation
+        if (bossPulseTimeline != null) {
+            bossPulseTimeline.stop();
+            bossPulseTimeline = null;
         }
     }
 
@@ -561,20 +623,30 @@ public class GuiController implements Initializable {
      * @param e The JavaFX key event
      */
     private void handleKeyPressed(KeyEvent e) {
+        // P key ALWAYS works (highest priority)
+        if (e.getCode() == KeyCode.P) {
+            if (!isGameOver.get() && !isVictory.get() && !isAnimatingLineClear) {
+                togglePause();
+                e.consume();
+                return; // Exit early
+            }
+        }
+
+        // Other keys only work when not paused
         if (eventListener != null && !isAnimatingLineClear && !isVictory.get()) {
             eventListener.handleKeyPressed(e, isPause.get(), isGameOver.get(), this);
         }
 
         switch (e.getCode()) {
-            case P:
-                if (!isGameOver.get() && !isVictory.get() && !isAnimatingLineClear) {
-                    togglePause();
-                }
-                break;
-            case N:
+            case KeyCode.N:
                 if (gameBoard.isVisible()) {
                     startGame();
+                    e.consume();
                 }
+                break;
+            case KeyCode.ESCAPE:
+                quitGame();
+                e.consume();
                 break;
         }
     }
@@ -604,21 +676,25 @@ public class GuiController implements Initializable {
      */
     public void togglePause() {
         if (isGameOver.get() || isAnimatingLineClear || isVictory.get()) return;
+
         if (isPause.get()) {
+            // RESUME GAME
             isPause.set(false);
             if (slideTimeline != null) slideTimeline.play();
             if (particleSystem != null) particleSystem.resume();
             pauseOverlay.setVisible(false);
             SoundManager.resumeBackgroundMusic();
             refocusGamePanel();
-            System.out.println("Game resumed (Press P to resume)");
+            System.out.println("✓ Game RESUMED");
         } else {
+            // PAUSE GAME
             isPause.set(true);
             if (slideTimeline != null) slideTimeline.pause();
             if (particleSystem != null) particleSystem.pause();
             pauseOverlay.setVisible(true);
+            pauseOverlay.toFront(); // Ensure overlay is on top
             SoundManager.pauseBackgroundMusic();
-            System.out.println("Game paused (Press P to resume)");
+            System.out.println("⏸ Game PAUSED (Press P to resume)");
         }
     }
 
@@ -655,7 +731,21 @@ public class GuiController implements Initializable {
      * Resumes a paused game.
      */
     private void resumeGame() {
-        if (!isGameOver.get() && !isVictory.get()) togglePause();
+        if (isGameOver.get() || isVictory.get()) return;
+
+        // Hide menu and show game board
+        menuGroup.setVisible(false);
+        gameBoard.setVisible(true);
+
+        // Unpause if game was paused
+        if (isPause.get()) {
+            togglePause();
+        }
+
+        // Ensure game panel has focus
+        refocusGamePanel();
+
+        System.out.println("✓ Game RESUMED from menu");
     }
 
     /**

@@ -29,8 +29,10 @@
 }
 
 .gameBoard.boss-level {
-    -fx-border-color: #5a4080 !important;
-    -fx-effect: dropshadow(gaussian, rgba(90,64,128,0.6), 30, 0.7, 0, 8) !important;
+    -fx-border-color: #ff0044 !important;
+    -fx-border-width: 12px !important;
+    -fx-effect: dropshadow(gaussian, rgba(255, 0, 68, 0.95), 45, 0.9, 0, 0),
+                innershadow(gaussian, rgba(255, 68, 102, 0.8), 30, 0.8, 0, 0) !important;
 }
 
 #gamePanel, #brickPanel, #ghostPanel {

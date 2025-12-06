@@ -1,0 +1,35 @@
+[33m4451754[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature[m[33m)[m Fixed all Javadoc warnings and completed documentation
+[33m13d8202[m Fix .gitignore and remove .idea/ from tracking
+[33m1a894b7[m Add .idea/ to gitignore
+[33m3c9f230[m Remove IDE config files and add to gitignore
+[33m5dafa8b[m Fix resource loading to use classpath instead of hardcoded paths
+[33m44c89f0[m fix(3):remove/ignore target folder issue"
+[33m61d4890[m Moved project structure out of target folder
+[33m65fc56e[m fix(2):remove/ignore target folder issue"
+[33m23a0f77[m (2)add Javadoc comments to all project files
+[33mec3cb50[m add Javadoc comments to all project files
+[33m4546f6c[m feat(game): add full 3-level progression with boss/victory flow, upgraded particles/sounds/UI, performance optimizations, and refactor/fixes
+[33m25c9124[m Feat: Implement Boss Level System, Particle Ambiance, and Enhanced SoundManager
+[33mb07f918[m feat(game): add 3-level progression system with boss level at level 3
+[33me2b75f5[m feat: add delete line / row clear feature
+[33me272762[m fix(grid): correct invisible brick rendering and board misalignment
+[33mb5e672a[m feat(sound): add toggle controls for sound effects and background music with volume sliders
+[33m2382e30[m refactor: separate gameplay, UI, and input logic into dedicated classes (GameController: moved game state + flow  Score: relocated scoring logic  ViewData: moved color mapping logic  NotificationPanel: moved particle + animation logic  ClearRow: isolated line clear animations  InputEventListener: moved key input handling  SimpleBoard: centralized board matrix ops and management )
+[33m5d74571[m fix(board): correct wall misalignment and wall collision issues
+[33m0231e95[m fix(board): trying prevent pieces from moving outside visible grid fix(ui): trying restore proper colors for landed bricks
+[33m5e83ec2[m feat(game): added  scoring + level system (up to level 10)
+[33mf279024[m[33m ([m[1;32mbackup-mess[m[33m)[m feat(game): added level,score,line
+[33m1efa34f[m[33m ([m[1;31morigin/feature[m[33m)[m fix(board): sliding and collision handling improvements
+[33m702c37c[m fix(bricks): add BrickType to all brick constructors + sync type IDs with ViewData
+[33m206e6c0[m fix(board): partial improvements for rotation and collisions
+[33m7c2458d[m fix(rotation): correct BrickRotator so rotation uses orientation states instead of cycling to another shape
+[33mf9a1c1b[m fix(ui): fix FXML pane, CSS path, and background image references
+[33mcac47cc[m feat(board): support power-up activation
+[33mfda15f8[m fix: correct OBrick reference in RandomBrickGenerator
+[33m6b2bc0d[m feat(gui): add menu overlay with Start/Resume/Quit buttons and integrate GameOver panel
+[33m624c85c[m feat: add debug logging to GuiController for input events
+[33mcf04278[m fix(fxml): correct stylesheet tag
+[33md8e3020[m Merge branch 'temp-save' into feature Merge branch 'temp-save' into feature
+[33mca2ddd7[m Save current work from detached HEAD
+[33m7ab9065[m added Power-Up Brick feature
+[33mdc55722[m[33m ([m[1;31mupstream/master[m[33m, [m[1;31mupstream/HEAD[m[33m, [m[1;31morigin/master[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmaster[m[33m)[m Initial commit
