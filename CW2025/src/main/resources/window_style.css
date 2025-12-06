@@ -146,8 +146,9 @@
     -fx-border-radius: 12px;
     -fx-padding: 12 14 12 14;
     -fx-effect: dropshadow(gaussian, rgba(0,255,136,0.4), 15, 0.6, 0, 0);
-    -fx-min-width: 105px;
-    -fx-max-width: 105px;
+    -fx-min-width: 120px;  /* Increased from 105px */
+    -fx-max-width: 120px;  /* Increased from 105px */
+    -fx-pref-width: 120px; /* Ensures consistent width */
 }
 
 .stat-label {
@@ -155,7 +156,10 @@
     -fx-font-size: 10px;
     -fx-font-weight: normal;
     -fx-text-fill: rgba(0,255,136,0.8);
-    -fx-min-width: 40px;
+    -fx-min-width: 45px;    /* Increased from 40px */
+    -fx-pref-width: 45px;   /* Added for consistency */
+    -fx-max-width: 45px;    /* Added for consistency */
+    -fx-alignment: center-left; /* Align text to left */
 }
 
 .stat-value-small {
@@ -164,6 +168,23 @@
     -fx-font-weight: bold;
     -fx-text-fill: #00ff88;
     -fx-effect: dropshadow(gaussian, rgba(0,255,136,0.5), 5, 0.6, 0, 0);
+
+    /* FIX: Prevent truncation and ensure proper containment */
+    -fx-min-width: 55px;          /* Minimum width for 6 digits */
+    -fx-pref-width: 55px;         /* Preferred width */
+    -fx-max-width: 55px;          /* Maximum width */
+    -fx-alignment: center-right;  /* Right-align numbers */
+    -fx-text-overrun: clip;       /* Prevent "..." ellipsis */
+    -fx-wrap-text: false;         /* Prevent text wrapping */
+}
+
+/* Specific styles for score and lines labels */
+#linesLabel, #scoreLabelInternal {
+    -fx-min-width: 55px;
+    -fx-pref-width: 55px;
+    -fx-max-width: 55px;
+    -fx-alignment: center-right;
+    -fx-text-overrun: clip;
 }
 
 .sound-card {
