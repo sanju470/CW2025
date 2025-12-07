@@ -1,5 +1,8 @@
 # Tetris Game - COMP2042 Coursework
 
+    Developer: Sanjivan Prakash
+    Student ID: 20606861
+
 A modern implementation of the classic Tetris game built with Java and JavaFX, featuring progressive difficulty levels, boss mode mechanics, and enhanced visual effects.
 
 ---
