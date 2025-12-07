@@ -455,9 +455,9 @@
     -fx-effect: dropshadow(gaussian, rgba(255,215,0,0.6), 10, 0.7, 0, 0);
 }
 
-/* ========================================
+
    MISCELLANEOUS
-   ======================================== */
+
 
 /* Separator lines with blue tint */
 Separator {
