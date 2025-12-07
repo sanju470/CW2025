@@ -1,0 +1,2 @@
+/constructor is called by the JavaFX framework when loading the FXML file.
+/that all required FXML elements were properly injected.
